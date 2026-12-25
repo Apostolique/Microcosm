@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- Nothing yet!
+
+## [1.0.1] - 2026-12-24
+
 ### Fixed
 
 - The help no longer runs past the edge of its box.
@@ -21,5 +25,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Settings for the light, the captions, the eyepiece, the auto tour, fullscreen, and vertical sync.
 - Builds for Windows, Linux, and the browser.
 
-[Unreleased]: https://github.com/Apostolique/Microcosm/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/Apostolique/Microcosm/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/Apostolique/Microcosm/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/Apostolique/Microcosm/releases/tag/v1.0.0
