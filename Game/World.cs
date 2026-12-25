@@ -17,6 +17,9 @@ namespace GameProject {
 
         public readonly List<Organism> Organisms = [];
         public readonly Plankton Plankton = new();
+        public readonly Crowd Crowd = new();
+        /// <summary>The biggest debris, where life is crowded. It's open water in between.</summary>
+        public readonly List<Clump> Patches = [];
         public float Time { get; private set; }
 
         /// <summary>The shortest way from a to b.</summary>
@@ -127,6 +130,7 @@ namespace GameProject {
                 else o.Position = Home(o.Position);
             }
             Plankton.Update(this, dt, camera, halfView);
+            Crowd.Update(this, dt, camera, halfView);
             _visit -= dt;
             if (_visit < 0f) {
                 _visit = 4f;
@@ -222,6 +226,7 @@ namespace GameProject {
 
         public void Draw(Canvas c) {
             Plankton.Draw(c);
+            Crowd.Draw(c);
             foreach (Organism o in Organisms) {
                 Vector2 center = o.Center, near = Delta(c.Camera, center);
                 // A wide view reaches almost all the way around, so it can see both ends of something across the seam.

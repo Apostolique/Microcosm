@@ -16,6 +16,7 @@ In the pond:
 * Fungi: Aspergillus and budding yeast.
 * Amoeba proteus, Arcella (in its shell), and Actinophrys.
 * Parasites: a suctorian that multiplies inside Nassula, and Holospora, bacteria that fill the nucleus of some Paramecium.
+* Hundreds of tiny ciliates that crowd around the biggest debris, and clusters of golden cysts, where other ciliates wait for better days.
 * A few thousand bacteria.
 
 In the moss:
@@ -24,6 +25,7 @@ In the moss:
 * Animals: small orange rotifers, the yellow tardigrades that hunt them, nematodes, and gastrotrichs.
 * Euglypha (an amoeba in a vase made of glass plates) and Arcella.
 * Algae: Chlamydomonas, Oscillatoria, Pinnularia, and Navicula.
+* Tiny ciliates and golden cysts, like in the pond.
 * Aspergillus and a few thousand bacteria.
 
 In the seawater:
@@ -32,7 +34,7 @@ In the seawater:
 * Ostracods, which shut their shell when something big bumps into them, and nematodes.
 * Seaweed: Polysiphonia (red) and Ectocarpus (brown), with diatoms growing on both.
 * Diatoms: Coscinodiscus, Grammatophora, Pleurosigma, Bacillaria, and Navicula.
-* A few thousand bacteria.
+* Tiny ciliates around the biggest debris, and a few thousand bacteria.
 
 The bodies have the right size in micrometers, so the scale bar and the magnification can be trusted.
 
@@ -62,7 +64,7 @@ Everything that moves spends energy and has to get it back:
 
 A well fed cell divides. A starved Paramecium, Stentor, Loxodes, Coleps, Halteria, Lacrymaria, Nassula, water flea, nematode, gastrotrich, Noctiluca, or ostracod bursts open and spills what it had inside, then the bacteria grow on it and Coleps comes to clean up. What a hunter swallows goes in whole, and you can watch it dissolve in there. An amoeba closes two arms around its catch first. You can watch a Hydra catch a water flea with one of its arms, bring it to its mouth, and stretch around it. Nassula swallows Oscillatoria like spaghetti, and the food in it goes from green to gold to purple. A young suctorian that finds a Nassula settles on its skin, sinks in, and divides until its host dies. In the moss, a tardigrade grabs a rotifer by the foot and sucks it dry. Its stomach turns orange, and only the empty skin drifts away.
 
-It's simpler than the real thing though. Each species has a maximum, and when one gets too rare a few swim in from outside the view, so it never fully dies out. Volvox, Spirogyra, Micrasterias, the bigger diatoms, the seaweed, the moss, and the fungi aren't part of the food chain.
+It's simpler than the real thing though. Each species has a maximum, and when one gets too rare a few swim in from outside the view, so it never fully dies out. Volvox, Spirogyra, Micrasterias, the bigger diatoms, the seaweed, the moss, the fungi, the tiny ciliates, and the cysts aren't part of the food chain.
 
 ## Touch
 

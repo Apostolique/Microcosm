@@ -10,7 +10,24 @@ namespace GameProject {
             else if (sample == Sample.Moss) Moss(w);
             else Pond(w);
             w.Plankton.Fill(w);
+            Gather(w, sample == Sample.Pond ? 5 : 4);
+            w.Crowd.Fill(w);
             return w;
+        }
+        /// <summary>Picks where it's crowded: the biggest debris, as long as it isn't too close to another patch.</summary>
+        static void Gather(World w, int patches) {
+            var clumps = w.Organisms.FindAll(o => o is Clump);
+            clumps.Sort((a, b) => b.Radius.CompareTo(a.Radius));
+            foreach (Organism o in clumps) {
+                if (w.Patches.Count == patches) break;
+                if (w.Patches.TrueForAll(p => World.Delta(p.Position, o.Position).Length() > 700f)) w.Patches.Add((Clump)o);
+            }
+            for (int i = 0; i < w.Patches.Count; i++) {
+                w.Organisms.Add(new Web(w.Patches[i], 14 + Rng.Int(16)));
+                if (w.Sample == Sample.Sea) continue;
+                w.Organisms.Add(new Cysts(w.Patches[i], 5 + Rng.Int(8)));
+                if (i % 2 == 0) w.Organisms.Add(new Cysts(w.Patches[i], 1 + Rng.Int(3)));
+            }
         }
         static void Sea(World w) {
             for (int i = 0; i < 30; i++) {

@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Hundreds of tiny ciliates crowd around the biggest debris.
+- Clusters of golden cysts in the pond and the moss.
+- Fine threads around the debris, and blurry shapes far out of focus.
+
 ### Changed
 
 - The skin of the creatures stretches, bunches up, and rolls with their body.
