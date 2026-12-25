@@ -32,6 +32,7 @@ namespace GameProject {
         public void Enter(World world) {
             _world = world;
             _visited.Clear();
+            _passed.Clear();
             _shown.Clear();
             _met.Clear();
             _stop = 0f;
@@ -227,7 +228,19 @@ namespace GameProject {
 
         public void TakeOver() => Touring = false;
         public void Next() {
-            Follow(NextSpecies());
+            // Whatever got here first counts too, like something that was tapped.
+            if (Subject?.Name != null) _passed.Add(Subject.Name);
+            Organism next = Unpassed();
+            if (next == null) {
+                _passed.Clear();
+                if (Subject?.Name != null) _passed.Add(Subject.Name);
+                next = Unpassed();
+            }
+            if (next != null) {
+                Follow(next);
+                // Keeps the zoom, unless there wouldn't be much to see.
+                _scope.TargetView = Math.Clamp(Math.Clamp(_scope.TargetView, next.GoodView * 0.7f, next.GoodView * 2.2f), Microscope.MinView, Microscope.MaxView);
+            }
             Touring = false;
         }
         /// <summary>Turns the focus knob for as long as it's called. 1 goes up and -1 goes down.</summary>
@@ -351,6 +364,19 @@ namespace GameProject {
             }
             return best;
         }
+        /// <summary>The closest one of a species that `Next` didn't show yet.</summary>
+        Organism Unpassed() {
+            Organism best = null;
+            float least = float.MaxValue;
+            foreach (Organism o in _world.Organisms) {
+                if (o.Name == null || _passed.Contains(o.Name)) continue;
+                float d = World.Delta(_scope.Position, o.Center).LengthSquared();
+                if (d >= least) continue;
+                least = d;
+                best = o;
+            }
+            return best;
+        }
         Organism NextSpecies() {
             // The closest one of a species that wasn't visited lately.
             Organism best = null;
@@ -387,6 +413,7 @@ namespace GameProject {
         World _world;
         readonly Hud _hud;
         readonly Queue<Type> _visited = new();
+        readonly HashSet<string> _passed = [];
         /// <summary>When the tour last showed each kind of moment.</summary>
         readonly Dictionary<(Type, string), float> _shown = [];
         readonly Dictionary<Type, float> _met = [];
