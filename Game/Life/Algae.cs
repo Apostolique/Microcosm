@@ -492,6 +492,8 @@ namespace GameProject {
             Z = z;
             Heading = Rng.Angle();
             _length = Rng.Range(48f, 72f);
+            _body.Rest = _length;
+            _body.Girth = _length * 0.115f;
             Radius = _length * 1.1f;
             _seed = Rng.Next() * 20f;
             for (int i = 0; i < _plastids.Length; i++) {

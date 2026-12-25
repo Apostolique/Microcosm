@@ -13,6 +13,7 @@ namespace GameProject {
             Heading = Rng.Angle();
             _length = Rng.Range(150f, 200f);
             _width = _length * 0.092f;
+            _body.Girth = _width;
             _seed = Rng.Next() * 20f;
             _timer = Rng.Range(1f, 5f);
             _egg = Rng.Next();
@@ -91,7 +92,7 @@ namespace GameProject {
             // The hair on its belly that carries it.
             _body.Cilia(c, Ink.Cytoplasm, 5f, 1.7f, 20f, 26f, 2.4f, 0.7f, 0.1f, 0.03f, 0.88f, -6f);
             Toes(c);
-            _body.Skin(c, Kind.Ciliate, _skin, 0.2f, 0.34f, 5f, _seed - _roll);
+            _body.Skin(c, Kind.Ciliate, _skin, 0.2f, 0.34f, 5f, _seed);
 
             // A straight throat, then the gut.
             Span<Vector3> tube = stackalloc Vector3[6];

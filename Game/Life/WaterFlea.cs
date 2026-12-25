@@ -13,6 +13,7 @@ namespace GameProject {
             Z = z;
             Heading = Rng.Angle();
             _size = Rng.Range(285f, 350f);
+            _body.Girth = _size * 0.31f;
             _grown = grown;
             _hand = Rng.Next() < 0.5f ? -1f : 1f;
             _seed = Rng.Next() * 20f;

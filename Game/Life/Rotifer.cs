@@ -15,6 +15,8 @@ namespace GameProject {
             Orange = orange;
             _length = orange ? Rng.Range(170f, 235f) : Rng.Range(250f, 330f);
             _width = _length * (orange ? 0.128f : 0.115f);
+            _body.Rest = _length;
+            _body.Girth = _width;
             _tint = orange ? _amber : _skin;
             Radius = _length * 1.3f;
             _seed = Rng.Next() * 20f;
@@ -170,13 +172,17 @@ namespace GameProject {
             float full = 1f - 0.85f * Drained;
 
             // Folds of the skin along the trunk.
-            Span<Vector3> fold = stackalloc Vector3[7];
+            Span<Vector3> fold = stackalloc Vector3[12];
             for (int k = 0; k < 6; k++) {
                 float t = -0.86f + k * 0.344f;
                 // From the middle to both ends, so that both fade out.
                 for (int half = 0; half < 2; half++) {
                     float end = half == 0 ? 0.31f + 0.02f * MathF.Abs(k - 2.5f) : 0.76f;
-                    for (int i = 0; i < fold.Length; i++) fold[i] = _body.On(c, MathHelper.Lerp(0.5f, end, i / (fold.Length - 1f)), t, 0.12f);
+                    for (int i = 0; i < fold.Length; i++) {
+                        float s = MathHelper.Lerp(0.5f, end, i / (fold.Length - 1f));
+                        // None of them is quite straight.
+                        fold[i] = _body.On(c, s, t + 0.035f * MathF.Sin(s * 23f + k * 2.3f + _seed) + 0.012f * MathF.Sin(s * 67f + k * 4.1f), 0.12f);
+                    }
                     c.Thread(fold, 0.75f, 0.05f, Ink.Cytoplasm, 1.1f, 0.95f);
                 }
             }

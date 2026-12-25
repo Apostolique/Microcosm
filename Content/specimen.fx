@@ -85,8 +85,14 @@ float4 BlobPS(PixelInput p) : SV_TARGET {
     return Output(p.Color.rgb * p.P.y * t * mottle, p.P.x * t * lerp(1.0, mottle, 0.5), p.World.z);
 }
 
+// Where a point of the skin is in the noise. `around` is an angle, and `girth` the distance around the body at its widest.
+// A whole number of repeats goes around, so that the body can keep rolling.
+float2 OnSkin(float along, float around, float girth, float scale) {
+    return float2(along * scale, around * max(floor(girth * scale + 0.5), 1.0) / 6.2832);
+}
 // UV: x arc length, y signed distance from the spine, z 0 to 1 along the body, w half width. All in micrometers except z.
-// P.z: rows of cilia around the body, P.w: roll. Color.a: how strong the rows are.
+// Only this one has the widest half width of the body in z. Both x and z are for the body at rest, so the skin stretches
+// with it. P.z: rows of cilia around the body, P.w: roll. Color.a: how strong the rows are.
 float4 CiliatePS(PixelInput p) : SV_TARGET {
     float w = max(p.UV.w, 0.05);
     float t = clamp(p.UV.y / w, -1.0, 1.0);
@@ -96,11 +102,10 @@ float4 CiliatePS(PixelInput p) : SV_TARGET {
     float around = angle + p.P.w;
     float edge = saturate((w - abs(p.UV.y)) / px + 0.5);
 
-    // The roll slides the texture by a fixed amount. Scaled by the width, it would shear more with every turn.
-    float2 surface = float2(p.UV.x, angle * w + p.P.w * 14.0);
-    float4 coarse = Noise(surface * 0.011 + 0.13);
-    float4 fine = Noise(surface * 0.034);
-    float4 grain = Noise(float2(p.UV.x, p.UV.y) * 0.061 + 0.4);
+    float girth = p.UV.z * 6.2832;
+    float4 coarse = Noise(OnSkin(p.UV.x, around, girth, 0.011) + 0.13);
+    float4 fine = Noise(OnSkin(p.UV.x, around, girth, 0.034));
+    float4 grain = Noise(OnSkin(p.UV.x, around, girth, 0.061) + 0.4);
 
     float rowPhase = around * p.P.z + fine.r * 1.2;
     float rowFade = saturate(1.6 - fwidth(rowPhase) * 0.55);
@@ -108,11 +113,13 @@ float4 CiliatePS(PixelInput p) : SV_TARGET {
     float beads = cos(p.UV.x * 3.4) * rowFade * p.Color.a * saturate(1.0 - fwidth(p.UV.x * 3.4) * 0.4);
 
     float skin = exp(-max(w - abs(p.UV.y), 0.0) * 0.9) * step(0.5, w);
-    float density = h * (0.45 + coarse.r * 0.75 + (grain.g - 0.5) * 0.7) * (1.0 + rows * 0.45 + rows * beads * 0.25);
+    // Between rows of cilia the grain is even. A bare skin only has it in patches, and it's smooth everywhere else.
+    float rough = lerp(0.12 + 0.75 * smoothstep(0.42, 0.72, coarse.g * 0.6 + coarse.r * 0.4), 1.0, saturate(p.Color.a * 3.0));
+    float density = h * (0.45 + coarse.r * 0.75 + (grain.g - 0.5) * 0.7 * rough) * (1.0 + rows * 0.45 + rows * beads * 0.25);
     density += skin * 0.5 + (1.0 - h) * 0.25;
 
     float path = w * h * p.P.x * (0.92 + coarse.r * 0.16)
-        + (fine.b * 0.5 + grain.b * 0.4 + grain.g * 0.5) * saturate(h * 1.5) * 0.55
+        + ((fine.b * 0.5 + grain.b * 0.4 + grain.g * 0.5) * rough + fine.r * (1.0 - rough) * 0.9) * saturate(h * 1.5) * 0.55
         + rows * h * 0.16 + rows * beads * h * 0.1 + skin * 0.4;
     float dz = p.World.z;
     return Output(p.Color.rgb * p.P.y * density * edge, path * edge, dz);

@@ -15,6 +15,8 @@ namespace GameProject {
             _green = green;
             _length = Rng.Range(470f, 570f);
             _width = _length * 0.078f;
+            _body.Rest = _core.Rest = _length;
+            _body.Girth = _core.Girth = _width;
             Radius = 860f;
             _seed = Rng.Next() * 20f;
             _wait = Rng.Range(20f, 60f);
@@ -255,7 +257,7 @@ namespace GameProject {
             Span<Vector3> wall = stackalloc Vector3[30];
             for (int side = -1; side <= 1; side += 2) {
                 for (int i = 0; i < wall.Length; i++) wall[i] = _core.On(c, 0.06f + 0.88f * i / (wall.Length - 1f), 0.84f * side, 0f);
-                c.Thread(wall, _width * 0.15f, _width * 0.12f, Main, 0.15f, 0.6f, 0.95f);
+                c.Thread(wall, _width * 0.15f, _width * 0.12f, Main, 0.15f, 0.6f, 0.95f, rest: _length * 0.88f);
             }
             for (int i = 0; i < _grains.Length; i++) {
                 Vector4 g = _grains[i];
@@ -287,8 +289,8 @@ namespace GameProject {
             for (int i = 1; i < Links; i++) p[i] = p[i - 1] + new Vector3(a.Spine[i] - a.Spine[i - 1], a.Depth[i] - a.Depth[i - 1]);
             // A short arm is a thick one.
             float thick = Math.Clamp(9.5f / MathF.Sqrt(MathF.Max(a.Reach, 0.1f)), 9f, 19f), thin = thick * 0.62f;
-            c.Thread(p, thick, thin, _clear, 0.13f, 0.5f, 0.7f, 1e6f, true);
-            c.Thread(p, thick * 0.52f, thin * 0.4f, Main, 0.1f, 0.42f, 0.9f);
+            c.Thread(p, thick, thin, _clear, 0.13f, 0.5f, 0.7f, 1e6f, true, a.Length);
+            c.Thread(p, thick * 0.52f, thin * 0.4f, Main, 0.1f, 0.42f, 0.9f, rest: a.Length);
 
             // The stings sit in rings of bumps.
             float length = a.Length * a.Reach;

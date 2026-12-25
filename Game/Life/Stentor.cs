@@ -11,6 +11,8 @@ namespace GameProject {
             Heading = heading;
             Radius = 520f;
             _length = Rng.Range(330f, 460f);
+            _body.Rest = _length;
+            _body.Girth = 65f;
             _seed = Rng.Next() * 20f;
             _wait = Rng.Range(8f, 40f);
             _tilt = Rng.Range(-18f, 18f);
@@ -297,6 +299,8 @@ namespace GameProject {
             float size = b.Size * (0.35f + 0.65f * b.Grown);
             float length = 46f * size * (1f - 0.22f * shut);
             Body body = b.Body;
+            body.Rest = 46f * b.Size;
+            body.Girth = 18.6f * b.Size;
             body.Bend(p + dir * length * 0.5f, angle + sway * 0.7f, length, sway * 0.5f);
             body.Anchor(p);
             for (int i = 0; i < body.N; i++) {

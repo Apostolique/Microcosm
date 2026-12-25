@@ -17,6 +17,8 @@ namespace GameProject {
             Heading = Rng.Angle();
             _length = Rng.Range(240f, 320f);
             _width = _length * 0.17f;
+            _body.Rest = _length;
+            _body.Girth = _width;
             Radius = _length * 0.8f;
             _seed = Rng.Next() * 20f;
             _timer = Rng.Range(3f, 8f);
@@ -251,7 +253,7 @@ namespace GameProject {
 
         public override void Draw(Canvas c) {
             for (int k = 0; k < Legs; k++) Leg(c, k);
-            _body.Skin(c, Kind.Ciliate, _skin, 0.05f, 0.4f, 5f, _seed - _roll);
+            _body.Skin(c, Kind.Ciliate, _skin, 0.05f, 0.4f, 5f, _seed);
 
             // Folds between the segments. They don't have an edge, or they would look like needles when they're in focus.
             for (int k = 0; k < 7; k++) {

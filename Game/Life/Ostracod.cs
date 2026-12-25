@@ -17,6 +17,7 @@ namespace GameProject {
             _hand = Rng.Next() < 0.5f ? -1f : 1f;
             _seed = Rng.Int(9999);
             _body.Flatness = 0.3f;
+            _body.Girth = _full * 0.268f;
             for (int i = 0; i < _hairs.Length; i++) {
                 float k = (i + Rng.Range(0.1f, 0.9f)) / _hairs.Length;
                 // Around the back from the front to the rear, then along the belly.

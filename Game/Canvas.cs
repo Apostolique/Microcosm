@@ -131,7 +131,8 @@ namespace GameProject {
         }
 
         /// <summary>One straight piece of a tube. The arc lengths keep the pattern continuous from one piece to the next.</summary>
-        public void Tube(Kind kind, Vector3 a, Vector3 b, Vector2 normalA, Vector2 normalB, float widthA, float widthB, float arcA, float arcB, float alongA, float alongB, Color color, Vector4 p, float fadeA = 1f, float fadeB = 1f) {
+        /// <param name="twist">How much more the pattern is turned at the second end.</param>
+        public void Tube(Kind kind, Vector3 a, Vector3 b, Vector2 normalA, Vector2 normalB, float widthA, float widthB, float arcA, float arcB, float alongA, float alongB, Color color, Vector4 p, float fadeA = 1f, float fadeB = 1f, float twist = 0f) {
             p.X *= Fade;
             p.Y *= Fade;
             Vector4 q = p;
@@ -139,6 +140,7 @@ namespace GameProject {
             p.Y *= fadeA;
             q.X *= fadeB;
             q.Y *= fadeB;
+            q.W += twist;
             float pad = 1.2f / _ppm;
             // The shader widens what's thinner than a pixel, and a pixel can be twice as big out of focus.
             float least = 2.2f / _ppm;
@@ -151,7 +153,8 @@ namespace GameProject {
         }
 
         /// <summary>A thin thread through some points, like a flagellum.</summary>
-        public void Thread(ReadOnlySpan<Vector3> points, float width, float tipWidth, in Ink ink, float path, float density, float grain = 0f, float walls = 1e6f, bool capped = false) {
+        /// <param name="rest">Its length when the grain isn't stretched, for threads that change length. The points have to be evenly spaced.</param>
+        public void Thread(ReadOnlySpan<Vector3> points, float width, float tipWidth, in Ink ink, float path, float density, float grain = 0f, float walls = 1e6f, bool capped = false, float rest = 0f) {
             Color color = ink.WithAlpha(grain);
             var p = new Vector4(path, density * ink.Strength, walls, 0.25f);
             float arc = 0f;
@@ -160,7 +163,8 @@ namespace GameProject {
                 Vector2 next = i + 2 < points.Length ? Normal(points[i], points[i + 2]) : Normal(points[i], points[i + 1]);
                 float length = Vector2.Distance(new Vector2(points[i].X, points[i].Y), new Vector2(points[i + 1].X, points[i + 1].Y));
                 float t0 = (float)i / (points.Length - 1), t1 = (float)(i + 1) / (points.Length - 1);
-                Tube(Kind.Filament, points[i], points[i + 1], last, next, MathHelper.Lerp(width, tipWidth, t0), MathHelper.Lerp(width, tipWidth, t1), arc, arc + length, t0, t1, color, p);
+                bool pinned = rest > 0f;
+                Tube(Kind.Filament, points[i], points[i + 1], last, next, MathHelper.Lerp(width, tipWidth, t0), MathHelper.Lerp(width, tipWidth, t1), pinned ? t0 * rest : arc, pinned ? t1 * rest : arc + length, t0, t1, color, p);
                 arc += length;
                 last = next;
             }

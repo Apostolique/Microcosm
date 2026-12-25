@@ -146,7 +146,8 @@ namespace GameProject {
         void Shape() {
             float length = _length * MathF.Min(_grown, 1.25f) * (1f + 0.12f * _split);
             Radius = length * 0.6f;
-            float wide = (Green ? 0.205f : 0.142f) * _length * MathF.Pow(MathF.Min(_grown, 1.2f), 0.6f);
+            _body.Girth = (Green ? 0.205f : 0.142f) * _length;
+            float wide = _body.Girth * MathF.Pow(MathF.Min(_grown, 1.2f), 0.6f);
             _body.Bend(Position, Heading, length, _bend, 0.035f, 1f, _pulse * 1.4f);
             float groove = MathF.Cos(_roll);
             for (int i = 0; i < _body.N; i++) {

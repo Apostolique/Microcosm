@@ -19,17 +19,10 @@ namespace GameProject {
             _path = path;
             _density = density;
             _rows = rows;
-            _body = new Body(body.N, body.Front) { Length = body.Length, Flatness = body.Flatness };
-            Array.Copy(body.Spine, _body.Spine, body.N);
-            Array.Copy(body.Forward, _body.Forward, body.N);
-            Array.Copy(body.Side, _body.Side, body.N);
-            Array.Copy(body.Arc, _body.Arc, body.N);
-            Array.Copy(body.Depth, _body.Depth, body.N);
-            Array.Copy(body.Width, _body.Width, body.N);
+            _body = new Body(body);
             _width = (float[])body.Width.Clone();
             _origin = body.Spine[0];
             Radius = body.Length * 0.6f + 60f;
-            _seed = Rng.Next() * 20f;
             _time = 12f + body.Length * 0.13f;
             _wide = 0f;
             foreach (float w in _width) _wide = MathF.Max(_wide, w);
@@ -146,7 +139,7 @@ namespace GameProject {
         public override void Draw(Canvas c) {
             float fade = 1f - _age / _time;
             if (fade > 0f) {
-                _body.Skin(c, Kind.Ciliate, _skin, _path * (0.4f + 0.6f * fade), _density * (0.5f + 0.5f * fade), 15f, _seed, _rows * fade);
+                _body.Skin(c, Kind.Ciliate, _skin, _path * (0.4f + 0.6f * fade), _density * (0.5f + 0.5f * fade), _body.Detail, _body.Turn, _rows * fade);
                 float hair = 1f - _age / 5f;
                 if (hair > 0f) _body.Cilia(c, Ink.Cytoplasm, 7f, 1.7f, 34f, 4f, 3f, 0.7f * hair, 0.13f, 0f, 0.98f);
             }
@@ -163,7 +156,7 @@ namespace GameProject {
 
         readonly string _name;
         readonly Ink _skin, _soup;
-        readonly float _path, _density, _rows, _seed, _time, _wide;
+        readonly float _path, _density, _rows, _time, _wide;
         readonly Body _body;
         readonly float[] _width;
         readonly Grain[] _grains;

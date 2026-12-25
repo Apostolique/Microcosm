@@ -21,7 +21,25 @@ namespace GameProject {
             _cos = new float[N];
             _sin = new float[N];
             _pitch = new float[N];
+            _roll = new float[N];
             for (int i = 0; i < N; i++) At[i] = 0.5f - 0.5f * MathF.Cos(MathF.PI * MathF.Pow(i / (N - 1f), front));
+        }
+
+        /// <summary>A copy that keeps its shape and the look of its skin, but doesn't roll anymore.</summary>
+        public Body(Body from) : this(from.N, from.Front) {
+            Array.Copy(from.Spine, Spine, N);
+            Array.Copy(from.Forward, Forward, N);
+            Array.Copy(from.Side, Side, N);
+            Array.Copy(from.Width, Width, N);
+            Array.Copy(from.Arc, Arc, N);
+            Array.Copy(from.Depth, Depth, N);
+            Array.Copy(from._roll, _roll, N);
+            Length = from.Length;
+            Rest = from.Rest;
+            Girth = from.Girth;
+            Flatness = from.Flatness;
+            Detail = from.Detail;
+            Turn = from.Turn;
         }
 
         public readonly int N;
@@ -29,7 +47,13 @@ namespace GameProject {
         public readonly float[] At, Width, Arc, Depth;
         public readonly Vector2[] Spine, Forward, Side;
         public float Length;
-        readonly float[] _cos, _sin, _pitch;
+        /// <summary>The length at which the pattern of the skin isn't stretched. 0 for a body that keeps its length.</summary>
+        public float Rest;
+        /// <summary>Half the width of the body at its widest, which sets how much pattern goes around it. It has to stay the same for life.</summary>
+        public float Girth;
+        /// <summary>What the skin was last drawn with.</summary>
+        public float Detail, Turn;
+        readonly float[] _cos, _sin, _pitch, _roll;
         bool _rolled;
 
         /// <summary>Lays the spine down around a center. The bend is the total turn in radians, and the wave travels toward the back.</summary>
@@ -68,6 +92,7 @@ namespace GameProject {
             float turn = 0f, pitch = 0f;
             for (int i = 0; i < N; i++) {
                 float s = At[i], roll = MathHelper.Lerp(rollFront, rollBack, s * s * (3f - 2f * s));
+                _roll[i] = roll;
                 _cos[i] = MathF.Cos(roll);
                 _sin[i] = MathF.Sin(roll);
                 if (i > 0) {
@@ -168,14 +193,21 @@ namespace GameProject {
         /// <summary>Thickness compared to the width.</summary>
         public float Flatness = 0.75f;
 
+        /// <param name="roll">How far the pattern is turned around the body, on top of what `Twist` does.</param>
         public void Skin(Canvas c, Kind kind, in Ink ink, float path, float density, float detail, float roll, float pattern = 0f) {
+            if (Girth <= 0f) foreach (float w in Width) Girth = MathF.Max(Girth, w);
+            Detail = detail;
+            Turn = roll;
+            bool rolls = kind == Kind.Ciliate;
+            float stretch = Rest > 0f ? Rest / Length : 1f;
             Color color = ink.WithAlpha(pattern);
             var p = new Vector4(path, density * ink.Strength, detail, roll);
             Vector3 a = c.At(Spine[0], Depth[0]);
             for (int i = 0; i < N - 1; i++) {
                 // Steps come from the spine rather than the camera, so a body across the seam of the world stays whole.
                 Vector3 b = a + new Vector3(Spine[i + 1] - Spine[i], Depth[i + 1] - Depth[i]);
-                c.Tube(kind, a, b, Side[i], Side[i + 1], Width[i], Width[i + 1], Arc[i], Arc[i + 1], At[i], At[i + 1], color, p);
+                p.W = roll - (rolls ? _roll[i] : 0f);
+                c.Tube(kind, a, b, Side[i], Side[i + 1], Width[i], Width[i + 1], Arc[i] * stretch, Arc[i + 1] * stretch, rolls ? Girth : At[i], rolls ? Girth : At[i + 1], color, p, 1f, 1f, rolls ? _roll[i] - _roll[i + 1] : 0f);
                 a = b;
             }
         }
