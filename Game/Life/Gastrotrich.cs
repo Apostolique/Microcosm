@@ -41,9 +41,15 @@ namespace GameProject {
                 _pace = stop ? 0f : Rng.Range(38f, 85f);
                 _timer = stop ? Rng.Range(0.5f, 2f) : Rng.Range(1.5f, 6f);
                 _turn = Rng.Bell() * 1.1f;
+                // It's flat while it glides, and often leans over when it doesn't.
+                _rollTo = Rng.Bell() * (stop ? 2f : 0.7f);
+                _curlTo = stop ? Rng.Range(0f, 1.6f) : 0.15f;
             }
             Vector2 away = w.Avoid(Mouth, Z, 2f);
             float turn = away == Vector2.Zero || _timer % 5f > 2.5f ? _turn : Math.Clamp(Toward(away), -1f, 1f) * 1.5f;
+            _roll = Microscope.Approach(_roll, _rollTo, 2.2f, dt);
+            _back = Microscope.Approach(_back, _roll, 3f, dt);
+            _curl = Microscope.Approach(_curl, _curlTo, 2.5f, dt);
             _go = Microscope.Approach(_go, _pace, 4f, dt);
             _spin = Microscope.Approach(_spin, turn, 3f, dt);
             Heading += _spin * (0.15f + _go / 70f) * dt;
@@ -73,12 +79,11 @@ namespace GameProject {
 
         void Shape() {
             float look = 0.35f * MathF.Sin(_time * 1.1f + _seed) * MathF.Sin(_time * 0.37f);
-            _body.Bend(Position, Heading, _length, Math.Clamp(-_spin * 0.8f, -1.3f, 1.3f) - look, 0.06f, 0.8f, _time * 2f, 1f);
+            _body.Twist(Position, Z, Heading, _length, Math.Clamp(-_spin * 0.8f, -1.3f, 1.3f) - look, _curl, _roll, _back, 0.06f, 0.8f, _time * 2f, 1f);
             for (int i = 0; i < _body.N; i++) {
                 float s = _body.At[i], nose = MathF.Min(s / 0.07f, 1f), tail = Math.Clamp((s - 0.78f) / 0.22f, 0f, 1f);
                 float wide = MathF.Sqrt(nose * (2f - nose)) * (0.72f + 0.1f * Bump(s, 0.09f, 0.06f) - 0.1f * Bump(s, 0.25f, 0.08f) + (0.24f + 0.2f * _egg) * Bump(s, 0.62f, 0.2f));
                 _body.Width[i] = MathF.Max(_width * wide * (1f - 0.55f * tail * tail) * MathF.Sqrt(Math.Clamp((1f - s) / 0.03f, 0.01f, 1f)), 0.1f);
-                _body.Depth[i] = Z;
             }
         }
 
@@ -86,7 +91,7 @@ namespace GameProject {
             // The hair on its belly that carries it.
             _body.Cilia(c, Ink.Cytoplasm, 5f, 1.7f, 20f, 26f, 2.4f, 0.7f, 0.1f, 0.03f, 0.88f, -6f);
             Toes(c);
-            _body.Skin(c, Kind.Ciliate, _skin, 0.2f, 0.34f, 5f, _seed);
+            _body.Skin(c, Kind.Ciliate, _skin, 0.2f, 0.34f, 5f, _seed - _roll);
 
             // A straight throat, then the gut.
             Span<Vector3> tube = stackalloc Vector3[6];
@@ -142,9 +147,10 @@ namespace GameProject {
             Vector2 f = _body.ForwardAt(0.97f), n = new(-f.Y, f.X);
             for (int side = -1; side <= 1; side += 2) {
                 Vector3 at = _body.On(c, 0.955f, 0.6f * side, 0f);
+                Vector2 apart = _body.Roll(0.97f, side, 0f);
                 for (int j = 0; j < toe.Length; j++) {
                     float q = j / 7f;
-                    toe[j] = at + new Vector3(-f * (_length * 0.15f * q) + n * (side * _length * (0.05f * q - 0.028f * q * q)), 0f);
+                    toe[j] = at + new Vector3(-f * (_length * 0.15f * q) + n * (apart.X * _length * (0.05f * q - 0.028f * q * q)), apart.Y * _length * 0.03f * q);
                 }
                 Color color = _skin.WithAlpha(0.3f);
                 var p = new Vector4(0.2f, 0.5f * _skin.Strength, 1e6f, 0.25f);
@@ -166,7 +172,7 @@ namespace GameProject {
             for (int i = 0; i < 12; i++) {
                 float side = i % 2 == 0 ? 1f : -1f, s = 0.03f + 0.017f * (i / 2), flick = MathF.Sin(_time * (7f + i % 5) + i * 2f);
                 Vector3 at = _body.On(c, s, side * 0.9f, 0f);
-                Vector2 f = _body.ForwardAt(s), n = new Vector2(-f.Y, f.X) * side;
+                Vector2 f = _body.ForwardAt(s), n = new Vector2(-f.Y, f.X) * _body.Roll(s, side, 0f).X;
                 float length = 9f + 5f * Rng.Hash(i + 3);
                 for (int j = 0; j < hair.Length; j++) {
                     float q = j / 4f;
@@ -178,7 +184,7 @@ namespace GameProject {
 
         readonly Body _body = new(44);
         readonly float _length, _width, _seed;
-        float _time, _timer, _go, _pace = 50f, _turn, _spin, _hunger, _egg;
+        float _time, _timer, _go, _pace = 50f, _turn, _spin, _hunger, _egg, _roll, _rollTo, _back, _curl, _curlTo;
         static readonly Ink _skin = new(0.76f, 0.75f, 0.68f);
     }
 }

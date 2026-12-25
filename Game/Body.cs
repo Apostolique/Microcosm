@@ -18,6 +18,9 @@ namespace GameProject {
             Arc = new float[N];
             At = new float[N];
             Depth = new float[N];
+            _cos = new float[N];
+            _sin = new float[N];
+            _pitch = new float[N];
             for (int i = 0; i < N; i++) At[i] = 0.5f - 0.5f * MathF.Cos(MathF.PI * MathF.Pow(i / (N - 1f), front));
         }
 
@@ -26,6 +29,8 @@ namespace GameProject {
         public readonly float[] At, Width, Arc, Depth;
         public readonly Vector2[] Spine, Forward, Side;
         public float Length;
+        readonly float[] _cos, _sin, _pitch;
+        bool _rolled;
 
         /// <summary>Lays the spine down around a center. The bend is the total turn in radians, and the wave travels toward the back.</summary>
         /// <param name="front">How strong the wave is at the front, compared to the back.</param>
@@ -50,6 +55,62 @@ namespace GameProject {
             for (int i = 0; i < N; i++) Spine[i] += shift;
         }
 
+        /// <summary>
+        /// Same as `Bend`, for a body that rolls around its spine and curls through the depth of the water. What gets placed with
+        /// `Map` rolls along. It fills in the depth too.
+        /// </summary>
+        /// <param name="side">How far it bends to its side, in radians. It's what `Bend` does.</param>
+        /// <param name="belly">How far it curls toward its belly.</param>
+        /// <param name="rollFront">0 with the back up, a quarter turn when it's on its side. The back end can lag behind.</param>
+        public void Twist(Vector2 center, float z, float heading, float length, float side, float belly, float rollFront, float rollBack, float wave = 0f, float waves = 1f, float phase = 0f, float front = 0.35f) {
+            Length = length;
+            _rolled = true;
+            float turn = 0f, pitch = 0f;
+            for (int i = 0; i < N; i++) {
+                float s = At[i], roll = MathHelper.Lerp(rollFront, rollBack, s * s * (3f - 2f * s));
+                _cos[i] = MathF.Cos(roll);
+                _sin[i] = MathF.Sin(roll);
+                if (i > 0) {
+                    float ds = s - At[i - 1];
+                    turn += (side * _cos[i] + belly * _sin[i]) * ds;
+                    pitch += (belly * _cos[i] - side * _sin[i]) * ds;
+                }
+                Arc[i] = turn;
+                _pitch[i] = pitch;
+            }
+            float middle = Index(0.5f);
+            int m = Math.Clamp((int)middle, 0, N - 2);
+            turn = MathHelper.Lerp(Arc[m], Arc[m + 1], middle - m);
+            pitch = MathHelper.Lerp(_pitch[m], _pitch[m + 1], middle - m);
+
+            Vector3 p = Vector3.Zero, sum = Vector3.Zero, last = Vector3.Zero, before = Vector3.Zero;
+            for (int i = 0; i < N; i++) {
+                float s = At[i], angle = heading + Arc[i] - turn + wave * MathF.Sin(s * waves * MathHelper.TwoPi - phase) * (front + (1f - front) * s);
+                float dive = Steep * MathF.Tanh((_pitch[i] - pitch) / Steep), flat = MathF.Cos(dive);
+                var f = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
+                // The glass keeps it from going as deep as it would like to.
+                var step = new Vector3(f * flat, 0.5f * MathF.Sin(dive));
+                if (i > 0) {
+                    float ds = s - At[i - 1];
+                    p -= (step + last) * (0.5f * ds * length);
+                    sum += (p + before) * (0.5f * ds);
+                }
+                Forward[i] = f;
+                Side[i] = new Vector2(-f.Y, f.X);
+                Spine[i] = new Vector2(p.X, p.Y);
+                Depth[i] = p.Z;
+                Arc[i] = s * length;
+                last = step;
+                before = p;
+            }
+            Vector2 shift = center - new Vector2(sum.X, sum.Y);
+            for (int i = 0; i < N; i++) {
+                Spine[i] += shift;
+                Depth[i] += z - sum.Z;
+            }
+        }
+        const float Steep = 1.1f;
+
         /// <summary>Moves the whole spine so that its back end sits on a point.</summary>
         public void Anchor(Vector2 p) {
             Vector2 d = p - Spine[N - 1];
@@ -59,10 +120,28 @@ namespace GameProject {
             Vector3 p = Map(s, t, up);
             return c.At(new Vector2(p.X, p.Y), p.Z);
         }
+        /// <summary>Same as `On`, for what always faces the viewer, no matter how the body is rolled.</summary>
+        public Vector3 Facing(Canvas c, float s, float t, float up) {
+            Vector3 p = Place(s, t, up);
+            return c.At(new Vector2(p.X, p.Y), p.Z);
+        }
 
         float Index(float s) => MathF.Pow(MathF.Acos(Math.Clamp(1f - 2f * s, -1f, 1f)) / MathF.PI, 1f / Front) * (N - 1);
         /// <summary>Finds the point at `s` along the body and `t` across it, from -1 to 1. `up` goes from the bottom to the top of the body, also -1 to 1.</summary>
         public Vector3 Map(float s, float t, float up) {
+            Vector2 p = Roll(s, t, up);
+            return Place(s, p.X, p.Y);
+        }
+        /// <summary>Goes from across and up on the body to across and up in the view.</summary>
+        public Vector2 Roll(float s, float t, float up) {
+            if (!_rolled) return new Vector2(t, up);
+            float f = Index(s);
+            int i = Math.Clamp((int)f, 0, N - 2);
+            f -= i;
+            float cos = MathHelper.Lerp(_cos[i], _cos[i + 1], f), sin = MathHelper.Lerp(_sin[i], _sin[i + 1], f);
+            return new Vector2(t * cos + up * sin, up * cos - t * sin);
+        }
+        public Vector3 Place(float s, float t, float up) {
             float f = Index(s);
             int i = Math.Clamp((int)f, 0, N - 2);
             f -= i;

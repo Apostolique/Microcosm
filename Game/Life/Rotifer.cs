@@ -46,6 +46,8 @@ namespace GameProject {
         public override Vector2 Center => World.Home(_body.Spine[_body.N / 2]);
         public override Vector2 Mouth => World.Home(_body.Spine[0]);
 
+        public override Moment Moment(World w) => base.Moment(w) is { Interest: > 0f } m ? m : _mode == Mode.Creep && Captor == null ? new Moment(0.2f, "crawling") : default;
+
         enum Mode { Feed, Creep, Hide }
 
         static bool Prey(Organism o) => o is Chlamydomonas;
@@ -72,7 +74,13 @@ namespace GameProject {
             bool hold = false;
             if (_mode == Mode.Creep) {
                 // Stretch with the foot stuck, then stick the head and pull the foot along.
+                float before = MathF.Floor(_step);
                 _step += dt / 2.6f;
+                if (before == 0f && _curlTo == 0f || MathF.Floor(_step) > before) {
+                    // Every step goes somewhere else, and some of them end in a tight curl.
+                    _curlTo = Rng.Bell() * 2.6f;
+                    _rollTo = Rng.Bell() * 1.7f;
+                }
                 float k = _step % 1f;
                 hold = k > 0.55f;
                 float go = hold ? 1f - (k - 0.55f) / 0.45f : k / 0.55f;
@@ -83,6 +91,13 @@ namespace GameProject {
             } else {
                 _reach = Microscope.Approach(_reach, _mode == Mode.Hide ? 0.5f : 1f + 0.03f * MathF.Sin(_time * 0.7f), _mode == Mode.Hide ? 9f : 1.4f, dt);
             }
+            if (_mode != Mode.Creep) {
+                _curlTo = 0f;
+                _rollTo = 0.45f * MathF.Sin(_time * 0.23f + _seed);
+            }
+            _curl = Microscope.Approach(_curl, _curlTo, 2.2f, dt);
+            _roll = Microscope.Approach(_roll, _rollTo, 1.8f, dt);
+            _back = Microscope.Approach(_back, _roll, 2.5f, dt);
             _open = Microscope.Approach(_open, _mode == Mode.Feed && _reach > 0.85f ? 1f : 0f, _mode == Mode.Feed ? 1.6f : 7f, dt);
             Vector2 head = World.Home(_body.Spine[0]);
             Shape();
@@ -134,7 +149,7 @@ namespace GameProject {
         void Shape() {
             float length = _length * _reach;
             float sway = 0.5f * MathF.Sin(_time * 0.33f + _seed) + 0.35f * MathF.Sin(_time * 0.17f + _seed * 2f);
-            _body.Bend(Position, Heading + sway * 0.18f, length, sway * 0.55f, 0.04f, 1f, _time * 0.8f);
+            _body.Twist(Position, Z, Heading + sway * 0.18f, length, sway * 0.55f * MathF.Cos(_roll) + _curl, sway * 0.55f * MathF.Sin(_roll), _roll, _back, 0.04f, 1f, _time * 0.8f);
             _body.Anchor(Position);
             _fat = _width * MathF.Pow(1f / _reach, 0.55f) * (1f - 0.5f * _dry);
             for (int i = 0; i < _body.N; i++) {
@@ -143,7 +158,6 @@ namespace GameProject {
                 // The neck and the foot slide into each other like the tubes of a telescope.
                 float rings = MathF.Abs(s - 0.5f) > 0.2f ? 0.035f * MathF.Sin(s * 62f) : 0f;
                 _body.Width[i] = MathF.Max(_fat * wide * (1f + rings), 0.05f);
-                _body.Depth[i] = Z;
             }
         }
 
@@ -212,7 +226,7 @@ namespace GameProject {
             Vector2 f = _body.Forward[0], side = _body.Side[0];
             Vector2 facing = Vector2.Normalize(f + side * (hand * 0.42f)), wide = new(-facing.Y, facing.X);
             float rx = _fat * 0.52f * _open, ry = rx * 0.3f;
-            Vector3 at = c.At(_body.Spine[0], Z) + new Vector3(side * (hand * _fat * 0.62f * _open) + f * (_fat * 0.1f * _open), 0f);
+            Vector3 at = c.At(_body.Spine[0], _body.Depth[0]) + new Vector3(side * (hand * _fat * 0.62f * _open) + f * (_fat * 0.1f * _open), 0f);
             c.Blob(at - new Vector3(facing * (rx * 0.45f), 0f), rx * 0.62f, rx * 0.72f, facing, _skin, 1.6f, 0.4f, 0f, 0.3f, 4, 0.8f);
             c.Blob(at, rx, ry, wide, _skin, 1.6f, 0.4f, 0.5f);
             const int steps = 24;
@@ -242,7 +256,7 @@ namespace GameProject {
         readonly Vector4[] _grains;
         readonly float _length, _width, _seed;
         Mode _mode;
-        float _time, _timer, _step, _turn, _meal, _open, _fat, _reach = 1f;
+        float _time, _timer, _step, _turn, _meal, _open, _fat, _reach = 1f, _curl, _curlTo, _roll, _rollTo, _back;
         static readonly Ink _skin = new(0.74f, 0.74f, 0.68f), _food = new(0.62f, 0.64f, 0.1f), _amber = new(0.78f, 0.62f, 0.38f), _orange = new(0.84f, 0.36f, 0.04f);
     }
 }

@@ -4,7 +4,8 @@ using Microsoft.Xna.Framework;
 namespace GameProject {
     /// <summary>
     /// A water bear. It walks on eight stubby legs, one claw hold at a time, and pierces what it eats with two needles. The round
-    /// cells that slosh around inside of it are its reserves.
+    /// cells that slosh around inside of it are its reserves. It's clumsy on glass, so it often ends up rolling and curling on its
+    /// side with its legs in the water.
     /// </summary>
     public sealed class Tardigrade : Organism {
         /// <param name="moss">The yellow kind, that hunts the rotifers it shares its moss with.</param>
@@ -19,6 +20,7 @@ namespace GameProject {
             Radius = _length * 0.8f;
             _seed = Rng.Next() * 20f;
             _timer = Rng.Range(3f, 8f);
+            _sure = Rng.Range(2f, 25f);
             _eggs = Rng.Next() < 0.4f;
             _body.Flatness = 0.8f;
             for (int i = 0; i < _cells.Length; i++) {
@@ -54,7 +56,7 @@ namespace GameProject {
             float k = 1f - MathF.Exp(-dt * 5f);
             Vector2 f = _body.Forward[0], at = World.Home(_body.Spine[0] - f * 2f);
             prey.Position = World.Home(prey.Position + World.Delta(prey.Position, at) * k);
-            prey.Z = MathHelper.Lerp(prey.Z, Z, k);
+            prey.Z = MathHelper.Lerp(prey.Z, _body.Depth[0], k);
             prey.Heading += MathHelper.WrapAngle(MathF.Atan2(f.Y, f.X) - prey.Heading) * k;
             // What stays behind is an empty skin, which drifts apart.
             prey.Melted = Math.Clamp((prey.Caught - 20f) / 4f, 0f, 1f);
@@ -67,6 +69,8 @@ namespace GameProject {
             base.Digest(prey);
             _gut.Add(prey.Tint, prey.Bite * 1.3f, 0.3f, Rng.Range(-0.3f, 0.3f));
         }
+
+        public override Moment Moment(World w) => base.Moment(w) is { Interest: > 0f } m ? m : _tumble > 0f && MathF.Cos(_roll) < 0.6f ? new Moment(0.45f, "tumbling") : default;
 
         const int Legs = 8;
         const float Stride = 13f;
@@ -95,9 +99,10 @@ namespace GameProject {
             if (_quarry != null && (_quarry.Gone || _quarry.Captor != null)) _quarry = null;
             if (_quarry != null && !eats) _go = MathF.Max(_go, 24f);
             float turn = _quarry != null ? Math.Clamp(Toward(World.Delta(Mouth, _quarry.Position)), -1f, 1f) : away == Vector2.Zero || _timer % 6f > 3f ? _turn : Math.Clamp(Toward(away), -1f, 1f) * 0.5f;
-            _go = Microscope.Approach(_go, eats ? 0f : _pace, 1.5f, dt);
+            Tumble(eats || _quarry != null, dt);
+            _go = Microscope.Approach(_go, eats ? 0f : _tumble > 0f ? 3f : _pace, 1.5f, dt);
             _spin = Microscope.Approach(_spin, turn, 1.2f, dt);
-            Heading += _spin * (0.3f + _go / 40f) * dt;
+            Heading += (_spin * (0.3f + _go / 40f) + _rollSpeed * 0.08f) * dt;
             // Every step gives it a small push, so it never glides.
             float gait = 1f + 0.35f * MathF.Sin(_walked / Stride * 1.6f);
             Position += Direction * (_go * gait * dt) + w.Flow(Position, Z) * (0.05f * dt);
@@ -126,11 +131,67 @@ namespace GameProject {
         }
         public override void Carried() => Shape();
 
+        /// <summary>It loses its grip every now and then, and rolls and curls around until it's back on its feet.</summary>
+        void Tumble(bool busy, float dt) {
+            if (_tumble <= 0f) {
+                _sure -= dt;
+                _curlTo = 0.25f + 0.2f * MathF.Sin(_time * 0.4f + _seed);
+                if (_sure < 0f && !busy) {
+                    _tumble = Rng.Range(8f, 18f);
+                    _next = 0f;
+                    _way = Rng.Next() < 0.5f ? 1f : -1f;
+                }
+            } else {
+                _tumble -= dt;
+                _next -= dt;
+                if (_tumble <= 0f || busy) {
+                    _tumble = 0f;
+                    _sure = Rng.Range(9f, 30f);
+                    _rollTo = MathHelper.TwoPi * MathF.Round(_roll / MathHelper.TwoPi);
+                } else if (_next < 0f) {
+                    _next = Rng.Range(1.3f, 3.4f);
+                    if (Rng.Next() < 0.35f) _way = -_way;
+                    _rollTo = _roll + _way * Rng.Range(0.7f, 1.9f);
+                    // It pulls itself together most of the time, and stretches in between.
+                    _curlTo = Rng.Next() < 0.3f ? Rng.Range(-0.6f, 0.3f) : Rng.Range(1.1f, 3.4f);
+                    _lean = Rng.Bell() * 0.9f;
+                }
+            }
+            if (_tumble <= 0f) _lean = 0f;
+            _rollSpeed += ((_rollTo - _roll) * 4.5f - _rollSpeed * 3.2f) * dt;
+            _roll += _rollSpeed * dt;
+            // The back follows the front, so it's twisted in between.
+            _backSpeed += ((_roll - _back) * 7f - _backSpeed * 4f) * dt;
+            _back += _backSpeed * dt;
+            _curlSpeed += ((_curlTo - _curl) * 6f - _curlSpeed * 4f) * dt;
+            _curl += _curlSpeed * dt;
+            _leaning = Microscope.Approach(_leaning, _lean, 1.5f, dt);
+        }
+        /// <summary>1 when a leg can't reach the glass.</summary>
+        float Loose(int k) {
+            float x = Math.Clamp((0.88f - _body.Roll(_hips[k / 2], 0f, 1f).Y) / 0.5f, 0f, 1f);
+            return x * x * (3f - 2f * x);
+        }
+        Vector3 Hip(int k, float loose) {
+            float side = k % 2 == 0 ? -1f : 1f;
+            bool last = k / 2 == 3;
+            return _body.Map(last ? 0.88f : _hips[k / 2], side * (last ? 0.4f : MathHelper.Lerp(0.62f, 0.32f, loose)), MathHelper.Lerp(-0.05f, last ? -0.3f : -0.6f, loose));
+        }
+        /// <summary>Where a foot goes when it has nothing to hold on to. It keeps paddling.</summary>
+        Vector3 Paddle(int k) {
+            int pair = k / 2;
+            float side = k % 2 == 0 ? -1f : 1f, swing = MathF.Sin(_time * 3.4f - pair * 1.1f + side * 0.9f + _seed), pull = 0.5f + 0.5f * MathF.Sin(_time * 2.3f + k * 1.9f);
+            Vector2 f = _body.ForwardAt(_hips[pair]), n = new(-f.Y, f.X);
+            Vector2 d = pair == 3 ? _body.Roll(0.88f, side * 0.4f, -0.4f) : _body.Roll(_hips[pair], side * 0.5f, -0.87f);
+            float reach = _width * (0.78f + 0.22f * pull);
+            return Hip(k, 1f) + new Vector3((n * d.X + f * (pair == 3 ? -0.75f + 0.2f * swing : 0.1f + 0.42f * swing)) * reach, d.Y * reach * 0.35f);
+        }
+
         /// <summary>Where a foot is when it's in the middle of its step.</summary>
         Vector2 Rest(int k) {
             int pair = k / 2;
             float side = k % 2 == 0 ? -1f : 1f;
-            Vector3 p = _body.Map(_hips[pair], side, 0f);
+            Vector3 p = _body.Place(_hips[pair], side, 0f);
             Vector2 f = _body.ForwardAt(_hips[pair]), n = new Vector2(-f.Y, f.X) * side;
             // The last pair holds on behind it.
             return new Vector2(p.X, p.Y) + (pair == 3 ? -f * 15f + n * 5f : n * 15f + f * 3f);
@@ -138,6 +199,12 @@ namespace GameProject {
         void Walk(float dt) {
             for (int k = 0; k < Legs; k++) {
                 ref Foot foot = ref _feet[k];
+                if (Loose(k) > 0.5f) {
+                    Vector3 p = Paddle(k);
+                    foot.At = World.Home(new Vector2(p.X, p.Y));
+                    foot.Step = 1f;
+                    continue;
+                }
                 Vector2 rest = Rest(k), f = _body.ForwardAt(_hips[k / 2]);
                 Vector2 lag = World.Delta(World.Home(rest), foot.At);
                 if (foot.Step >= 1f) {
@@ -160,7 +227,8 @@ namespace GameProject {
         void Shape() {
             float squash = 0.025f * MathF.Sin(_walked / Stride * 1.6f);
             float look = 0.3f * MathF.Sin(_time * 0.5f + _seed) * MathF.Sin(_time * 0.23f);
-            _body.Bend(Position, Heading, _length * (1f + squash), -_spin * 1.5f - look, 0.05f, 0.8f, _time * 0.5f);
+            float sway = 0.13f * MathF.Sin(_walked / Stride * 0.8f);
+            _body.Twist(Position, Z, Heading, _length * (1f + squash) * (1f - 0.05f * MathF.Abs(_curl)), _leaning - _spin * 1.5f - look, _curl, _roll + sway, _back - sway, 0.05f, 0.8f, _time * 0.5f);
             for (int i = 0; i < _body.N; i++) {
                 float s = _body.At[i];
                 float nose = MathF.Min(s / 0.13f, 1f), back = Math.Clamp((s - 0.72f) / 0.28f, 0f, 1f);
@@ -169,13 +237,12 @@ namespace GameProject {
                 wide += 0.1f * (Bump(s, 0.25f, 0.055f) + Bump(s, 0.46f, 0.055f) + Bump(s, 0.67f, 0.055f)) - 0.07f * Bump(s, 0.165f, 0.035f) - 0.04f * (Bump(s, 0.355f, 0.03f) + Bump(s, 0.565f, 0.03f) + Bump(s, 0.785f, 0.04f));
                 wide *= MathF.Sqrt(MathF.Max(1f - back * back * back, 0f));
                 _body.Width[i] = MathF.Max(_width * wide * (1f - squash), 0.1f);
-                _body.Depth[i] = Z;
             }
         }
 
         public override void Draw(Canvas c) {
             for (int k = 0; k < Legs; k++) Leg(c, k);
-            _body.Skin(c, Kind.Ciliate, _skin, 0.05f, 0.4f, 5f, _seed);
+            _body.Skin(c, Kind.Ciliate, _skin, 0.05f, 0.4f, 5f, _seed - _roll);
 
             // Folds between the segments.
             Span<Vector3> fold = stackalloc Vector3[9];
@@ -183,7 +250,7 @@ namespace GameProject {
                 float s = 0.16f + k * 0.105f;
                 for (int i = 0; i < fold.Length; i++) {
                     float t = i / (fold.Length - 1f) * 2f - 1f;
-                    fold[i] = _body.On(c, s + 0.012f * (1f - t * t), t * 0.97f, 0.5f);
+                    fold[i] = _body.Facing(c, s + 0.012f * (1f - t * t), t * 0.97f, 0.5f);
                 }
                 c.Thread(fold, 1.1f, 1.1f, Ink.Cytoplasm, 0.8f, 0.3f);
             }
@@ -246,9 +313,13 @@ namespace GameProject {
             int pair = k / 2;
             float side = k % 2 == 0 ? -1f : 1f, s = _hips[pair];
             Vector2 f = _body.ForwardAt(s);
-            Vector3 hip = _body.On(c, pair == 3 ? 0.88f : s, side * (pair == 3 ? 0.4f : 0.62f), -0.05f);
+            float loose = Loose(k);
+            Vector3 hip = Hip(k, loose);
+            hip = c.At(new Vector2(hip.X, hip.Y), hip.Z);
             Vector2 reach = World.Delta(World.Home(_body.Spine[_body.N / 2]), _feet[k].At) + _body.Spine[_body.N / 2];
-            Vector3 foot = c.At(reach, Z - 5f + 4f * MathF.Sin(_feet[k].Step * MathF.PI));
+            var end = new Vector3(reach, Z - 5f + 4f * MathF.Sin(_feet[k].Step * MathF.PI));
+            if (loose > 0f) end = Vector3.Lerp(end, Paddle(k), loose);
+            Vector3 foot = c.At(new Vector2(end.X, end.Y), end.Z);
             var d = new Vector2(foot.X - hip.X, foot.Y - hip.Y);
             float l = MathF.Max(d.Length(), 1f);
             d /= l;
@@ -279,7 +350,7 @@ namespace GameProject {
                 (last, lastSide, lastWide, lastFade) = (at, n, wide, fade);
             }
 
-            float grab = MathF.Min(_feet[k].Step * 1.5f, 1f);
+            float grab = MathHelper.Lerp(MathF.Min(_feet[k].Step * 1.5f, 1f), 0.5f + 0.5f * MathF.Sin(_time * 4f + k * 2f), loose);
             var across = new Vector2(-d.Y, d.X);
             Span<Vector3> claw = stackalloc Vector3[4];
             for (int i = 0; i < 4; i++) {
@@ -302,6 +373,7 @@ namespace GameProject {
         readonly Ink _skin;
         Organism _quarry;
         float _time, _timer, _pace = 32f, _go, _turn, _spin, _walked, _deep, _hunger, _bite;
+        float _sure, _tumble, _next, _way, _roll, _rollTo, _rollSpeed, _back, _backSpeed, _curl, _curlTo, _curlSpeed, _lean, _leaning;
         static readonly Ink _clear = new(0.76f, 0.73f, 0.64f), _yellow = new(0.78f, 0.68f, 0.26f), _cell = new(0.8f, 0.68f, 0.42f);
     }
 }
