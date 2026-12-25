@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Threading.Tasks;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -74,6 +75,11 @@ namespace GameProject {
                 Look(_options.Views[0]);
                 _operator.TakeOver();
             }
+            if (_options.Photo != null) {
+                TakePhoto(1920, 1080);
+                _saving.Wait();
+                Exit();
+            }
 
             if (!_options.Checking) {
                 _hud.Visible = _settings.Captions;
@@ -142,6 +148,11 @@ namespace GameProject {
                 _hud.Notice(_settings.Volume > 0f ? "Sound on" : "Sound off");
                 Save();
             }
+            if (_saving is { IsCompleted: true }) {
+                _hud.Notice(_saving.IsFaulted ? "Couldn't save the picture" : _saved);
+                _saving = null;
+            }
+            if (!wasOpen && _shutter.Pressed() || _panel.PhotoClicked) _snap = _saving == null && !_scope.Shut;
             _sound.Volume = _options.Checking ? 0f : _settings.Volume;
             _sound.Still = _operator.Paused;
             _sound.Hear(_world, _scope, HalfView);
@@ -152,6 +163,11 @@ namespace GameProject {
         }
 
         protected override void Draw(GameTime gameTime) {
+            if (_snap) {
+                _snap = false;
+                TakePhoto(GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight);
+                _hud.Blink();
+            }
             Render(null, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight, _options.Checking ? _options.Scale : _pace.Scale);
             _panel.Draw(gameTime);
 
@@ -161,7 +177,7 @@ namespace GameProject {
         Vector2 HalfView => Half(GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height);
         Vector2 Half(int width, int height) => new Vector2(width, height) * (0.5f / _scope.PixelsPerUm(Math.Min(width, height)));
 
-        void Render(RenderTarget2D target, int width, int height, float scale = 1f) {
+        void Render(RenderTarget2D target, int width, int height, float scale = 1f, bool photo = false) {
             long start = Stopwatch.GetTimestamp();
             int w = Math.Max((int)(width * scale), 1), h = Math.Max((int)(height * scale), 1);
             _canvas.Begin(_scope, w, h, _world.Time);
@@ -169,10 +185,33 @@ namespace GameProject {
             long built = Stopwatch.GetTimestamp();
             _renderer.Draw(_scope, target, w, h, w < width, _world.Time);
             if (target != null) _device.Update(0f, width, height);
-            _hud.Draw(_scope, _device, _operator.Touring);
+            _hud.Draw(_scope, _device, _operator.Touring, photo);
             _building += built - start;
             _submitting += Stopwatch.GetTimestamp() - built;
             if (_options.Bench) Report();
+        }
+
+        /// <summary>Draws the view again with more pixels, whatever the screen has, and saves it.</summary>
+        void TakePhoto(int width, int height) {
+            float grow = MathF.Max((_device.Phone ? 2560f : 3840f) / Math.Max(width, height), 1f);
+            int w = (int)MathF.Round(width * grow), h = (int)MathF.Round(height * grow);
+            var pixels = new byte[w * h * 4];
+            using (var target = new RenderTarget2D(GraphicsDevice, w, h)) {
+                Render(target, w, h, photo: true);
+                GraphicsDevice.SetRenderTarget(null);
+                target.GetData(pixels);
+            }
+            _device.Update(0f, width, height);
+            string name = Photo.NameFor(_operator.Caption ?? Panel.Samples[(int)_world.Sample]);
+#if BROWSER
+            _saved = "Picture downloaded";
+            BrowserHost.Download(name + ".png", pixels, w, h);
+            _saving = Task.CompletedTask;
+#else
+            _saved = "Picture saved in Pictures/Microcosm";
+            string folder = _options.Photo ?? Photo.Folder;
+            _saving = Task.Run(() => Photo.Save(folder, name, pixels, w, h));
+#endif
         }
 
         /// <summary>The light goes off, the slides trade places, and the light comes back. The other one waits where it was left.</summary>
@@ -386,6 +425,10 @@ namespace GameProject {
 
         readonly Soundscape _sound = new();
         Speaker _speaker;
+        Task _saving;
+        string _saved;
+        bool _snap;
+        readonly ICondition _shutter = new KeyboardCondition(Keys.F);
         readonly ICondition _nextSample = new KeyboardCondition(Keys.X);
         readonly ICondition _mute = new KeyboardCondition(Keys.M);
         ICondition _quit =

@@ -18,6 +18,9 @@ namespace GameProject {
         public static partial string Load(string name);
         [JSImport("globalThis.microcosmSave")]
         public static partial void Save(string name, string text);
+        /// <summary>Downloads a png made out of 4 bytes per pixel.</summary>
+        [JSImport("globalThis.microcosmDownload")]
+        public static partial void Download(string name, [JSMarshalAs<JSType.MemoryView>] Span<byte> pixels, int width, int height);
         /// <summary>Seconds of sound left to play, or -1 when the page isn't allowed to make any yet.</summary>
         [JSImport("globalThis.microcosmSoundQueued")]
         public static partial double SoundQueued();

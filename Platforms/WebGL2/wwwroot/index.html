@@ -130,6 +130,22 @@
         globalThis.microcosmLoad = function (name) { try { return localStorage.getItem('microcosm.' + name) || ''; } catch { return ''; } };
         globalThis.microcosmSave = function (name, text) { try { localStorage.setItem('microcosm.' + name, text); } catch { } };
 
+        globalThis.microcosmDownload = function (name, view, width, height)
+        {
+            const image = new ImageData(new Uint8ClampedArray(view.slice().buffer), width, height), canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            canvas.getContext('2d').putImageData(image, 0, 0);
+            canvas.toBlob(function (blob)
+            {
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = name;
+                link.click();
+                setTimeout(function () { URL.revokeObjectURL(link.href); }, 60000);
+            }, 'image/png');
+        };
+
         let sound = null, soundEnd = 0;
         function soundContext()
         {

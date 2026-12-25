@@ -22,6 +22,7 @@ namespace GameProject {
             Hint -= dt;
             _notice -= dt;
             _told -= dt;
+            _blink -= dt * 3.5f;
             if (subject == _subject) {
                 _shown = MathF.Min(_shown + dt * 1.6f, 1f);
             } else {
@@ -32,6 +33,8 @@ namespace GameProject {
                 }
             }
         }
+        /// <summary>The view goes dark for a moment, like when a shutter closes.</summary>
+        public void Blink() => _blink = 1f;
         public void Notice(string text) {
             _text = text;
             _notice = 2.2f;
@@ -46,19 +49,21 @@ namespace GameProject {
             _told = 0f;
         }
 
-        public void Draw(Microscope scope, Screen screen, bool touring) {
-            if (!Visible && !Help && _told <= 0f) return;
+        /// <param name="photo">Leaves out what's only meant for whoever is at the controls.</param>
+        public void Draw(Microscope scope, Screen screen, bool touring, bool photo) {
+            if (!Visible && (photo || !Help && _told <= 0f && _blink <= 0f)) return;
             float width = screen.Width, height = screen.Height;
             float s = screen.Scale(0.55f);
             float margin = MathF.Min(96f * s, width * 0.07f), top = MathF.Min(92f * s, width * 0.12f), bottom = MathF.Min(96f * s, width * 0.1f);
             // The buttons for fingers take the bottom when there's no room next to them.
-            if (screen.Touch && screen.IsTall) bottom += 100f * s;
+            if (screen.Touch && screen.IsTall && !photo) bottom += 100f * s;
             Color ink = Color.White;
             // A tall screen has no room for both this and the scale bar on one line.
             var low = new Vector2(margin, height - bottom - (screen.IsTall ? 104f : 38f) * s);
 
             _batch.Begin();
-            if (_told > 0f) Text(screen.Touch ? "Hold a finger still for the buttons" : "Hold the mouse button still for the buttons", low, 28f * s, ink * MathF.Min(_told, 1f));
+            if (_blink > 0f && !photo) _batch.FillRectangle(Vector2.Zero, new Vector2(width, height), Color.Black * (0.85f * _blink));
+            if (_told > 0f && !photo) Text(screen.Touch ? "Hold a finger still for the buttons" : "Hold the mouse button still for the buttons", low, 28f * s, ink * MathF.Min(_told, 1f));
             if (Visible) {
                 if (_subject != null && _shown > 0f) {
                     float fit = MathF.Min(1f, (width - margin * 2f) / _font.MeasureString(_subject, 44f * s).X);
@@ -80,13 +85,13 @@ namespace GameProject {
                 Text(label, end - new Vector2(_font.MeasureString(label, 36f * s).X, 48f * s), 36f * s, ink);
 
                 string hint = screen.Touch ? touring ? "Drag or pinch to take over" : "" : touring ? "Drag or scroll to take over. H for help" : "H for help";
-                if (_told > 0f) {
+                if (_told > 0f || photo) {
                     // One line at a time.
                 } else if (_notice > 0f) Text(_text, low, 30f * s, ink * MathF.Min(_notice, 1f));
                 else if (Hint > 0f && !Help) Text(hint, low, 28f * s, ink * MathF.Min(Hint, 1f));
             }
 
-            if (Help) {
+            if (Help && !photo) {
                 (string Key, string Does)[] lines = screen.Touch ? Fingers : Lines;
                 float keys = 0f, widest = 0f;
                 foreach ((string key, string does) in lines) {
@@ -131,6 +136,7 @@ namespace GameProject {
             ("P", "pause"),
             ("C", "hide the captions"),
             ("M", "sound on and off"),
+            ("F", "take a picture"),
             ("O", "settings"),
             ("F11", "fullscreen"),
         ];
@@ -144,12 +150,13 @@ namespace GameProject {
             ("Next", "next species"),
             ("Settings", "change the sample, the sound, and more"),
             ("Tour", "hide the buttons and watch"),
+            ("Photo", "save a picture"),
             ("Hold", "bring the buttons back"),
         ];
 
         readonly ShapeBatch _batch;
         readonly ShapeFont _font;
         string _subject, _text = "";
-        float _shown, _notice, _told;
+        float _shown, _notice, _told, _blink;
     }
 }

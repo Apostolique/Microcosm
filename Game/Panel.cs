@@ -29,6 +29,7 @@ namespace GameProject {
         /// <summary>Returns true when something was changed.</summary>
         public bool Update(GameTime time, Screen screen, Microscope scope, Hud hud, Operator hands, Settings settings, Action quit) {
             bool changed = false, wasOpen = IsOpen;
+            PhotoClicked = false;
             if (_toggle.Pressed()) IsOpen = !IsOpen;
 
             // The buttons are only there while something moves, like the controls of a video.
@@ -52,6 +53,10 @@ namespace GameProject {
                     Busy |= b.Interaction.Hovered || b.Interaction.Pressed || b.Clicked;
                     if (b.Interaction.Hovered) _awake = 2.5f;
                     if (b.Clicked) IsOpen = true;
+                    Dock.Put(_ui.Width - 400f, 84f, _ui.Width - 274f, 150f);
+                    Button photo = Button.Put("Photo", 28);
+                    PhotoClicked = Tapped(photo);
+                    if (photo.Interaction.Hovered) _awake = 2.5f;
                 }
             } else {
                 Popup p = Popup.Push(ref IsOpen);
@@ -139,6 +144,9 @@ namespace GameProject {
             }
             Horizontal.Pop();
 
+            Dock.Put(side, _ui.Height * 0.5f - tall * 0.5f, side + 120f, _ui.Height * 0.5f + tall * 0.5f);
+            PhotoClicked = Tapped(Button.Put("Photo", 32));
+
             // The focus knob goes by the thumb of the right hand.
             float knob = _ui.Height * 0.5f - 90f;
             Dock.Put(end - 72f, knob, end, knob + 180f);
@@ -164,6 +172,8 @@ namespace GameProject {
             Busy |= b.Interaction.Hovered || b.Interaction.Pressed || b.Clicked;
             return b.Clicked;
         }
+        /// <summary>True on the frame the photo button is clicked.</summary>
+        public bool PhotoClicked { get; private set; }
         /// <summary>True on the frame the fullscreen box is clicked.</summary>
         public bool FullscreenClicked;
 

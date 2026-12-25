@@ -11,10 +11,11 @@ namespace GameProject {
     /// `--scale &lt;0.4 to 1&gt;` draws the pond with fewer pixels, like a slow GPU gets, and `--bench` prints how long frames take. `--uncapped` turns vsync off.
     /// `--census` prints who is alive every two minutes of `--warp`, and `--tour &lt;seconds&gt;` prints what the auto tour shows, then quits.
     /// `--sample &lt;pond, sea, or moss&gt;` picks what's under the microscope.
+    /// `--photo &lt;folder&gt;` takes the picture that the photo button takes, then quits.
     /// `--listen &lt;file&gt;` saves what that sounds like.
     /// </summary>
     public sealed class DevOptions {
-        public string ShotFolder;
+        public string ShotFolder, Photo;
         public string[] Views = [];
         public float Film;
         public float Warp;
@@ -30,7 +31,7 @@ namespace GameProject {
         public bool Uncapped;
         public bool Hud = true;
         /// <summary>Whether this run is only a check, which shouldn't touch what the player picked.</summary>
-        public bool Checking => ShotFolder != null || Views.Length > 0 || Bench || Tour > 0f || !Hud;
+        public bool Checking => ShotFolder != null || Photo != null || Views.Length > 0 || Bench || Tour > 0f || !Hud;
 
         public static DevOptions FromArgs(string[] args) {
             var o = new DevOptions();
@@ -38,6 +39,8 @@ namespace GameProject {
                 bool more = i + 1 < args.Length;
                 if (args[i] == "--shots" && more) {
                     o.ShotFolder = args[++i];
+                } else if (args[i] == "--photo" && more) {
+                    o.Photo = args[++i];
                 } else if (args[i] == "--view" && more) {
                     o.Views = args[++i].Split(';', StringSplitOptions.RemoveEmptyEntries);
                 } else if (args[i] == "--warp" && more) {

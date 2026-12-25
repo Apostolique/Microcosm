@@ -86,6 +86,7 @@ In the browser it's off until you turn it on in the settings. The parts it's mad
 | `P` | Pause |
 | `C` | Hide the captions |
 | `M` | Sound on and off |
+| `F` | Take a picture |
 | `O` | Settings |
 | `H` | Help |
 | `F11` | Fullscreen |
@@ -96,6 +97,8 @@ On a touch screen, one finger drags, a tap follows, and two fingers zoom. Touchi
 Once hidden, the buttons stay hidden while you move around, zoom, and follow things. To bring them back, hold a finger or the mouse button still for half a second. `Hide buttons` in the settings hides them without starting the tour.
 
 The auto tour is on at the start. It looks for things worth watching, like a hunt, a cell dividing, or one that's about to burst. It stops when you touch something and comes back after 75 seconds without input. You can turn that off in the settings.
+
+`F` or the `Photo` button takes a picture of what you see, without the buttons. It's drawn again with more pixels, so its long side has at least 3840 pixels even in a small window (2560 on a phone). The name and the scale bar are in it unless you hide the captions. The desktop version saves it in `Pictures/Microcosm`, and the browser downloads it.
 
 Vertical sync is on by default. If you see tearing on the desktop version, check that it's still on in the settings.
 
