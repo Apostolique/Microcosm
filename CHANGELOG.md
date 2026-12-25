@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- Nothing yet!
+
+## [1.1.0] - 2026-12-24
+
 ### Added
 
 - Buttons for touch screens to change the light, go to the next species, focus, and open the settings.
@@ -39,6 +43,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Settings for the light, the captions, the eyepiece, the auto tour, fullscreen, and vertical sync.
 - Builds for Windows, Linux, and the browser.
 
-[Unreleased]: https://github.com/Apostolique/Microcosm/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/Apostolique/Microcosm/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/Apostolique/Microcosm/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/Apostolique/Microcosm/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/Apostolique/Microcosm/releases/tag/v1.0.0
