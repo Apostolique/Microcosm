@@ -62,7 +62,9 @@ namespace GameProject {
 
             if (Help) {
                 float line = 34f * s;
-                var size = new Vector2(760f * s, line * Lines.Length + 64f * s);
+                float widest = 0f;
+                foreach (var (_, does) in Lines) widest = MathF.Max(widest, _font.MeasureString(does, 24f * s).X);
+                var size = new Vector2(widest + 336f * s, line * Lines.Length + 64f * s);
                 Vector2 at = (new Vector2(width, height) - size) * 0.5f;
                 _batch.FillRectangle(at, size, new Color(4, 10, 14) * 0.82f, 14f * s);
                 for (int i = 0; i < Lines.Length; i++) {
