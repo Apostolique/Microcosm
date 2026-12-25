@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- Nothing yet!
+
+## [1.13.0] - 2026-12-25
+
 ### Added
 
 - An amoeba closes two arms around what it catches.
@@ -216,7 +220,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Settings for the light, the captions, the eyepiece, the auto tour, fullscreen, and vertical sync.
 - Builds for Windows, Linux, and the browser.
 
-[Unreleased]: https://github.com/Apostolique/Microcosm/compare/v1.12.0...HEAD
+[Unreleased]: https://github.com/Apostolique/Microcosm/compare/v1.13.0...HEAD
+[1.13.0]: https://github.com/Apostolique/Microcosm/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/Apostolique/Microcosm/compare/v1.11.1...v1.12.0
 [1.11.1]: https://github.com/Apostolique/Microcosm/compare/v1.11.0...v1.11.1
 [1.11.0]: https://github.com/Apostolique/Microcosm/compare/v1.10.0...v1.11.0
