@@ -3,7 +3,7 @@ A drop of pond water under a microscope. It runs on its own, you can sit back an
 
 You can play it in the browser on [itch.io](https://apos.itch.io/microcosm).
 
-Everything is drawn by code. There are no image or video files.
+Everything is drawn by code. There are no image, video, or sound files.
 
 ## Life
 
@@ -39,6 +39,12 @@ It's simpler than the real thing though. Each species has a maximum, and when on
 
 Creatures bump into each other and into the algae. Paramecium backs up and tries another way, Halteria jumps, and Stentor and Vorticella snap shut. When one is above the other they slide past. Debris and Aspergillus don't stop anyone.
 
+## Sound
+
+The sound is made by code too. The creatures push the water around, and you hear those currents where they are on the screen. Bubbles, meals, jumps, and cells that snap shut or burst have sounds of their own, and there's a faint chord that changes with the light.
+
+In the browser it's off until you turn it on in the settings. The parts it's made of come from Bionopos, a soundscape generator of mine.
+
 ## Controls
 
 | Input | What it does |
@@ -53,6 +59,7 @@ Creatures bump into each other and into the algae. Paramecium backs up and tries
 | `V` | Look through the eyepiece |
 | `P` | Pause |
 | `C` | Hide the captions |
+| `M` | Sound on and off |
 | `O` | Settings |
 | `H` | Help |
 | `F11` | Fullscreen |

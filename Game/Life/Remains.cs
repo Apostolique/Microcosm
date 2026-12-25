@@ -1,4 +1,5 @@
 using System;
+using GameProject.Audio;
 using Microsoft.Xna.Framework;
 
 namespace GameProject {
@@ -86,6 +87,7 @@ namespace GameProject {
                     g.S += dt * 0.012f;
                     if (g.S < leak) continue;
                     g.Out = true;
+                    if (g.Size > 1f) w.Say(Cue.Burst, World.Home(_origin), Z, MathF.Min(g.Size * 0.4f, 1.2f));
                     Vector3 p = _body.Map(MathF.Min(g.S, 1f), g.T, g.Up);
                     g.At = new Vector2(p.X, p.Y) - _origin;
                     g.Z = p.Z - Z;

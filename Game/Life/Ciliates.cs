@@ -1,4 +1,5 @@
 using System;
+using GameProject.Audio;
 using Microsoft.Xna.Framework;
 
 namespace GameProject {
@@ -157,6 +158,7 @@ namespace GameProject {
                 if (_speed > 60f) return;
                 Heading = MathF.Atan2(t.Normal.Y, t.Normal.X) + Rng.Bell() * 0.7f;
                 _speed = Rng.Range(500f, 900f);
+                w.Say(Cue.Jump, Position, Z);
                 _timer = Rng.Range(0.8f, 5f);
             } else if (!_latched && t.Ahead > 0.3f) {
                 Heading += Away(t) * 5f * dt;
@@ -207,6 +209,7 @@ namespace GameProject {
                     _timer = Rng.Range(0.8f, 5f);
                     Heading += Rng.Bell() * 2.5f;
                     _speed = Rng.Range(500f, 900f);
+                    w.Say(Cue.Jump, Position, Z);
                 }
                 _speed = Microscope.Approach(_speed, 5f, 7f, dt);
                 _roll += dt * 2f;

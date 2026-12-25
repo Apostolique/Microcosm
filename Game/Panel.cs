@@ -19,6 +19,9 @@ namespace GameProject {
             _ui = new IMGUI();
         }
 
+        /// <summary>Roughly how much room the settings need from top to bottom.</summary>
+        const float Tall = 620f;
+
         public bool IsOpen;
         /// <summary>Whether the mouse or a finger is busy here, so the stage should ignore it. The keyboard belongs to the panel while it's open.</summary>
         public bool Busy { get; private set; }
@@ -33,7 +36,9 @@ namespace GameProject {
             float dt = (float)time.ElapsedGameTime.TotalSeconds;
             _awake -= dt;
 
-            _ui.Scale = screen.Scale(screen.Touch ? 0.75f : 0.55f);
+            float scale = screen.Scale(screen.Touch ? 0.75f : 0.55f);
+            // A phone on its side is too short for the settings, so they shrink as long as they can still be read.
+            _ui.Scale = IsOpen ? Math.Clamp(screen.Height / Tall, scale * 0.7f, scale) : scale;
             _ui.Bindings = wasOpen ? _all : _pointer;
             _ui.UpdateStart(time);
             Busy = IsOpen || wasOpen;
@@ -74,6 +79,12 @@ namespace GameProject {
                 Checkbox.Put(ref hands.Paused, "Pause", 28);
                 changed |= Checkbox.Put(ref hud.Visible, "Captions", 28).Changed;
                 changed |= Checkbox.Put(ref scope.Eyepiece, "Look through the eyepiece", 28).Changed;
+                Label.Put("Sound", 24, Theme.Text * 0.7f);
+                float volume = settings.Volume;
+                if (Slider.Put(ref volume, 0f, 1f, 0.05f).Changed) {
+                    settings.Volume = volume;
+                    changed = true;
+                }
 #if !BROWSER
                 Label.Put("Screen", 24, Theme.Text * 0.7f);
                 bool full = settings.IsFullscreen, sync = settings.IsVSync;

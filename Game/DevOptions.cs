@@ -9,6 +9,7 @@ namespace GameProject {
     /// `--warp &lt;seconds&gt;` simulates that much before the first frame, `--size &lt;w&gt;x&lt;h&gt;` sets the size of the shots,
     /// `--scale &lt;0.4 to 1&gt;` draws the pond with fewer pixels, like a slow GPU gets, and `--bench` prints how long frames take. `--uncapped` turns vsync off.
     /// `--census` prints who is alive every two minutes of `--warp`, and `--tour &lt;seconds&gt;` prints what the auto tour shows, then quits.
+    /// `--listen &lt;file&gt;` saves what that sounds like.
     /// </summary>
     public sealed class DevOptions {
         public string ShotFolder;
@@ -19,6 +20,7 @@ namespace GameProject {
         public int Seed = 7;
         public float Scale = 1f;
         public float Tour;
+        public string Listen;
         public bool Census;
         public bool Bench;
         public bool Uncapped;
@@ -40,6 +42,8 @@ namespace GameProject {
                     o.Film = float.Parse(args[++i], CultureInfo.InvariantCulture);
                 } else if (args[i] == "--tour" && more) {
                     o.Tour = float.Parse(args[++i], CultureInfo.InvariantCulture);
+                } else if (args[i] == "--listen" && more) {
+                    o.Listen = args[++i];
                 } else if (args[i] == "--seed" && more) {
                     o.Seed = int.Parse(args[++i], CultureInfo.InvariantCulture);
                 } else if (args[i] == "--scale" && more) {

@@ -1,4 +1,5 @@
 using System;
+using GameProject.Audio;
 using Microsoft.Xna.Framework;
 
 namespace GameProject {
@@ -111,6 +112,7 @@ namespace GameProject {
             if (_split > 0f) {
                 _split += dt / 38f;
                 if (_split >= 1f) {
+                    w.Say(Cue.Divide, Position, Z);
                     _split = 0f;
                     _grown = 0.62f;
                     Position += dir * _length * 0.31f;

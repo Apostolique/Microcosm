@@ -1,4 +1,5 @@
 using System;
+using GameProject.Audio;
 using Microsoft.Xna.Framework;
 
 namespace GameProject {
@@ -54,6 +55,7 @@ namespace GameProject {
             _wait -= dt;
             if (_wait < 0f) {
                 _held = !_held;
+                if (_held) w.Say(Cue.Snap, Center, Z);
                 _wait = _held ? Rng.Range(1.5f, 4f) : Rng.Range(18f, 50f);
             }
             // It snaps shut in a fraction of a second and takes several to reach out again.
@@ -259,6 +261,7 @@ namespace GameProject {
                 b.Wait -= dt;
                 if (b.Wait < 0f) {
                     b.Held = !b.Held;
+                    if (b.Held) w.Say(Cue.Twitch, World.Home(b.Body.Spine[0]), Z + b.Z);
                     b.Wait = b.Held ? Rng.Range(0.3f, 0.9f) : Rng.Range(6f, 22f);
                     // One twitch often sets its neighbors off.
                     if (b.Held) foreach (Bell o in _bells) if (o != b && !o.Held && Rng.Next() < 0.35f) o.Wait = MathF.Min(o.Wait, Rng.Range(0.05f, 0.3f));

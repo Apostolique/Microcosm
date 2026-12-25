@@ -8,6 +8,7 @@ using Microsoft.Xna.Framework.Input;
 using Apos.Gui;
 using Apos.Input;
 using Apos.Shapes;
+using GameProject.Audio;
 
 namespace GameProject {
     public class GameRoot : Game {
@@ -53,6 +54,7 @@ namespace GameProject {
                 _panel = new Panel(this, font);
             }
             _operator = new Operator(_scope, _world, _hud);
+            _speaker = new Speaker(_sound);
             float next = 0f;
             for (float t = 0f; t < _options.Warp; t += 1f / 30f) {
                 _world.Update(1f / 30f, _scope.Position, Vector2.Zero);
@@ -79,6 +81,7 @@ namespace GameProject {
         }
 
         protected override void UnloadContent() {
+            _speaker.Dispose();
             if (!_settings.IsFullscreen) {
                 SaveWindow();
             }
@@ -127,6 +130,15 @@ namespace GameProject {
             if (!_operator.Paused) _world.Update(dt, _scope.Position, HalfView);
             _simulating += Stopwatch.GetTimestamp() - start;
             _hud.Update(dt, _operator.Caption);
+            if (!wasOpen && _mute.Pressed()) {
+                _settings.Volume = _settings.Volume > 0f ? 0f : 0.6f;
+                _hud.Notice(_settings.Volume > 0f ? "Sound on" : "Sound off");
+                Save();
+            }
+            _sound.Volume = _options.Checking ? 0f : _settings.Volume;
+            _sound.Still = _operator.Paused;
+            _sound.Hear(_world, _scope, HalfView);
+            _speaker.Update();
 
             GuiHelper.UpdateCleanup();
             base.Update(gameTime);
@@ -159,10 +171,34 @@ namespace GameProject {
         void WatchTour() {
             const float dt = 1f / 30f;
             string last = null;
+            using BinaryWriter wav = _options.Listen == null ? null : new BinaryWriter(File.Create(_options.Listen));
+            var mix = new float[Soundscape.Rate / 30 * 2];
+            var bytes = new byte[mix.Length * 2];
+            if (wav != null) {
+                _sound.Volume = 1f;
+                int size = (int)MathF.Ceiling(_options.Tour / dt) * bytes.Length;
+                wav.Write("RIFF"u8);
+                wav.Write(size + 36);
+                wav.Write("WAVEfmt "u8);
+                wav.Write(16);
+                wav.Write((short)1);
+                wav.Write((short)2);
+                wav.Write(Soundscape.Rate);
+                wav.Write(Soundscape.Rate * 4);
+                wav.Write((short)4);
+                wav.Write((short)16);
+                wav.Write("data"u8);
+                wav.Write(size);
+            }
             for (float t = 0f; t < _options.Tour; t += dt) {
                 _operator.Wait(dt);
                 _scope.Update(dt);
                 _world.Update(dt, _scope.Position, Half(_options.Width, _options.Height));
+                if (wav != null) {
+                    _sound.Hear(_world, _scope, Half(_options.Width, _options.Height));
+                    Speaker.Render(_sound, mix, bytes);
+                    wav.Write(bytes);
+                }
                 string caption = _operator.Caption;
                 if (caption == last) continue;
                 last = caption;
@@ -323,6 +359,9 @@ namespace GameProject {
 
         readonly Settings _settings;
 
+        readonly Soundscape _sound = new();
+        Speaker _speaker;
+        readonly ICondition _mute = new KeyboardCondition(Keys.M);
         ICondition _quit =
             new AnyCondition(
                 new KeyboardCondition(Keys.Escape),

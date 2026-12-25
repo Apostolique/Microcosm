@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameProject.Audio;
 using Microsoft.Xna.Framework;
 
 namespace GameProject {
@@ -19,10 +20,17 @@ namespace GameProject {
         static float Wrap(float d) => d > Size * 0.5f ? (d > Size * 1.5f ? d - Size * MathF.Round(d / Size) : d - Size) : d < -Size * 0.5f ? (d < -Size * 1.5f ? d - Size * MathF.Round(d / Size) : d + Size) : d;
 
         /// <summary>Something that pushes water: a jet along `Direction` that comes back around the sides.</summary>
-        struct Jet {
+        public struct Jet {
             public Vector2 Position, Push;
             public float Reach, Z;
         }
+        /// <summary>A sound that something made.</summary>
+        public readonly record struct Noise(Cue Cue, Vector2 Position, float Z, float Size);
+        /// <summary>What pushed the water during the last step, and what could be heard.</summary>
+        public IReadOnlyList<Jet> Currents => _nextJets;
+        public readonly List<Noise> Noises = [];
+        public void Say(Cue cue, Vector2 position, float z, float size = 1f) => Noises.Add(new Noise(cue, position, z, size));
+
         /// <summary>Adds a push on the water for the next step, in micrometers per second.</summary>
         public void Stir(Vector2 position, float z, Vector2 push, float reach) => _nextJets.Add(new Jet { Position = position, Z = z, Push = push, Reach = reach });
 
@@ -88,6 +96,7 @@ namespace GameProject {
             Nutrients *= MathF.Exp(-dt / 300f);
             (_jets, _nextJets) = (_nextJets, _jets);
             _nextJets.Clear();
+            Noises.Clear();
 
             _tick++;
             SampleFlow(camera, Vector2.Max(halfView, new Vector2(20f)));
@@ -135,6 +144,7 @@ namespace GameProject {
             prey.Carried();
             if (prey.Caught < by.Grip) return;
             prey.Gone = true;
+            Say(Cue.Gulp, by.Mouth, by.CenterZ, 0.4f + prey.Bite * 0.07f);
             by.Digest(prey);
         }
 

@@ -130,6 +130,39 @@
         globalThis.microcosmLoad = function (name) { try { return localStorage.getItem('microcosm.' + name) || ''; } catch { return ''; } };
         globalThis.microcosmSave = function (name, text) { try { localStorage.setItem('microcosm.' + name, text); } catch { } };
 
+        let sound = null, soundEnd = 0;
+        function soundContext()
+        {
+            // At the rate of the samples, since pieces that get resampled one by one click where they meet.
+            if (!sound) sound = new AudioContext({ sampleRate: 22050 });
+            if (sound.state !== 'running' && document.visibilityState === 'visible') sound.resume().catch(function () { });
+            return sound;
+        }
+        globalThis.microcosmSoundQueued = function ()
+        {
+            // Browsers complain about sound that starts before the first touch.
+            if (!sound && !navigator.userActivation?.hasBeenActive) return -1;
+            const context = soundContext();
+            return context.state === 'running' ? Math.max(soundEnd - context.currentTime, 0) : -1;
+        };
+        globalThis.microcosmSoundPlay = function (view, rate)
+        {
+            const samples = new Int16Array(view.slice().buffer), count = samples.length / 2, buffer = sound.createBuffer(2, count, rate);
+            for (let side = 0; side < 2; side++)
+            {
+                const to = buffer.getChannelData(side);
+                for (let i = 0; i < count; i++) to[i] = samples[i * 2 + side] / 32768;
+            }
+            const source = sound.createBufferSource();
+            source.buffer = buffer;
+            source.connect(sound.destination);
+            // After a pause it starts a little later, so that the next piece is there in time.
+            if (soundEnd < sound.currentTime) soundEnd = sound.currentTime + 0.05;
+            source.start(soundEnd);
+            soundEnd += count / rate;
+        };
+        document.addEventListener('visibilitychange', function () { if (sound && document.visibilityState !== 'visible') sound.suspend(); });
+
         // The page would scroll or move its focus with these, and the wheel zooms the game.
         window.addEventListener('keydown', function (e)
         {

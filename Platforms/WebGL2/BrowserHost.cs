@@ -1,3 +1,4 @@
+using System;
 using System.Runtime.InteropServices.JavaScript;
 
 namespace GameProject {
@@ -17,5 +18,11 @@ namespace GameProject {
         public static partial string Load(string name);
         [JSImport("globalThis.microcosmSave")]
         public static partial void Save(string name, string text);
+        /// <summary>Seconds of sound left to play, or -1 when the page isn't allowed to make any yet.</summary>
+        [JSImport("globalThis.microcosmSoundQueued")]
+        public static partial double SoundQueued();
+        /// <summary>Plays 16 bit stereo samples after what's already queued.</summary>
+        [JSImport("globalThis.microcosmSoundPlay")]
+        public static partial void SoundPlay([JSMarshalAs<JSType.MemoryView>] Span<byte> samples, int rate);
     }
 }

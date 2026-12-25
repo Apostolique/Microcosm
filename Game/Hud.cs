@@ -114,6 +114,7 @@ namespace GameProject {
             ("V", "look through the eyepiece"),
             ("P", "pause"),
             ("C", "hide the captions"),
+            ("M", "sound on and off"),
             ("O", "settings"),
             ("F11", "fullscreen"),
         ];
