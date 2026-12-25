@@ -322,7 +322,7 @@ namespace GameProject {
             if (Rng.Next() < 0.2f) return Optics.Phase;
             float r = Rng.Next();
             return o switch {
-                Paramecium or Loxodes or SmallCiliate or Lacrymaria => r < 0.6f ? Optics.Dic : r < 0.85f ? Optics.Darkfield : Optics.Brightfield,
+                Paramecium or Loxodes or SmallCiliate or Lacrymaria or Nassula or Suctorian => r < 0.6f ? Optics.Dic : r < 0.85f ? Optics.Darkfield : Optics.Brightfield,
                 Dinoflagellate => r < 0.62f ? Optics.Darkfield : r < 0.82f ? Optics.Dic : Optics.Brightfield,
                 Ostracod => r < 0.45f ? Optics.Darkfield : r < 0.75f ? Optics.Dic : Optics.Brightfield,
                 LooseLeaf or Moss => r < 0.45f ? Optics.Brightfield : r < 0.85f ? Optics.Dic : Optics.Fluorescence,

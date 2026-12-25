@@ -145,8 +145,8 @@ namespace GameProject {
             Heading = Rng.Angle();
             _width = Rng.Range(3.4f, 5.6f);
             _step = Rng.Range(9f, 15f);
+            _n = 16 + Rng.Int(Nodes - 15);
             _seed = Rng.Next() * 9f;
-            Radius = _step * Nodes * 0.6f;
             Vector2 p = position;
             float a = Heading, k = Rng.Range(-0.05f, 0.05f);
             for (int i = 0; i < Nodes; i++) {
@@ -156,34 +156,113 @@ namespace GameProject {
             }
             _tilt = Rng.Range(-16f, 16f);
             _go = Rng.Next() < 0.5f ? 1f : -1f;
+            Measure();
+        }
+        /// <summary>The back half of one that broke in two.</summary>
+        Oscillatoria(Oscillatoria from, int first) {
+            _width = from._width;
+            _step = from._step;
+            _seed = Rng.Next() * 9f;
+            _tilt = from._tilt;
+            _go = -from._go;
+            _n = from._n - first;
+            Array.Copy(from._chain, first, _chain, 0, _n);
+            _trimBack = from._trimBack;
+            Z = from.Z;
+            Measure();
+        }
+        void Measure() {
+            Position = _chain[_n / 2];
+            Radius = _step * _n * 0.6f + 10f;
         }
 
         const int Nodes = 28;
+        /// <summary>Something has one of its ends, so it can't glide.</summary>
+        internal bool Held;
+        public float Wide => _width;
+        int Last(bool front) => front ? 0 : _n - 1;
+        int Inner(bool front) => front ? 1 : _n - 2;
+        public Vector2 End(bool front) => World.Home(Vector2.Lerp(_chain[Last(front)], _chain[Inner(front)], (front ? _trimFront : _trimBack) / _step));
+        public float EndZ(bool front) => Z + (front ? 0.5f : -0.5f) * _tilt;
+        /// <summary>Points from an end into the rest of it.</summary>
+        public Vector2 Along(bool front) => Vector2.Normalize(_chain[Inner(front)] - _chain[Last(front)]);
+        /// <summary>Moves one end, and the rest gets dragged along.</summary>
+        internal void Pull(bool front, Vector2 to) {
+            Held = true;
+            _chain[Last(front)] += World.Delta(End(front), to);
+            Follow(Last(front), front ? 1 : -1);
+        }
+        /// <summary>Takes some of its length off. Returns false once there's nothing left worth eating.</summary>
+        internal bool Shorten(bool front, float length) {
+            ref float trim = ref front ? ref _trimFront : ref _trimBack;
+            trim += length;
+            while (trim >= _step && _n > 3) {
+                trim -= _step;
+                if (front) Array.Copy(_chain, 1, _chain, 0, _n - 1);
+                _n--;
+            }
+            if (_n <= 3) Gone = true;
+            Measure();
+            return !Gone;
+        }
+        void Follow(int lead, int inner) {
+            for (int k = 1; k < _n; k++) {
+                int i = lead + k * inner, p = i - inner;
+                Vector2 d = _chain[i] - _chain[p];
+                float l = d.Length();
+                if (l > 0.001f) _chain[i] = _chain[p] + d / l * _step;
+            }
+        }
+        void Grow(World w, float dt) {
+            _trimFront = MathF.Max(_trimFront - dt * 0.3f, 0f);
+            _trimBack -= dt * 0.6f;
+            if (_trimBack < 0f) {
+                if (_n < Nodes) {
+                    _chain[_n] = _chain[_n - 1] * 2f - _chain[_n - 2];
+                    _n++;
+                    _trimBack += _step;
+                } else {
+                    _trimBack = 0f;
+                    if (Rng.Chance(1f / 90f, dt) && !w.InView(Position, Radius) && w.Room<Oscillatoria>(12)) {
+                        w.Add(new Oscillatoria(this, _n / 2));
+                        _n -= _n / 2;
+                    }
+                }
+            }
+            Measure();
+        }
+
         public override string Name => "Oscillatoria";
         public override float Weight => 5f;
         public override void Outline(Contacts c) {
-            for (int i = 0; i < Nodes; i++) c.Add(_chain[i], _width, Z + _tilt * (0.5f - i / (float)Nodes), _width, i / (Nodes - 1f));
+            for (int i = 0; i < _n; i++) c.Add(_chain[i], _width, Z + _tilt * (0.5f - i / (float)Nodes), _width, i / (_n - 1f));
         }
         public override void Touched(World w, in Touch t, float dt) {
             // Only the part that was touched gives way, and the rest gets dragged along.
-            int at = (int)(t.At * (Nodes - 1));
-            for (int i = 0; i < Nodes; i++) {
+            int at = (int)(t.At * (_n - 1));
+            for (int i = 0; i < _n; i++) {
                 float near = (i - at) / 4f;
                 _chain[i] += t.Push * MathF.Exp(-near * near);
             }
-            Position = _chain[Nodes / 2];
+            Position = _chain[_n / 2];
             Z += t.Lift;
-            int lead = _go > 0f ? 0 : Nodes - 1, inner = _go > 0f ? 1 : Nodes - 2;
+            int lead = _go > 0f ? 0 : _n - 1, inner = _go > 0f ? 1 : _n - 2;
             if (_go != 0f && MathF.Abs(at - lead) < 4 && Vector2.Dot(_chain[lead] - _chain[inner], t.Normal) < -0.5f * _step) {
                 _go = -_go;
                 _timer = Rng.Range(9f, 28f);
             }
         }
         public override float GoodView => 210f;
-        public override Vector2 Center => World.Home(_chain[Nodes / 5]);
+        public override Vector2 Center => World.Home(_chain[_n / 5]);
 
         public override void Update(World w, float dt) {
             _time += dt;
+            if (Held) {
+                Held = false;
+                _speed = 0f;
+                return;
+            }
+            Grow(w, dt);
             _timer -= dt;
             if (_timer < 0f) {
                 _timer = Rng.Range(9f, 28f);
@@ -191,32 +270,30 @@ namespace GameProject {
             }
             _speed = Microscope.Approach(_speed, _go * 7f, 0.8f, dt);
             bool forward = _speed >= 0f;
-            int lead = forward ? 0 : Nodes - 1, inner = forward ? 1 : -1;
+            int lead = forward ? 0 : _n - 1, inner = forward ? 1 : -1;
             Vector2 dir = Vector2.Normalize(_chain[lead] - _chain[lead + inner]);
             float wave = MathF.Sin(_time * 0.55f + _seed) * 0.6f + MathF.Sin(_time * 0.23f) * 0.5f;
             Vector2 side = new(-dir.Y, dir.X);
             _chain[lead] += (dir * MathF.Abs(_speed) + side * wave * MathF.Abs(_speed) * 0.45f) * dt;
-            for (int k = 1; k < Nodes; k++) {
-                int i = lead + k * inner, p = i - inner;
-                Vector2 d = _chain[i] - _chain[p];
-                float l = d.Length();
-                if (l > 0.001f) _chain[i] = _chain[p] + d / l * _step;
-            }
+            Follow(lead, inner);
             // A few passes of smoothing, since the cells resist bending.
-            for (int i = 1; i < Nodes - 1; i++) _chain[i] = Vector2.Lerp(_chain[i], (_chain[i - 1] + _chain[i + 1]) * 0.5f, MathF.Min(dt * 1.2f, 0.3f));
-            Position = _chain[Nodes / 2];
+            for (int i = 1; i < _n - 1; i++) _chain[i] = Vector2.Lerp(_chain[i], (_chain[i - 1] + _chain[i + 1]) * 0.5f, MathF.Min(dt * 1.2f, 0.3f));
+            Position = _chain[_n / 2];
         }
 
         public override void Draw(Canvas c) {
-            Span<Vector3> p = stackalloc Vector3[Nodes];
+            Span<Vector3> p = stackalloc Vector3[_n];
             p[0] = c.At(World.Home(_chain[0]), Z + _tilt * 0.5f);
-            for (int i = 1; i < Nodes; i++) p[i] = p[i - 1] + new Vector3(_chain[i] - _chain[i - 1], -_tilt / Nodes);
+            for (int i = 1; i < _n; i++) p[i] = p[i - 1] + new Vector3(_chain[i] - _chain[i - 1], -_tilt / Nodes);
+            p[0] = Vector3.Lerp(p[0], p[1], _trimFront / _step);
+            p[^1] = Vector3.Lerp(p[^1], p[^2], _trimBack / _step);
             c.Thread(p, _width, _width * 0.96f, Ink.BlueGreen, 0.2f, 0.95f, 0.5f, 2.9f, true);
         }
 
         readonly Vector2[] _chain = new Vector2[Nodes];
         readonly float _width, _step, _seed, _tilt;
-        float _time, _timer, _speed, _go;
+        int _n;
+        float _time, _timer, _speed, _go, _trimFront, _trimBack;
     }
 
     /// <summary>A glass boat that slides along without any visible engine.</summary>

@@ -74,7 +74,10 @@ namespace GameProject {
                 int threads = 1 + Rng.Int(4);
                 for (int k = 0; k < threads; k++) w.Organisms.Add(new Spirogyra(World.Home(at + Rng.Disc() * 170f), Rng.Range(-26f, 26f), heading + Rng.Bell() * 0.5f));
             }
-            for (int i = 0; i < 9; i++) w.Organisms.Add(new Paramecium(Anywhere(), Rng.Range(-20f, 20f), Rng.Range(0.85f, 1.15f)));
+            for (int i = 0; i < 9; i++) w.Organisms.Add(new Paramecium(Anywhere(), Rng.Range(-20f, 20f), Rng.Range(0.85f, 1.15f), false, i % 4 == 1));
+            for (int i = 0; i < 6; i++) w.Organisms.Add(new Paramecium(Anywhere(), Rng.Range(-20f, 20f), Rng.Range(0.85f, 1.15f), true));
+            for (int i = 0; i < 5; i++) w.Organisms.Add(new Nassula(Anywhere(), Rng.Range(-14f, 14f)));
+            for (int i = 0; i < 3; i++) w.Organisms.Add(new Suctorian(Anywhere(), Rng.Range(-14f, 14f)));
             for (int i = 0; i < 4; i++) w.Organisms.Add(new Loxodes(Anywhere(), Rng.Range(-14f, 14f)));
             for (int i = 0; i < 13; i++) w.Organisms.Add(new SmallCiliate(Anywhere(), Rng.Range(-28f, 28f), i % 3 == 0));
             for (int i = 0; i < 2; i++) w.Organisms.Add(new Amoeba(Anywhere(), Rng.Range(-20f, 0f)));
@@ -126,7 +129,11 @@ namespace GameProject {
                 else if (w.Count<Arcella>() < 3) w.Add(new Arcella(at, z, 0.3f));
                 return;
             }
-            if (w.Count<Paramecium>() < 4) w.Add(new Paramecium(at, z, 0.8f));
+            if (w.Count<Paramecium>(p => !p.Green) < 4) w.Add(new Paramecium(at, z, 0.8f, false, Rng.Next() < 0.25f));
+            else if (w.Count<Paramecium>(p => p.Green) < 3) w.Add(new Paramecium(at, z, 0.8f, true));
+            else if (w.Count<Oscillatoria>() < 5) w.Add(new Oscillatoria(at, z));
+            else if (w.Count<Nassula>(n => !n.Infected) < 3) w.Add(new Nassula(at, z * 0.6f));
+            else if (Rng.Next() < 0.2f && w.Count<Suctorian>() + w.Count<Nassula>(n => n.Infected) == 0) w.Add(new Suctorian(at, z * 0.6f));
             else if (w.Count<Loxodes>() < 3) w.Add(new Loxodes(at, z));
             else if (w.CountSmall(true) < 3) w.Add(new SmallCiliate(at, z, true));
             else if (w.CountSmall(false) < 7) w.Add(new SmallCiliate(at, z, false));

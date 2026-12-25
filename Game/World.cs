@@ -186,6 +186,13 @@ namespace GameProject {
             return n;
         }
 
+        public int Count<T>(Func<T, bool> which) where T : Organism {
+            int n = 0;
+            foreach (Organism o in Organisms) if (o is T t && which(t)) n++;
+            foreach (Organism o in _births) if (o is T t && which(t)) n++;
+            return n;
+        }
+
         public int CountDiatoms(bool slender) {
             int n = 0;
             foreach (Organism o in Organisms) if (o is Diatom { Empty: false } d && d.Long == slender) n++;

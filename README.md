@@ -9,12 +9,13 @@ Everything is drawn by code. There are no image, video, or sound files.
 
 In the pond:
 
-* Ciliates: Paramecium, Stentor, Vorticella, Loxodes, Coleps, Halteria, and Lacrymaria, which hunts with a neck that stretches to four times the length of its body.
+* Ciliates: two kinds of Paramecium (one is green with the algae that live in it), Nassula, Stentor, Vorticella, Loxodes, Coleps, Halteria, and Lacrymaria, which hunts with a neck that stretches to four times the length of its body.
 * Animals: Hydra (a green one and a brown one), water fleas, tardigrades, nematodes, gastrotrichs, and rotifers.
 * Algae: Volvox, Spirogyra, Oscillatoria, Micrasterias, Chlamydomonas, and Euglena.
 * Diatoms: Pinnularia, Navicula, Gyrosigma, Asterionella (a star), and Bacillaria (a raft of rods that slide along each other). Some are empty shells.
 * Fungi: Aspergillus and budding yeast.
 * Amoeba proteus, Arcella (in its shell), and Actinophrys.
+* Parasites: a suctorian that multiplies inside Nassula, and Holospora, bacteria that fill the nucleus of some Paramecium.
 * A few thousand bacteria.
 
 In the moss:
@@ -42,7 +43,10 @@ Everything that moves spends energy and has to get it back:
 | Who | Lives on |
 | --- | --- |
 | Bacteria | What the dead leave behind |
-| Chlamydomonas, Euglena, diatoms | Light |
+| Chlamydomonas, Euglena, Oscillatoria, diatoms | Light |
+| Green Paramecium | Bacteria, and light when there's nothing to eat |
+| Nassula | Oscillatoria |
+| Suctorian | Nassula |
 | Paramecium, Vorticella, Halteria, nematode, gastrotrich | Bacteria |
 | Stentor | Bacteria, Chlamydomonas, Euglena, Coleps, Halteria |
 | Loxodes, Amoeba | Chlamydomonas, Euglena, diatoms, Coleps, Halteria |
@@ -56,9 +60,9 @@ Everything that moves spends energy and has to get it back:
 | Noctiluca | Lingulodinium, diatoms |
 | Ostracod | Bacteria, Lingulodinium, diatoms, dying cells |
 
-A well fed cell divides. A starved Paramecium, Stentor, Loxodes, Coleps, Halteria, Lacrymaria, water flea, nematode, gastrotrich, Noctiluca, or ostracod bursts open and spills what it had inside, then the bacteria grow on it and Coleps comes to clean up. What a hunter swallows stays visible in its body until it's digested. You can watch a Hydra catch a water flea with one of its arms, bring it to its mouth, and stretch around it. In the moss, a tardigrade grabs a rotifer by the foot and sucks it dry.
+A well fed cell divides. A starved Paramecium, Stentor, Loxodes, Coleps, Halteria, Lacrymaria, Nassula, water flea, nematode, gastrotrich, Noctiluca, or ostracod bursts open and spills what it had inside, then the bacteria grow on it and Coleps comes to clean up. What a hunter swallows stays visible in its body until it's digested. You can watch a Hydra catch a water flea with one of its arms, bring it to its mouth, and stretch around it. Nassula swallows Oscillatoria like spaghetti, and the food in it goes from green to gold to purple. A young suctorian that finds a Nassula settles on its skin, sinks in, and divides until its host dies. In the moss, a tardigrade grabs a rotifer by the foot and sucks it dry.
 
-It's simpler than the real thing though. Each species has a maximum, and when one gets too rare a few swim in from outside the view, so it never fully dies out. Volvox, Spirogyra, Oscillatoria, Micrasterias, the bigger diatoms, the seaweed, the moss, and the fungi aren't part of the food chain.
+It's simpler than the real thing though. Each species has a maximum, and when one gets too rare a few swim in from outside the view, so it never fully dies out. Volvox, Spirogyra, Micrasterias, the bigger diatoms, the seaweed, the moss, and the fungi aren't part of the food chain.
 
 ## Touch
 
