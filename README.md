@@ -8,7 +8,7 @@ Everything is drawn by code. There are no image, video, or sound files.
 ## Life
 
 * Ciliates: Paramecium, Stentor, Vorticella, Loxodes, Coleps, Halteria.
-* Rotifers.
+* Animals: Hydra (a green one and a brown one), water fleas, tardigrades, nematodes, and rotifers.
 * Algae: Volvox, Spirogyra, Oscillatoria, Micrasterias, Chlamydomonas, Euglena, and two diatoms (Pinnularia and Navicula).
 * Fungi: Aspergillus and budding yeast.
 * Amoeba proteus, Arcella (in its shell), and Actinophrys.
@@ -24,20 +24,22 @@ Everything that moves spends energy and has to get it back:
 | --- | --- |
 | Bacteria | What the dead leave behind |
 | Chlamydomonas, Euglena, diatoms | Light |
-| Paramecium, Vorticella, Halteria | Bacteria |
+| Paramecium, Vorticella, Halteria, nematode | Bacteria |
 | Stentor | Bacteria, Chlamydomonas, Euglena, Coleps, Halteria |
 | Loxodes, Amoeba | Chlamydomonas, Euglena, diatoms, Coleps, Halteria |
-| Rotifer, Arcella | Bacteria, Chlamydomonas |
+| Rotifer, Arcella, water flea | Bacteria, Chlamydomonas |
+| Tardigrade | Bacteria, Chlamydomonas, Euglena |
 | Actinophrys | Chlamydomonas, Euglena, Coleps, Halteria |
 | Coleps | Dying cells, Chlamydomonas |
+| Hydra | Water fleas, nematodes |
 
-A well fed cell divides. A starved Paramecium, Stentor, Loxodes, Coleps, or Halteria bursts open and spills what it had inside, then the bacteria grow on it and Coleps comes to clean up. What a hunter swallows stays visible in its body until it's digested.
+A well fed cell divides. A starved Paramecium, Stentor, Loxodes, Coleps, Halteria, water flea, or nematode bursts open and spills what it had inside, then the bacteria grow on it and Coleps comes to clean up. What a hunter swallows stays visible in its body until it's digested. You can watch a Hydra catch a water flea with one of its arms, bring it to its mouth, and stretch around it.
 
 It's simpler than the real thing though. Each species has a maximum, and when one gets too rare a few swim in from outside the view, so it never fully dies out. Volvox, Spirogyra, Oscillatoria, Micrasterias, and the fungi aren't part of the food chain.
 
 ## Touch
 
-Creatures bump into each other and into the algae. Paramecium backs up and tries another way, Halteria jumps, and Stentor and Vorticella snap shut. When one is above the other they slide past. Debris and Aspergillus don't stop anyone.
+Creatures bump into each other and into the algae. Paramecium and nematodes back up and try another way, Halteria and water fleas jump, and Stentor and Vorticella snap shut. When one is above the other they slide past. Debris and Aspergillus don't stop anyone.
 
 ## Sound
 

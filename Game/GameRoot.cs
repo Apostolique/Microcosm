@@ -234,7 +234,12 @@ namespace GameProject {
 
         void Look(string view) {
             string[] v = view.Split(':');
-            Organism subject = _world.Organisms.Find(o => o.Name != null && o.Name.Contains(v[0], StringComparison.OrdinalIgnoreCase));
+            bool Wanted(Organism o) => o.Name != null && o.Name.Contains(v[0], StringComparison.OrdinalIgnoreCase) && (_options.Until == null || o.Moment(_world).What == _options.Until);
+            Organism subject = _world.Organisms.Find(Wanted);
+            for (float t = 0f; subject == null && _options.Until != null && t < 1200f; t += 1f / 30f) {
+                _world.Update(1f / 30f, _scope.Position, new Vector2(300f));
+                subject = _world.Organisms.Find(Wanted);
+            }
             _scope.SetOptics(Enum.Parse<Optics>(v[1], true), true);
             _scope.View = _scope.TargetView = float.Parse(v[2], CultureInfo.InvariantCulture);
             float offset = v.Length > 3 ? float.Parse(v[3], CultureInfo.InvariantCulture) : 0f;

@@ -15,6 +15,8 @@ namespace GameProject {
         public float Detail;
         public Vector2 Camera;
         public Vector2 HalfView;
+        /// <summary>1 to draw things as they are, 0 to leave them out.</summary>
+        public float Fade = 1f;
 
         public void Begin(Microscope scope, int width, int height, float time) {
             Time = time;
@@ -54,6 +56,8 @@ namespace GameProject {
         /// <param name="hard">0 fades out toward the edge.</param>
         public void Blob(Vector3 at, float rx, float ry, Vector2 axis, in Ink ink, float path, float density, float rim = 0f, float mottle = 0f, int seed = 0, float hard = 1f) {
             // The optics react to the square of the path's slope, so it can't fade as much as the density.
+            path *= Fade;
+            density *= Fade;
             float smallest = 1.1f * PixelAt(at.Z);
             if (ry < smallest) {
                 float fade = ry / smallest;
@@ -106,16 +110,23 @@ namespace GameProject {
         }
 
         /// <summary>One straight piece of a tube. The arc lengths keep the pattern continuous from one piece to the next.</summary>
-        public void Tube(Kind kind, Vector3 a, Vector3 b, Vector2 normalA, Vector2 normalB, float widthA, float widthB, float arcA, float arcB, float alongA, float alongB, Color color, Vector4 p) {
+        public void Tube(Kind kind, Vector3 a, Vector3 b, Vector2 normalA, Vector2 normalB, float widthA, float widthB, float arcA, float arcB, float alongA, float alongB, Color color, Vector4 p, float fadeA = 1f, float fadeB = 1f) {
+            p.X *= Fade;
+            p.Y *= Fade;
+            Vector4 q = p;
+            p.X *= fadeA;
+            p.Y *= fadeA;
+            q.X *= fadeB;
+            q.Y *= fadeB;
             float pad = 1.2f / _ppm;
             // The shader widens what's thinner than a pixel, and a pixel can be twice as big out of focus.
             float least = 2.2f / _ppm;
             float wa = MathF.Max(widthA + pad, least), wb = MathF.Max(widthB + pad, least);
             G.Quad(kind,
                 new SpecimenVertex(new Vector3(a.X - normalA.X * wa, a.Y - normalA.Y * wa, a.Z), new Vector4(arcA, -wa, alongA, widthA), color, p),
-                new SpecimenVertex(new Vector3(b.X - normalB.X * wb, b.Y - normalB.Y * wb, b.Z), new Vector4(arcB, -wb, alongB, widthB), color, p),
+                new SpecimenVertex(new Vector3(b.X - normalB.X * wb, b.Y - normalB.Y * wb, b.Z), new Vector4(arcB, -wb, alongB, widthB), color, q),
                 new SpecimenVertex(new Vector3(a.X + normalA.X * wa, a.Y + normalA.Y * wa, a.Z), new Vector4(arcA, wa, alongA, widthA), color, p),
-                new SpecimenVertex(new Vector3(b.X + normalB.X * wb, b.Y + normalB.Y * wb, b.Z), new Vector4(arcB, wb, alongB, widthB), color, p));
+                new SpecimenVertex(new Vector3(b.X + normalB.X * wb, b.Y + normalB.Y * wb, b.Z), new Vector4(arcB, wb, alongB, widthB), color, q));
         }
 
         /// <summary>A thin thread through some points, like a flagellum.</summary>

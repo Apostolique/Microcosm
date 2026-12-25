@@ -28,12 +28,13 @@ namespace GameProject {
         public float Length;
 
         /// <summary>Lays the spine down around a center. The bend is the total turn in radians, and the wave travels toward the back.</summary>
-        public void Bend(Vector2 center, float heading, float length, float bend, float wave = 0f, float waves = 1f, float phase = 0f) {
+        /// <param name="front">How strong the wave is at the front, compared to the back.</param>
+        public void Bend(Vector2 center, float heading, float length, float bend, float wave = 0f, float waves = 1f, float phase = 0f, float front = 0.35f) {
             Length = length;
             Vector2 p = Vector2.Zero, sum = Vector2.Zero;
             for (int i = 0; i < N; i++) {
                 float s = At[i];
-                float angle = heading + bend * (s - 0.5f) + wave * MathF.Sin(s * waves * MathHelper.TwoPi - phase) * (0.35f + 0.65f * s);
+                float angle = heading + bend * (s - 0.5f) + wave * MathF.Sin(s * waves * MathHelper.TwoPi - phase) * (front + (1f - front) * s);
                 var f = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
                 if (i > 0) {
                     float ds = (s - At[i - 1]) * length;

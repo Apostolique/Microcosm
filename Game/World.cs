@@ -136,15 +136,9 @@ namespace GameProject {
                 prey.Captor = null;
                 return;
             }
-            prey.Caught += dt;
             by.FedAt = Time;
-            float k = 1f - MathF.Exp(-dt * 5f / by.Grip);
-            prey.Position += Delta(prey.Position, by.Mouth) * k;
-            prey.Z = MathHelper.Lerp(prey.Z, by.CenterZ, k);
-            prey.Carried();
-            if (prey.Caught < by.Grip) return;
+            if (!by.Take(this, prey, dt)) return;
             prey.Gone = true;
-            Say(Cue.Gulp, by.Mouth, by.CenterZ, 0.4f + prey.Bite * 0.07f);
             by.Digest(prey);
         }
 
@@ -227,7 +221,9 @@ namespace GameProject {
         static void Draw(Canvas c, Organism o, Vector2 center, Vector2 at) {
             if (!c.Sees(at, o.Radius, o.Z)) return;
             c.Around(center, at);
+            c.Fade = 1f - o.Melted;
             o.Draw(c);
+            c.Fade = 1f;
         }
 
         readonly Vector2[] _grid = new Vector2[GridX * GridY];

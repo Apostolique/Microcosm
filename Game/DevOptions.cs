@@ -6,7 +6,8 @@ namespace GameProject {
     /// Command line switches for checking the game without playing it. `--shots &lt;folder&gt;` saves the views given with `--view`, then quits.
     /// A view is `species:optics:height[:focus offset]`, like `Paramecium:dic:240:4`, or `x,y` instead of a species.
     /// `--film &lt;seconds&gt;` saves that much of each view as 60 fps frames instead, following the species.
-    /// `--warp &lt;seconds&gt;` simulates that much before the first frame, `--size &lt;w&gt;x&lt;h&gt;` sets the size of the shots,
+    /// `--warp &lt;seconds&gt;` simulates that much before the first frame, and `--until &lt;what&gt;` waits up to 20 minutes for the
+    /// species of a view to do something, like `dividing`. `--size &lt;w&gt;x&lt;h&gt;` sets the size of the shots,
     /// `--scale &lt;0.4 to 1&gt;` draws the pond with fewer pixels, like a slow GPU gets, and `--bench` prints how long frames take. `--uncapped` turns vsync off.
     /// `--census` prints who is alive every two minutes of `--warp`, and `--tour &lt;seconds&gt;` prints what the auto tour shows, then quits.
     /// `--listen &lt;file&gt;` saves what that sounds like.
@@ -16,6 +17,7 @@ namespace GameProject {
         public string[] Views = [];
         public float Film;
         public float Warp;
+        public string Until;
         public int Width = 1920, Height = 1080;
         public int Seed = 7;
         public float Scale = 1f;
@@ -38,6 +40,8 @@ namespace GameProject {
                     o.Views = args[++i].Split(';', StringSplitOptions.RemoveEmptyEntries);
                 } else if (args[i] == "--warp" && more) {
                     o.Warp = float.Parse(args[++i], CultureInfo.InvariantCulture);
+                } else if (args[i] == "--until" && more) {
+                    o.Until = args[++i];
                 } else if (args[i] == "--film" && more) {
                     o.Film = float.Parse(args[++i], CultureInfo.InvariantCulture);
                 } else if (args[i] == "--tour" && more) {

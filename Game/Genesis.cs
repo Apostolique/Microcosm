@@ -41,6 +41,11 @@ namespace GameProject {
             for (int i = 0; i < 4; i++) w.Organisms.Add(new Heliozoan(Anywhere(), Rng.Range(-18f, 18f)));
             for (int i = 0; i < 5; i++) w.Organisms.Add(new Arcella(Anywhere(), Rng.Range(-20f, 20f), Rng.Next()));
             for (int i = 0; i < 3; i++) w.Organisms.Add(new Rotifer(Anywhere(), Rng.Range(-16f, 16f)));
+            for (int i = 0; i < 4; i++) w.Organisms.Add(new Nematode(Anywhere(), Rng.Range(-18f, 18f)));
+            for (int i = 0; i < 3; i++) w.Organisms.Add(new Tardigrade(Anywhere(), Rng.Range(-14f, 14f)));
+            for (int i = 0; i < 4; i++) w.Organisms.Add(new WaterFlea(Anywhere(), Rng.Range(-8f, 8f), i == 0 ? 0.5f : 1f));
+            Root(w, true, w.Organisms);
+            Root(w, false, w.Organisms);
             w.Plankton.Fill(w);
             return w;
         }
@@ -59,6 +64,9 @@ namespace GameProject {
             else if (w.Count<Heliozoan>() < 2) w.Add(new Heliozoan(at, z));
             else if (w.Count<Arcella>() < 3) w.Add(new Arcella(at, z, 0.3f));
             else if (w.Count<Rotifer>() < 2) w.Add(new Rotifer(at, z));
+            else if (w.Count<Nematode>() < 3) w.Add(new Nematode(at, z));
+            else if (w.Count<Tardigrade>() < 2) w.Add(new Tardigrade(at, z));
+            else if (w.Count<WaterFlea>() < 3) w.Add(new WaterFlea(at, z * 0.3f, 0.7f));
             else if (w.Count<Stentor>() < 3) Settle(w);
         }
         /// <summary>A young trumpet swims off and attaches itself somewhere else.</summary>
@@ -69,6 +77,25 @@ namespace GameProject {
                 w.Add(new Stentor(at, z, facing) { Energy = 0.6f });
                 return;
             }
+        }
+
+        /// <summary>A Hydra finds a spot, as far away as possible from the others.</summary>
+        public static void Root(World w, bool green, System.Collections.Generic.List<Organism> to = null) {
+            (Vector2 At, float Z, float Heading) best = default;
+            float most = -1f;
+            for (int tries = 0; tries < 12; tries++) {
+                (Vector2 At, float Z, float Heading) spot = OnDebris(w);
+                if (to == null && w.InView(spot.At, 900f)) continue;
+                float room = World.Size;
+                foreach (Organism o in w.Organisms) if (o is Hydra) room = MathF.Min(room, World.Delta(o.Position, spot.At).Length());
+                if (room <= most) continue;
+                most = room;
+                best = spot;
+            }
+            if (most < 0f) return;
+            var h = new Hydra(best.At, best.Z, best.Heading, green);
+            if (to == null) w.Add(h);
+            else to.Add(h);
         }
 
         /// <summary>A spot on the edge of a clump, with the direction that faces away from it.</summary>

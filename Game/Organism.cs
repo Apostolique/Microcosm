@@ -35,6 +35,21 @@ namespace GameProject {
         public virtual Vector2 Mouth => Position;
         /// <summary>How many seconds it takes to pull something in.</summary>
         public virtual float Grip => 0.7f;
+        /// <summary>Half of how wide it is.</summary>
+        public virtual float Girth => 8f;
+        /// <summary>How much of it is digested, from 0 to 1, when it can still be seen inside of what ate it.</summary>
+        internal float Melted;
+        /// <summary>Pulls something in for one step. Returns true once it's gone.</summary>
+        internal virtual bool Take(World w, Organism prey, float dt) {
+            prey.Caught += dt;
+            float k = 1f - MathF.Exp(-dt * 5f / Grip);
+            prey.Position += World.Delta(prey.Position, Mouth) * k;
+            prey.Z = MathHelper.Lerp(prey.Z, CenterZ, k);
+            prey.Carried();
+            if (prey.Caught < Grip) return false;
+            w.Say(Audio.Cue.Gulp, Mouth, CenterZ, 0.4f + prey.Bite * 0.07f);
+            return true;
+        }
         public virtual void Digest(Organism prey) => Energy = MathF.Min(Energy + prey.Meat, 1.5f);
         /// <summary>Follows along after something else moved it.</summary>
         public virtual void Carried() { }
