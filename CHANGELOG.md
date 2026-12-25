@@ -8,6 +8,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - Nothing yet!
 
+## [1.4.0] - 2026-12-24
+
+### Added
+
+- Hydra, water fleas, tardigrades, and nematodes.
+- `Hide buttons` in the settings.
+
+### Changed
+
+- After you press `Tour`, the buttons stay hidden while you move around. Hold a finger still to bring them back.
+
 ## [1.3.0] - 2026-12-24
 
 ### Added
@@ -90,7 +101,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Settings for the light, the captions, the eyepiece, the auto tour, fullscreen, and vertical sync.
 - Builds for Windows, Linux, and the browser.
 
-[Unreleased]: https://github.com/Apostolique/Microcosm/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/Apostolique/Microcosm/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/Apostolique/Microcosm/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/Apostolique/Microcosm/compare/v1.2.2...v1.3.0
 [1.2.2]: https://github.com/Apostolique/Microcosm/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/Apostolique/Microcosm/compare/v1.2.0...v1.2.1
