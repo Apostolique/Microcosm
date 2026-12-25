@@ -11,7 +11,7 @@ namespace GameProject.Audio {
     /// </summary>
     public sealed class Speaker(Soundscape sound) : IDisposable {
 #if BROWSER
-        const float Ahead = 0.16f;
+        const float Ahead = 0.32f;
 
         public void Update() {
             if (sound.Volume <= 0f && _quiet > 1f) return;
