@@ -142,6 +142,26 @@ namespace GameProject {
         }
         const float Steep = 1.1f;
 
+        /// <summary>Lays the spine down with its middle in one spot and both halves bent the same way.</summary>
+        /// <param name="toward">Where both ends go when `bend` is 1. The front starts out on its left, or on its right when `flip` is set.</param>
+        public void Hinge(Vector2 middle, Vector2 toward, float length, float bend, bool flip) {
+            Length = length;
+            float hand = flip ? -1f : 1f, start = MathF.Atan2(toward.X * hand, -toward.Y * hand);
+            for (int i = 0; i < N; i++) {
+                float x = Math.Clamp((0.5f - At[i]) / 0.2f, -1f, 1f), angle = start - hand * bend * MathHelper.PiOver2 * x * (1.5f - 0.5f * x * x);
+                var f = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
+                Forward[i] = f;
+                Side[i] = new Vector2(-f.Y, f.X);
+                Spine[i] = i == 0 ? Vector2.Zero : Spine[i - 1] - (f + Forward[i - 1]) * (0.5f * (At[i] - At[i - 1]) * length);
+                Arc[i] = At[i] * length;
+            }
+            float m = Index(0.5f);
+            int n = Math.Clamp((int)m, 0, N - 2);
+            Vector2 shift = middle - Vector2.Lerp(Spine[n], Spine[n + 1], m - n);
+            for (int i = 0; i < N; i++) Spine[i] += shift;
+            Unfold();
+        }
+
         /// <summary>Where the body curls away from the viewer, its slices turn faster than they move, and they would fold over each other.
         /// This spreads that turn along the body.</summary>
         void Unfold() {

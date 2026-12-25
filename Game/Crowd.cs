@@ -2,7 +2,7 @@ using System;
 using Microsoft.Xna.Framework;
 
 namespace GameProject {
-    /// <summary>The tiny ciliates that gather around the biggest debris, and the blurry shapes far above and below everything else.
+    /// <summary>The tiny ciliates (`Cyclidium`) that gather around the biggest debris, and the blurry shapes far above and below everything else.
     /// Nobody eats them, and they only look alive.</summary>
     public sealed class Crowd {
         struct Swimmer {
@@ -17,7 +17,7 @@ namespace GameProject {
             public Ink Ink;
         }
 
-        const int PerPatch = 125, Loners = 70;
+        const int PerPatch = 170, Loners = 110;
         const int Slices = 6;
 
         public void Fill(World w) {
@@ -74,14 +74,13 @@ namespace GameProject {
         static void Step(World w, ref Swimmer s, float dt, Vector2 flow) {
             s.Timer -= dt;
             if (s.Timer < 0f) {
-                // It sits still to filter the water, then it slides or darts off to another spot.
-                bool rests = s.Goal > 0f && Rng.Next() < 0.75f;
-                bool darts = Rng.Next() < 0.3f;
-                s.Goal = rests ? 0f : darts ? Rng.Range(150f, 260f) : Rng.Range(18f, 60f);
-                s.Timer = rests ? Rng.Range(0.6f, 5f) : darts ? Rng.Range(0.12f, 0.4f) : Rng.Range(0.6f, 2.6f);
-                s.Turn = Rng.Bell() * (darts ? 1f : 1.8f);
+                // It sits perfectly still to filter the water, then it darts off to another spot, sometimes in a few hops.
+                bool rests = s.Goal > 0f && Rng.Next() < 0.7f;
+                s.Goal = rests ? 0f : Rng.Range(110f, 380f);
+                s.Timer = rests ? 1.2f + 13f * Rng.Next() * Rng.Next() : Rng.Range(0.06f, 0.38f);
+                s.Turn = Rng.Bell() * 2f;
                 if (!rests) {
-                    s.Angle += Rng.Bell() * 0.9f;
+                    s.Angle += Rng.Bell() * 1.3f;
                     if (s.Patch >= 0) {
                         Clump c = w.Patches[s.Patch];
                         Vector2 home = World.Delta(s.Position, c.Position);
@@ -89,10 +88,10 @@ namespace GameProject {
                     }
                 }
             }
-            s.Speed += (s.Goal - s.Speed) * MathF.Min(dt * 9f, 1f);
-            s.Angle += (s.Turn * MathF.Min(s.Speed / 40f, 1f) + 0.25f * MathF.Sin(w.Time * 1.3f + s.Seed * 40f)) * dt;
+            s.Speed += (s.Goal - s.Speed) * MathF.Min(dt * 22f, 1f);
+            s.Angle += s.Turn * MathF.Min(s.Speed / 40f, 1f) * dt;
             s.Z = Math.Clamp(s.Z + MathF.Sin(s.Seed * 30f + w.Time * 0.4f) * s.Speed * 0.06f * dt, -38f, 38f);
-            s.Position = World.Home(s.Position + (new Vector2(MathF.Cos(s.Angle), MathF.Sin(s.Angle)) * s.Speed + flow * 0.8f) * dt);
+            s.Position = World.Home(s.Position + (new Vector2(MathF.Cos(s.Angle), MathF.Sin(s.Angle)) * s.Speed + flow * 0.5f) * dt);
         }
 
         public void Draw(Canvas c) {
@@ -106,39 +105,45 @@ namespace GameProject {
         }
         static void Draw(Canvas c, in Swimmer s) {
             Vector3 at = c.At(s.Position, s.Z);
-            // It wobbles around its axis while it swims.
-            float roll = c.Time * (1f + s.Speed * 0.05f) + s.Seed * 50f, a = s.Angle + 0.1f * MathF.Sin(roll * 2f) * MathF.Min(s.Speed / 30f, 1f);
-            var f = new Vector2(MathF.Cos(a), MathF.Sin(a));
-            var n = new Vector2(-f.Y, f.X);
-            float l = 10.5f * s.Size, r = 4.7f * s.Size;
+            var f = new Vector2(MathF.Cos(s.Angle), MathF.Sin(s.Angle));
+            var n = new Vector2(-f.Y, f.X) * (s.Seed < 0.5f ? 1f : -1f);
+            float l = 5.6f * s.Size, r = 2.65f * s.Size;
             int seed = (int)(s.Seed * 60f);
-            c.Blob(at, l, r, f, _pale, 2.3f, 0.42f, 0.25f, 0.45f, seed);
-            if (c.Detail * r < 8f) return;
-            Vector3 Inside(float x, float y) => at + new Vector3(f * (x * l) + n * (y * r), 0f);
-            c.Bead(Inside(0.38f, 0.12f * MathF.Sin(roll)), r * 0.44f, _pale, 0.9f, 0.4f, 0f, 0.5f, seed);
-            float pulse = (c.Time * 0.13f + s.Seed * 7f) % 1f;
-            c.Bead(Inside(-0.72f, 0.1f), r * 0.34f * MathF.Sqrt(pulse), Ink.Water, -0.9f, 0f, 0.4f);
+            c.Blob(at, l, r, f, _pale, 1.9f, 0.42f, 0.25f, 0.45f, seed);
+            if (c.Detail * r < 6f) return;
+            // Its belly is hollow, so it's bent like a bean.
+            Vector3 Inside(float x, float y) => at + new Vector3(f * (x * l) + n * ((y + 0.22f * (1f - x * x) - 0.1f) * r), 0f);
+            c.Bead(Inside(0.4f, 0f), r * 0.42f, _pale, 0.7f, 0.45f, 0.3f, 0.5f, seed);
+            float pulse = (c.Time * 0.1f + s.Seed * 7f) % 1f;
+            c.Bead(Inside(-0.74f, 0f), r * 0.36f * MathF.Sqrt(pulse), Ink.Water, -0.8f, 0f, 0.4f);
             for (int i = 0; i < 4; i++) {
-                float h = Rng.Hash(seed * 5 + i);
-                c.Bead(Inside(-0.45f + 0.24f * i, 0.55f * MathF.Sin(roll * 0.5f + h * 6f)), r * (0.16f + 0.14f * h), i == 1 ? Ink.Lime : i == 2 ? Ink.Golden : _pale, 0.8f, 0.7f);
+                float h = Rng.Hash(seed * 5 + i), g = Rng.Hash(seed * 9 + i);
+                c.Bead(Inside(-0.45f + 0.23f * i, (g - 0.5f) * 0.9f), r * (0.17f + 0.2f * h), h < 0.3f ? Ink.Lime : _pale, 0.65f, 0.6f, h > 0.6f ? 0.6f : 0f);
             }
-            if (c.Detail < 2f) return;
+            if (c.Detail < 2.6f) return;
             Span<Vector3> hair = stackalloc Vector3[3];
-            // The hairs stick out while it rests, and beat when it moves.
+            // The hairs stick out like bristles while it sits there, and beat when it moves.
             float beat = MathF.Min(s.Speed / 30f, 1f);
-            for (int i = 0; i < 18; i++) {
-                float x = -0.8f + 1.6f * (i / 2) / 8f, side = i % 2 == 0 ? 1f : -1f, y = MathF.Sqrt(1f - x * x);
-                float lean = x * 0.7f - beat * (0.5f + 0.5f * MathF.Sin(c.Time * 38f + i * 1.3f));
+            for (int i = 0; i < 20; i++) {
+                float x = -0.86f + 1.72f * (i / 2) / 9f, side = i % 2 == 0 ? 1f : -1f, y = MathF.Sqrt(1f - x * x);
+                float lean = x * 0.75f + 0.2f * (Rng.Hash(seed + i) - 0.5f) - beat * (0.6f + 0.6f * MathF.Sin(c.Time * 40f + i * 1.3f));
                 Vector2 d = Vector2.Normalize(n * side + f * lean);
-                hair[0] = Inside(x, y * side * 0.96f);
-                hair[1] = hair[0] + new Vector3(d * (3.1f * s.Size), 0f);
-                hair[2] = hair[1] + new Vector3((d + f * (0.25f - beat * 0.7f)) * (2.6f * s.Size), 0f);
-                c.Thread(hair, 0.13f, 0.07f, Ink.Cytoplasm, 0.9f, 0.7f);
+                hair[0] = at + new Vector3(f * (x * l) + n * (y * side * 0.97f * r), 0f);
+                hair[1] = hair[0] + new Vector3(d * (2.2f * s.Size), 0f);
+                hair[2] = hair[1] + new Vector3((d + f * (0.15f - beat * 0.7f)) * (2f * s.Size), 0f);
+                c.Thread(hair, 0.09f, 0.05f, Ink.Cytoplasm, 0.8f, 0.7f);
             }
+            // The sail that it catches bacteria with.
+            for (int k = 0; k < 3; k++) {
+                float x = 0.5f - 0.45f * k;
+                hair[k] = at + new Vector3(f * (x * l) + n * (-r * (1.12f + (k == 1 ? 0.75f + 0.12f * MathF.Sin(c.Time * 24f + seed) : 0f))), 0f);
+            }
+            c.Thread(hair, 0.16f, 0.16f, Ink.Cytoplasm, 0.9f, 0.7f);
+            float sway = 0.8f * MathF.Sin(c.Time * 0.7f + s.Seed * 9f);
             hair[0] = Inside(-0.98f, 0f);
-            hair[1] = hair[0] - new Vector3(f * (5f * s.Size) + n * (0.5f * MathF.Sin(c.Time * 3f + s.Seed * 9f)), 0f);
-            hair[2] = hair[1] - new Vector3(f * (5f * s.Size) + n * (1.3f * MathF.Sin(c.Time * 3f + s.Seed * 9f)), 0f);
-            c.Thread(hair, 0.16f, 0.08f, Ink.Cytoplasm, 1f, 0.8f);
+            hair[1] = hair[0] - new Vector3(f * (4.2f * s.Size) - n * (0.3f * sway), 0f);
+            hair[2] = hair[1] - new Vector3(f * (4.2f * s.Size) - n * sway, 0f);
+            c.Thread(hair, 0.11f, 0.06f, Ink.Cytoplasm, 0.9f, 0.8f);
         }
 
         Swimmer[] _swimmers = [];

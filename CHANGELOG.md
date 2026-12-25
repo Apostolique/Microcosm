@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- Didinium, a ciliate that hunts Paramecium and swallows them whole.
+- Paramecium shoot out needles when they get caught.
 - Hundreds of tiny ciliates crowd around the biggest debris.
 - Clusters of golden cysts in the pond and the moss.
 - Fine threads around the debris, and blurry shapes far out of focus.

@@ -58,11 +58,44 @@ namespace GameProject {
         }
         public override Moment Moment(World w) => _split > 0f ? new Moment(_split < 0.6f ? 0.9f : 0.45f, "dividing") : base.Moment(w) is { Interest: > 0f } m ? m : Sick ? new Moment(0.05f, "infected") : default;
 
+        public bool Dividing => _split > 0f;
+        public override float HalfLength => _body.Length * 0.5f;
+        public override float Meat => Green ? 0.55f : 0.8f;
+        public override Ink Tint => Green ? Ink.Chlorophyll : Ink.Olive;
+
+        /// <summary>How a hunter holds it by the middle.</summary>
+        internal struct Hold {
+            /// <summary>`Out` points out of the mouth.</summary>
+            public Vector2 Mouth, Out;
+            /// <summary>`Depth` is how far down the middle is, `Bend` goes from 0 for straight to 1 for folded in half, and `Room` is the half width of the hunter.</summary>
+            public float Depth, Bend, Room, Shrink;
+        }
+        internal void Fold(in Hold hold) {
+            if (!_folded) _flip = Direction.X * -hold.Out.Y + Direction.Y * hold.Out.X < 0f;
+            _folded = true;
+            _hold = hold;
+            Shape();
+        }
+        /// <summary>What's inside of the hunter gets pressed together.</summary>
+        void Press() {
+            Vector2 side = new(-_hold.Out.Y, _hold.Out.X);
+            float half = _hold.Room * 0.48f;
+            for (int i = 0; i < _body.N; i++) {
+                Vector2 d = _body.Spine[i] - _hold.Mouth;
+                float x = Math.Clamp((8f - Vector2.Dot(d, _hold.Out)) / 24f, 0f, 1f) * MathF.Min(_hold.Depth / 20f, 1f);
+                x = x * x * (3f - 2f * x);
+                float across = Vector2.Dot(d, side);
+                _body.Spine[i] += side * ((half * MathF.Tanh(1.5f * across / half) - across) * x);
+                _body.Width[i] = MathHelper.Lerp(_body.Width[i], MathF.Min(_body.Width[i], half), x);
+            }
+        }
+
         struct Food {
             public float Phase, Ring, Size, Tint, Side;
         }
 
         public override void Update(World w, float dt) {
+            _folded = false;
             _timer -= dt;
             Vector2 away = w.Avoid(Position, Z, 34f);
             bool blocked = away != Vector2.Zero;
@@ -148,8 +181,9 @@ namespace GameProject {
             Radius = length * 0.6f;
             _body.Girth = (Green ? 0.205f : 0.142f) * _length;
             float wide = _body.Girth * MathF.Pow(MathF.Min(_grown, 1.2f), 0.6f);
-            _body.Bend(Position, Heading, length, _bend, 0.035f, 1f, _pulse * 1.4f);
-            float groove = MathF.Cos(_roll);
+            if (_folded) _body.Hinge(Position, _hold.Out, length * _hold.Shrink, _hold.Bend, _flip);
+            else _body.Bend(Position, Heading, length, _bend, 0.035f, 1f, _pulse * 1.4f);
+            float groove = _folded ? 0f : MathF.Cos(_roll);
             for (int i = 0; i < _body.N; i++) {
                 float s = _body.At[i];
                 float round = MathF.Pow(MathF.Max(MathF.Sin(MathF.PI * MathF.Pow(s, 0.86f)), 0f), 0.55f);
@@ -162,14 +196,16 @@ namespace GameProject {
                 _body.Spine[i] += _body.Side[i] * (wide * 0.2f * groove * (oral - 0.6f * Bump(s, 0.08f, 0.1f)));
                 _body.Depth[i] = Z + (0.5f - s) * 2f * _tilt;
             }
+            if (_folded) Press();
         }
 
         public override void Draw(Canvas c) {
             float shift = MathF.Cos(_roll), lift = MathF.Sin(_roll);
             _body.Skin(c, Kind.Ciliate, _skin, 0.17f, 0.34f, 21f, _roll + _seed, 0.5f);
-            _body.Cilia(c, Ink.Cytoplasm, 9.5f, 1.55f, 34f, 9f, 5f, 0.8f, 0.13f);
+            float hair = 1f - Limp;
+            if (hair > 0.02f) _body.Cilia(c, Ink.Cytoplasm, 9.5f, 1.55f, 34f, 9f, 5f, 0.8f * hair, 0.13f);
             // The longer tuft at the back.
-            _body.Cilia(c, Ink.Cytoplasm, 15f, 1.8f, 60f, 4f, 4f, 0.7f, 0.13f, 0.955f, 1f);
+            if (hair > 0.02f) _body.Cilia(c, Ink.Cytoplasm, 15f, 1.8f, 60f, 4f, 4f, 0.7f * hair, 0.13f, 0.955f, 1f);
 
             // Nuclei.
             float apart = _split * 0.22f;
@@ -280,6 +316,8 @@ namespace GameProject {
         readonly Vector3[] _rods;
         readonly float _seed, _scale;
         float _length, _speed;
+        Hold _hold;
+        bool _folded, _flip;
         float _grown, _roll, _go = 0.5f, _spin, _turn, _bend, _timer = 3f, _tilt, _pulse, _split, _hunger, _deep;
         static readonly Ink _skin = new(0.62f, 0.62f, 0.52f), _nucleus = new(0.6f, 0.58f, 0.54f);
     }

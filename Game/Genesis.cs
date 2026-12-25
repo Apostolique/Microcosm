@@ -93,6 +93,7 @@ namespace GameProject {
             }
             for (int i = 0; i < 9; i++) w.Organisms.Add(new Paramecium(Anywhere(), Rng.Range(-20f, 20f), Rng.Range(0.85f, 1.15f), false, i % 4 == 1));
             for (int i = 0; i < 6; i++) w.Organisms.Add(new Paramecium(Anywhere(), Rng.Range(-20f, 20f), Rng.Range(0.85f, 1.15f), true));
+            for (int i = 0; i < 3; i++) w.Organisms.Add(new Didinium(Anywhere(), Rng.Range(-14f, 14f)));
             for (int i = 0; i < 5; i++) w.Organisms.Add(new Nassula(Anywhere(), Rng.Range(-14f, 14f)));
             for (int i = 0; i < 3; i++) w.Organisms.Add(new Suctorian(Anywhere(), Rng.Range(-14f, 14f)));
             for (int i = 0; i < 4; i++) w.Organisms.Add(new Loxodes(Anywhere(), Rng.Range(-14f, 14f)));
@@ -148,6 +149,7 @@ namespace GameProject {
             }
             if (w.Count<Paramecium>(p => !p.Green) < 4) w.Add(new Paramecium(at, z, 0.8f, false, Rng.Next() < 0.25f));
             else if (w.Count<Paramecium>(p => p.Green) < 3) w.Add(new Paramecium(at, z, 0.8f, true));
+            else if (w.Count<Didinium>() < 2) w.Add(new Didinium(at, z * 0.6f));
             else if (w.Count<Oscillatoria>() < 5) w.Add(new Oscillatoria(at, z));
             else if (w.Count<Nassula>(n => !n.Infected) < 3) w.Add(new Nassula(at, z * 0.6f));
             else if (Rng.Next() < 0.2f && w.Count<Suctorian>() + w.Count<Nassula>(n => n.Infected) == 0) w.Add(new Suctorian(at, z * 0.6f));
