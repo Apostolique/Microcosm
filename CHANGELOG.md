@@ -8,6 +8,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - Nothing yet!
 
+## [1.5.0] - 2026-12-25
+
+### Added
+
+- A seawater sample, with seaweed, diatoms, ostracods, and dinoflagellates that glow blue when they're touched. Press `X` or use the settings to switch.
+
+### Changed
+
+- Dense things look darker in darkfield.
+
+### Fixed
+
+- Things change brightness less when they go out of focus in darkfield and fluorescence.
+- The background doesn't jump every now and then anymore.
+
 ## [1.4.0] - 2026-12-24
 
 ### Added
@@ -101,7 +116,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Settings for the light, the captions, the eyepiece, the auto tour, fullscreen, and vertical sync.
 - Builds for Windows, Linux, and the browser.
 
-[Unreleased]: https://github.com/Apostolique/Microcosm/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/Apostolique/Microcosm/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/Apostolique/Microcosm/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/Apostolique/Microcosm/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/Apostolique/Microcosm/compare/v1.2.2...v1.3.0
 [1.2.2]: https://github.com/Apostolique/Microcosm/compare/v1.2.1...v1.2.2
