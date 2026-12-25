@@ -60,6 +60,8 @@ namespace GameProject {
             _batch.Warmup(ShapeFeatures.Text);
             GuiHelper.ShapeBatch.Warmup(ShapeFeatures.Text | ShapeFeatures.Clips | ShapeFeatures.Gradients);
             _previews.Warm(_world);
+            // Making these when the settings open would hold up a frame.
+            for (int i = 0; i < _others.Length; i++) Slide((Sample)i);
             _operator = new Operator(_scope, _world, _hud);
             _speaker = new Speaker(_sound);
             float next = 0f;
@@ -200,11 +202,11 @@ namespace GameProject {
 
         void Preview() {
             if (!_panel.IsOpen) {
-                _previews.Reset();
+                _previews.Rest(_world);
                 return;
             }
             int size = Math.Clamp((int)MathF.Ceiling(_panel.PreviewSize / 32f) * 32, 96, 384);
-            _previews.Draw(_world, _scope, Slide, size, _device.Phone ? 1 : OperatingSystem.IsBrowser() ? 2 : 3);
+            _previews.Draw(_world, _scope, Slide, size, _device.Phone);
         }
         World Slide(Sample sample) => sample == _world.Sample ? _world : _others[(int)sample] ??= Genesis.Create(sample);
 

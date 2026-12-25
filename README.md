@@ -106,7 +106,7 @@ The auto tour is on at the start. It looks for things worth watching, like a hun
 
 Vertical sync is on by default. If you see tearing on the desktop version, check that it's still on in the settings.
 
-The sample goes dim and out of focus while the settings are open. The round previews show what's under the microscope in every light, and what's in the other samples. The samples you leave wait until you come back to them.
+The sample goes dim and out of focus while the settings are open. The round previews show what's under the microscope in every light, and a picture of every sample. The samples you leave wait until you come back to them.
 
 ## Build
 

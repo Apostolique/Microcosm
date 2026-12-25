@@ -122,8 +122,11 @@ namespace GameProject {
         public override bool IsFocusable { get; set; } = true;
 
         public string Text = "";
-        public float Size, FontSize, Cell;
+        public new float Size;
+        public float FontSize, Cell;
         public Texture2D Picture;
+        /// <summary>Which part of the picture to show.</summary>
+        public RectangleF Part;
         public Action<Vector2, float, Color> Icon;
         public bool Picked;
         /// <summary>Less than 0 follows `Looks.Alpha`.</summary>
@@ -140,7 +143,7 @@ namespace GameProject {
             float r = Size * (0.46f + 0.02f * lit - 0.03f * Interaction.Press);
             var c = new Vector2(X + Width * 0.5f, Y + Size * 0.5f);
             batch.FillCircleBlurred(c, r, Looks.Shade(0.55f * alpha), Size * 0.08f);
-            if (Picture != null) batch.FillRectangle(c - new Vector2(r), new Vector2(r * 2f), Picture, r, mask: Color.White * alpha);
+            if (Picture != null) batch.FillRectangle(c - new Vector2(r), new Vector2(r * 2f), Picture, r, source: Part, mask: Color.White * alpha);
             else batch.FillCircle(c, r, Looks.Shade(alpha * (Icon != null ? 0.3f : 0.6f)));
             // The rim of the lens.
             batch.BorderCircleBlurred(c, r, Looks.Shade(0.5f * alpha), Size * 0.05f, Size * 0.04f);

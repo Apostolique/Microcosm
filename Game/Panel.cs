@@ -81,7 +81,7 @@ namespace GameProject {
             Heading("Sample", 24f);
             Beads(6f);
             for (int i = 0; i < Samples.Length; i++) {
-                Bead b = Field(Samples[i], _previews.Samples[i], 172f, 178f, i, (int)settings.Sample == i);
+                Bead b = Field(Samples[i], _previews.Samples[i], (int)scope.NextOptics, 172f, 178f, i, (int)settings.Sample == i);
                 if (!b.Clicked || (int)settings.Sample == i) continue;
                 settings.Sample = (Sample)i;
                 changed = true;
@@ -93,7 +93,7 @@ namespace GameProject {
                 _ui.PushId(row);
                 Beads(6f);
                 for (int i = row * across; i < Math.Min((row + 1) * across, _lights.Length); i++) {
-                    if (Field(_lights[i], _previews.Lights[i], 134f, tall ? 178f : 150f, i, (int)scope.NextOptics == i).Clicked) {
+                    if (Field(_lights[i], _previews.Lights, i, 134f, tall ? 178f : 150f, i, (int)scope.NextOptics == i).Clicked) {
                         scope.SetOptics((Optics)i);
                         hands.TakeOver();
                     }
@@ -171,9 +171,10 @@ namespace GameProject {
             row.Spacing = spacing;
             row.Padding = 14f;
         }
-        static Bead Field(string text, Texture2D picture, float size, float cell, int id, bool picked) {
+        static Bead Field(string text, Texture2D pictures, int light, float size, float cell, int id, bool picked) {
             Bead b = Bead.Put(text, size, cell, 22f, id);
-            b.Picture = picture;
+            b.Picture = pictures;
+            if (pictures != null) b.Part = Previews.Part(pictures, light);
             b.Picked = picked;
             return b;
         }

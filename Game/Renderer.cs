@@ -145,6 +145,114 @@ namespace GameProject {
             Pass(stretched ? "StretchedCamera" : "Camera", output, _light, BlendState.Opaque);
         }
 
+        /// <summary>
+        /// Draws the same small view in every light, side by side. What's in the sample only gets drawn once, and a
+        /// pass goes over all of them before the next one starts, so it costs about as much as one of them.
+        /// </summary>
+        /// <param name="output">As many squares wide as there are lights.</param>
+        public void DrawAll(Microscope scope, RenderTarget2D output, float time) {
+            int size = output.Height;
+            Resize(output.Width, size, size);
+            float ppm = scope.PixelsPerUm(size), blurScale = BlurScale(size);
+
+            Geometry.Upload();
+            _gd.DepthStencilState = DepthStencilState.None;
+            _gd.RasterizerState = RasterizerState.CullNone;
+            _specimen.Parameters["ViewScale"].SetValue(new Vector2(2f * ppm / size, -2f * ppm / size));
+            _specimen.Parameters["CocPerUm"].SetValue(scope.Cone * ppm);
+            for (int i = 0; i < Lights; i++) _looks[i] = Look.For((Optics)i, scope.Sample);
+
+            Set("Aspect", Vector2.One);
+            Set("Drift", scope.Position * 0.0004f + new Vector2(time * 0.0015f, 0f));
+            _gd.SetRenderTarget(_light);
+            _gd.BlendState = BlendState.Opaque;
+            for (int i = 0; i < Lights; i++) {
+                Square(i, size);
+                Set("LightColor", _looks[i].Light);
+                Set("Haze", _looks[i].Haze);
+                Screen("Background");
+            }
+
+            float halo = Math.Clamp(1.1f * ppm / blurScale, 2.5f, 9f) * blurScale / size;
+            Set("HaloRadius", new Vector2(halo));
+            for (int layer = Geometry.LayerCount - 1; layer >= 0; layer--) {
+                bool empty = true;
+                for (int k = 0; k < Geometry.KindCount && empty; k++) empty = !Geometry.Has((Kind)k, layer);
+                if (empty) continue;
+
+                RenderTarget2D density = layer == 0 ? _density : _halfDensity, resolved = layer == 0 ? _sharp : _halfA;
+                DrawLayer(layer, density, blurScale);
+                Set("Texel", new Vector2(1f / density.Width, 1f / density.Height));
+                Set("UmPerPixel", size / (float)density.Height / ppm);
+                Set("SourceTex", density);
+                _gd.SetRenderTarget(resolved);
+                _gd.BlendState = BlendState.Opaque;
+                for (int i = 0; i < Lights; i++) {
+                    Square(i, resolved.Height);
+                    Set("Strength", _looks[i].Strength);
+                    Set("Lift", _looks[i].Lift);
+                    Set("Defocus", _looks[i].Becke * (layer == 1 ? -1.6f : layer == 2 ? 1.6f : 0.8f));
+                    Screen(Techniques[i]);
+                }
+
+                string blur = layer == 0 ? "Soft" : layer <= 2 ? "Disc" : "Copy";
+                if (layer > 2) Convolve(_halfA, _halfB, _disc, _discMix, Geometry.Blur[layer - 1] * blurScale * 0.25f * DiscEdge);
+                float r = layer == 0 ? MathF.Max((0.85f + 0.14f * ppm / blurScale) * blurScale, LeastSoft) : MathF.Max(Geometry.Blur[1] * blurScale * 0.5f, LeastDisc);
+                Set("DiscRadius", new Vector2(r / output.Width, r / size));
+                Set("SourceTex", layer > 2 ? _halfB : resolved);
+                _gd.SetRenderTarget(_light);
+                _gd.RasterizerState = Scissored;
+                // The first ones take light away, and the ones after `Darkfield` add some.
+                _gd.BlendState = Multiply;
+                _gd.ScissorRectangle = new Rectangle(0, 0, (int)Optics.Darkfield * size, size);
+                Screen(blur);
+                _gd.BlendState = Over;
+                _gd.ScissorRectangle = new Rectangle((int)Optics.Darkfield * size, 0, (Lights - (int)Optics.Darkfield) * size, size);
+                Screen(blur);
+                _gd.RasterizerState = RasterizerState.CullNone;
+            }
+
+            if (Geometry.Has(Kind.Glow, 0)) {
+                _gd.SetRenderTarget(_light);
+                _gd.BlendState = BlendAdd;
+                Geometry.Bind();
+                for (int i = 0; i < Lights; i++) {
+                    Square(i, size);
+                    _specimen.Parameters["GlowStrength"].SetValue(_looks[i].Glow);
+                    _specimen.Techniques[(int)Kind.Glow].Passes[0].Apply();
+                    Geometry.Draw(Kind.Glow, 0);
+                }
+            }
+
+            Pass("Copy", _halfB, _light, BlendState.Opaque);
+            Pass("Copy", _smallA, _halfB, BlendState.Opaque);
+            Convolve(_smallA, _smallB, _soft, new Vector4(1f, 0f, 0f, 0f), 34f * blurScale);
+
+            Set("SourceTex", _light);
+            Set("SecondTex", _smallB);
+            Set("Texel", new Vector2(1f / output.Width, 1f / size));
+            Set("Aspect", Vector2.Zero);
+            Set("Fringing", 0f);
+            Set("Lamp", 1f);
+            Set("Eyepiece", 0f);
+            int frame = (int)(time * 24f);
+            Set("GrainOffset", new Vector2(Hash(frame), Hash(frame + 977)));
+            _gd.SetRenderTarget(output);
+            _gd.BlendState = BlendState.Opaque;
+            _gd.RasterizerState = Scissored;
+            for (int i = 0; i < Lights; i++) {
+                _gd.ScissorRectangle = new Rectangle(i * size, 0, size, size);
+                Set("Exposure", _looks[i].Exposure);
+                Set("Bloom", _looks[i].Bloom);
+                Set("Saturation", _looks[i].Saturation);
+                Set("Sharpen", _looks[i].Sharpen);
+                Set("GrainAmount", _looks[i].Grain);
+                Screen("Camera");
+            }
+            _gd.RasterizerState = RasterizerState.CullNone;
+        }
+        void Square(int i, int size) => _gd.Viewport = new Viewport(i * size, 0, size, size);
+
         static float Hash(int n) => MathF.Abs(MathF.Sin(n * 12.9898f) * 43758.547f) % 1f;
 
         void DrawLayer(int layer, RenderTarget2D target, float blurScale) {
@@ -253,15 +361,17 @@ namespace GameProject {
             return k;
         }
 
-        void Resize(int width, int height) {
-            if (_light != null && _light.Width == width && _light.Height == height) return;
+        void Resize(int width, int height) => Resize(width, height, width);
+        /// <param name="view">How wide the sample gets drawn, when the rest has room for more than one light.</param>
+        void Resize(int width, int height, int view) {
+            if (_light != null && _light.Width == width && _light.Height == height && _density.Width == view) return;
             DisposeTargets();
             int hw = Math.Max(width / 2, 1), hh = Math.Max(height / 2, 1);
             int sw = Math.Max(width / 8, 1), sh = Math.Max(height / 8, 1);
             _light = Target(width, height, RenderTargetUsage.PreserveContents);
-            _density = Target(width, height);
+            _density = Target(view, height);
             _sharp = Target(width, height);
-            _halfDensity = Target(hw, hh);
+            _halfDensity = Target(Math.Max(view / 2, 1), hh);
             _halfA = Target(hw, hh);
             _halfB = Target(hw, hh);
             _halfComplex = [Target(hw, hh), Target(hw, hh), Target(hw, hh)];
@@ -299,6 +409,11 @@ namespace GameProject {
             AlphaSourceBlend = Blend.One, AlphaDestinationBlend = Blend.Zero,
         };
 
+        static readonly RasterizerState Scissored = new() { CullMode = CullMode.None, ScissorTestEnable = true };
+
+        public const int Lights = 5;
+        static readonly string[] Techniques = Enum.GetNames<Optics>();
+        readonly Look[] _looks = new Look[Lights];
         readonly bool _owner;
         Vector2 _stage, _moved;
         readonly GraphicsDevice _gd;
