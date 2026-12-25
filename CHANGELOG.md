@@ -8,6 +8,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - Nothing yet!
 
+## [1.11.0] - 2026-12-25
+
+### Added
+
+- Previews of every light and sample in the settings.
+
+### Changed
+
+- The settings and the help sit right on the sample, which goes dim and out of focus behind them.
+- The buttons are round and have icons.
+
+### Fixed
+
+- Sharp lines across the body of a tardigrade that's out of focus.
+- Small stutters in the browser the first time something shows up.
+
 ## [1.10.0] - 2026-12-25
 
 ### Added
@@ -169,7 +185,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Settings for the light, the captions, the eyepiece, the auto tour, fullscreen, and vertical sync.
 - Builds for Windows, Linux, and the browser.
 
-[Unreleased]: https://github.com/Apostolique/Microcosm/compare/v1.10.0...HEAD
+[Unreleased]: https://github.com/Apostolique/Microcosm/compare/v1.11.0...HEAD
+[1.11.0]: https://github.com/Apostolique/Microcosm/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/Apostolique/Microcosm/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/Apostolique/Microcosm/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/Apostolique/Microcosm/compare/v1.7.0...v1.8.0
