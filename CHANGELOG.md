@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Pythium, a water mold whose spore sacs burst into hundreds of swimming spores.
 - Cyclops, a copepod that carries its eggs around, and its larvae, which molt into the shape of their parents.
 - Zoothamnium, a tree of bells that all pull back at once.
+- Opercularia, a bouquet of slim bells that each have a lid.
 - Gonium, Eudorina, Synura, and Pediastrum, algae that live in colonies.
 - Euplotes and Aspidisca, ciliates that walk on the glass and around the debris.
 - Tardigrades molt and lay their eggs in the old skin, where the young grow until they hatch.

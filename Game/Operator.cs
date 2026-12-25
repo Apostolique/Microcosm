@@ -343,7 +343,7 @@ namespace GameProject {
                 LooseLeaf or Moss => r < 0.45f ? Optics.Brightfield : r < 0.85f ? Optics.Dic : Optics.Fluorescence,
                 Yeast => r < 0.6f ? Optics.Dic : Optics.Fluorescence,
                 Mycelium => r < 0.45f ? Optics.Dic : r < 0.75f ? Optics.Brightfield : Optics.Fluorescence,
-                Stentor or Vorticella or Zoothamnium => r < 0.4f ? Optics.Darkfield : r < 0.7f ? Optics.Brightfield : Optics.Dic,
+                Stentor or Vorticella or Zoothamnium or Opercularia => r < 0.4f ? Optics.Darkfield : r < 0.7f ? Optics.Brightfield : Optics.Dic,
                 _ => r < 0.4f ? Optics.Brightfield : r < 0.65f ? Optics.Dic : r < 0.88f ? Optics.Darkfield : Optics.Fluorescence,
             };
         }

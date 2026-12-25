@@ -10,7 +10,7 @@ Everything is drawn by code. There are no image, video, or sound files.
 In the pond:
 
 * Ciliates: two kinds of Paramecium (one is green with the algae that live in it), Nassula, Stentor, Vorticella, Loxodes, Coleps, Halteria, Lacrymaria, which hunts with a neck that stretches to four times the length of its body, Didinium, which swallows Paramecium whole, Dileptus, which sweeps a poisonous trunk around, and Euplotes and Aspidisca, which walk on legs made of hair.
-* Colonies: Gonium, Eudorina, Synura, Pediastrum, and Zoothamnium, a tree of bells that all pull back at once.
+* Colonies: Gonium, Eudorina, Synura, Pediastrum, Zoothamnium, a tree of bells that all pull back at once, and Opercularia, a bouquet of bells with a lid.
 * Animals: Hydra (a green one and a brown one), water fleas, Cyclops and its larvae, tardigrades, nematodes, gastrotrichs, and rotifers.
 * Algae: Volvox, Spirogyra, Oscillatoria, Micrasterias, Chlamydomonas, and Euglena.
 * Diatoms: Pinnularia, Navicula, Gyrosigma, Asterionella (a star), and Bacillaria (a raft of rods that slide along each other). Some are empty shells.
@@ -53,7 +53,7 @@ Everything that moves spends energy and has to get it back:
 | Suctorian | Nassula |
 | Didinium | Paramecium |
 | Dileptus | Chlamydomonas, Euglena, Coleps, Halteria, and Paramecium when it's hungry |
-| Paramecium, Vorticella, Zoothamnium, Halteria, Euplotes, nematode, gastrotrich | Bacteria |
+| Paramecium, Vorticella, Zoothamnium, Opercularia, Halteria, Euplotes, nematode, gastrotrich | Bacteria |
 | Stentor | Bacteria, Chlamydomonas, Euglena, Coleps, Halteria |
 | Loxodes, Amoeba | Chlamydomonas, Euglena, diatoms, Coleps, Halteria |
 | Rotifer, Arcella, Euglypha, water flea | Bacteria, Chlamydomonas |
