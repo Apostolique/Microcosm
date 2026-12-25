@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Didinium, a ciliate that hunts Paramecium and swallows them whole.
 - Pythium, a water mold whose spore sacs burst into hundreds of swimming spores.
 - Euplotes and Aspidisca, ciliates that walk on the glass and around the debris.
+- Tardigrades molt and lay their eggs in the old skin, where the young grow until they hatch.
 - Dileptus, a ciliate that poisons its prey with its trunk.
 - Paramecium shoot out needles when they get caught.
 - Hundreds of tiny ciliates crowd around the biggest debris.

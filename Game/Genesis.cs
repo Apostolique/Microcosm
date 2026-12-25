@@ -63,6 +63,7 @@ namespace GameProject {
                 for (int k = 0; k < 5; k++) w.Organisms.Add(new Rotifer(World.Home(at + Rng.Disc() * 260f), Rng.Range(-14f, 14f), true));
             }
             for (int i = 0; i < 5; i++) w.Organisms.Add(new Tardigrade(Anywhere(), Rng.Range(-12f, 12f), true));
+            w.Organisms.Add(new Tardigrade(Anywhere(), Rng.Range(-8f, 8f), true).Clutch(Rng.Range(20f, 80f)));
             for (int i = 0; i < 6; i++) w.Organisms.Add(new Nematode(Anywhere(), Rng.Range(-18f, 18f)));
             for (int i = 0; i < 4; i++) w.Organisms.Add(new Gastrotrich(Anywhere(), Rng.Range(-18f, 18f)));
             for (int i = 0; i < 11; i++) w.Organisms.Add(new Euglypha(Anywhere(), Rng.Range(-22f, 22f)));
@@ -116,6 +117,7 @@ namespace GameProject {
             for (int i = 0; i < 3; i++) w.Organisms.Add(new Rotifer(Anywhere(), Rng.Range(-16f, 16f)));
             for (int i = 0; i < 4; i++) w.Organisms.Add(new Nematode(Anywhere(), Rng.Range(-18f, 18f)));
             for (int i = 0; i < 3; i++) w.Organisms.Add(new Tardigrade(Anywhere(), Rng.Range(-14f, 14f)));
+            w.Organisms.Add(new Tardigrade(Anywhere(), Rng.Range(-8f, 8f)).Clutch(Rng.Range(20f, 80f)));
             for (int i = 0; i < 4; i++) w.Organisms.Add(new WaterFlea(Anywhere(), Rng.Range(-8f, 8f), i == 0 ? 0.5f : 1f));
             for (int i = 0; i < 4; i++) w.Organisms.Add(new Gastrotrich(Anywhere(), Rng.Range(-18f, 18f)));
             for (int i = 0; i < 4; i++) w.Organisms.Add(new Lacrymaria(Anywhere(), Rng.Range(-14f, 14f)));
