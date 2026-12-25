@@ -16,6 +16,7 @@ namespace GameProject {
 #else
         public float Volume { get; set; } = 0.6f;
 #endif
+        public Sample Sample { get; set; } = Sample.Pond;
         public bool AutoTour { get; set; } = true;
         public bool Captions { get; set; } = true;
         public bool Eyepiece { get; set; } = false;

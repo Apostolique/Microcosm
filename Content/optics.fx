@@ -33,6 +33,7 @@ float Eyepiece;      // 0: full frame, 1: round field of view.
 float2 GrainOffset;
 float GrainAmount;
 float Saturation;
+float3 Lift;         // How much brighter the pigments are than the background, per color channel.
 
 texture SourceTex;
 sampler Source : register(s0) = sampler_state {
@@ -119,6 +120,7 @@ float4 DicPS(PixelInput p) : SV_TARGET {
         : 1.0 + s * float3(0.74, 0.7, 0.62);
     relief *= 1.0 - 0.45 * steep / (1.0 + steep);
     float3 light = exp(-o.density * 0.85) * max(relief, 0.02);
+    light *= lerp(1.0, Lift, 1.0 - exp(-dot(o.density, 0.3333) * 2.2));
     return float4(light, 1.0);
 }
 
@@ -135,7 +137,10 @@ float4 DarkfieldPS(PixelInput p) : SV_TARGET {
         + float3(0.40, 0.62, 0.78) * glint * 0.62 * Strength * exp(-mean * 0.8)
         + float3(0.95, 0.95, 0.85) * saturate(s - 0.9) * 0.42 * Strength
         + float3(0.05, 0.1, 0.12) * (1.0 - exp(-abs(o.path) * 0.13));
-    return float4(light * 1.15, 1.0);
+    // Nothing gets out of what's really black.
+    float black = max(min(o.density.r, min(o.density.g, o.density.b)) - 0.45, 0.0);
+    // The alpha is how much of the light from the other layers gets through. That way, something between two layers is as bright as in one.
+    return float4(light * 1.15 * exp(-black * 1.3), 1.0 - amount);
 }
 
 // Phase contrast compares the delay of the light with its surroundings, which leaves a glowing halo around everything thick.
@@ -182,7 +187,7 @@ float4 FluorescencePS(PixelInput p) : SV_TARGET {
         + float3(0.15, 0.55, 0.09) * glint * 0.8 * Strength * exp(-chlorophyll * 1.5)
         + float3(0.14, 0.3, 0.05) * (1.0 - exp(-common * 0.8)) * exp(-chlorophyll)
         + float3(0.03, 0.1, 0.03) * (1.0 - exp(-abs(o.path) * 0.16));
-    return float4(light, 1.0);
+    return float4(light, exp(-max(chlorophyll * 1.5, golden * 1.1)));
 }
 
 // Circular blur in two passes, from complex kernels: https://dl.acm.org/doi/10.1145/3084363.3085022
@@ -225,26 +230,26 @@ float4 BokehSecondPS(PixelInput p) : SV_TARGET {
 
 // Cheaper blur for the layers right next to the focal plane.
 float4 DiscPS(PixelInput p) : SV_TARGET {
-    float3 sum = tex2D(Source, p.UV).rgb;
-    sum += tex2D(Source, p.UV + DiscRadius * float2(0.92, 0.38)).rgb;
-    sum += tex2D(Source, p.UV + DiscRadius * float2(0.38, 0.92)).rgb;
-    sum += tex2D(Source, p.UV + DiscRadius * float2(-0.38, 0.92)).rgb;
-    sum += tex2D(Source, p.UV + DiscRadius * float2(-0.92, 0.38)).rgb;
-    sum += tex2D(Source, p.UV + DiscRadius * float2(-0.92, -0.38)).rgb;
-    sum += tex2D(Source, p.UV + DiscRadius * float2(-0.38, -0.92)).rgb;
-    sum += tex2D(Source, p.UV + DiscRadius * float2(0.38, -0.92)).rgb;
-    sum += tex2D(Source, p.UV + DiscRadius * float2(0.92, -0.38)).rgb;
-    return float4(sum / 9.0, 1.0);
+    float4 sum = tex2D(Source, p.UV);
+    sum += tex2D(Source, p.UV + DiscRadius * float2(0.92, 0.38));
+    sum += tex2D(Source, p.UV + DiscRadius * float2(0.38, 0.92));
+    sum += tex2D(Source, p.UV + DiscRadius * float2(-0.38, 0.92));
+    sum += tex2D(Source, p.UV + DiscRadius * float2(-0.92, 0.38));
+    sum += tex2D(Source, p.UV + DiscRadius * float2(-0.92, -0.38));
+    sum += tex2D(Source, p.UV + DiscRadius * float2(-0.38, -0.92));
+    sum += tex2D(Source, p.UV + DiscRadius * float2(0.38, -0.92));
+    sum += tex2D(Source, p.UV + DiscRadius * float2(0.92, -0.38));
+    return sum / 9.0;
 }
 // What's in focus still can't be sharper than the wavelength of light allows.
 float4 SoftPS(PixelInput p) : SV_TARGET {
     float2 a = DiscRadius * 0.5, b = DiscRadius * float2(0.92, 0.38), d = DiscRadius * float2(0.38, 0.92);
-    float3 near = tex2D(Source, p.UV + a).rgb + tex2D(Source, p.UV - a).rgb
-        + tex2D(Source, p.UV + a * float2(1.0, -1.0)).rgb + tex2D(Source, p.UV + a * float2(-1.0, 1.0)).rgb;
-    float3 far = tex2D(Source, p.UV + b).rgb + tex2D(Source, p.UV - b).rgb + tex2D(Source, p.UV + d).rgb + tex2D(Source, p.UV - d).rgb
-        + tex2D(Source, p.UV + b * float2(1.0, -1.0)).rgb + tex2D(Source, p.UV + b * float2(-1.0, 1.0)).rgb
-        + tex2D(Source, p.UV + d * float2(1.0, -1.0)).rgb + tex2D(Source, p.UV + d * float2(-1.0, 1.0)).rgb;
-    return float4(tex2D(Source, p.UV).rgb * 0.2 + near * 0.12 + far * 0.04, 1.0);
+    float4 near = tex2D(Source, p.UV + a) + tex2D(Source, p.UV - a)
+        + tex2D(Source, p.UV + a * float2(1.0, -1.0)) + tex2D(Source, p.UV + a * float2(-1.0, 1.0));
+    float4 far = tex2D(Source, p.UV + b) + tex2D(Source, p.UV - b) + tex2D(Source, p.UV + d) + tex2D(Source, p.UV - d)
+        + tex2D(Source, p.UV + b * float2(1.0, -1.0)) + tex2D(Source, p.UV + b * float2(-1.0, 1.0))
+        + tex2D(Source, p.UV + d * float2(1.0, -1.0)) + tex2D(Source, p.UV + d * float2(-1.0, 1.0));
+    return tex2D(Source, p.UV) * 0.2 + near * 0.12 + far * 0.04;
 }
 float4 CopyPS(PixelInput p) : SV_TARGET {
     return float4(tex2D(Source, p.UV).rgb, 1.0);

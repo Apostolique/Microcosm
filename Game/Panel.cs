@@ -20,7 +20,7 @@ namespace GameProject {
         }
 
         /// <summary>Roughly how much room the settings need from top to bottom.</summary>
-        const float Tall = 620f;
+        const float Tall = 690f;
 
         public bool IsOpen;
         /// <summary>Whether the mouse or a finger is busy here, so the stage should ignore it. The keyboard belongs to the panel while it's open.</summary>
@@ -38,7 +38,7 @@ namespace GameProject {
 
             float scale = screen.Scale(screen.Touch ? 0.75f : 0.55f);
             // A phone on its side is too short for the settings, so they shrink as long as they can still be read.
-            _ui.Scale = IsOpen ? Math.Clamp(screen.Height / Tall, scale * 0.7f, scale) : scale;
+            _ui.Scale = IsOpen ? Math.Clamp(screen.Height / Tall, scale * 0.62f, scale) : scale;
             _ui.Bindings = wasOpen ? _all : _pointer;
             _ui.UpdateStart(time);
             Busy = IsOpen || wasOpen;
@@ -57,6 +57,13 @@ namespace GameProject {
                 Popup p = Popup.Push(ref IsOpen);
                 p.Padding = 32f;
                 p.Spacing = 14f;
+
+                Label.Put("Sample", 24, Theme.Text * 0.7f);
+                int sample = (int)settings.Sample;
+                Horizontal.Push().Spacing = 26f;
+                for (int i = 0; i < Samples.Length; i++) changed |= RadioButton.Put(ref sample, i, Samples[i], 28).Changed;
+                Horizontal.Pop();
+                settings.Sample = (Sample)sample;
 
                 Label.Put("Light", 24, Theme.Text * 0.7f);
                 int light = (int)scope.NextOptics;
@@ -161,6 +168,7 @@ namespace GameProject {
 
         public void Draw(GameTime time) => _ui.Draw(time);
 
+        public static readonly string[] Samples = ["Pond", "Seawater"];
         static readonly string[] _lights = ["Brightfield", "DIC", "Darkfield", "Fluorescence", "Phase contrast"];
         static readonly ICondition _never = new AnyCondition();
         readonly IMGUI _ui;

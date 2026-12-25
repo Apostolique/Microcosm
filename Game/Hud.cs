@@ -124,6 +124,7 @@ namespace GameProject {
             ("Shift + scroll, Q E", "focus up and down"),
             ("Click", "follow an organism"),
             ("Tab", "next species"),
+            ("X", "next sample"),
             ("1  2  3  4  5", "brightfield, DIC, darkfield, fluorescence, phase contrast"),
             ("Space", "auto tour"),
             ("V", "look through the eyepiece"),
@@ -141,6 +142,7 @@ namespace GameProject {
             ("+ and -", "focus up and down"),
             ("Light", "change the light"),
             ("Next", "next species"),
+            ("Settings", "change the sample, the sound, and more"),
             ("Tour", "hide the buttons and watch"),
             ("Hold", "bring the buttons back"),
         ];

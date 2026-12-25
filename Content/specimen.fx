@@ -315,6 +315,84 @@ float4 AmoebaPS(PixelInput p) : SV_TARGET {
     return Output(density * edge, path * edge, p.World.z + (1.0 - h) * 0.5);
 }
 
+// A tube made of cells, in tiers. UV as in CiliatePS. P.z: height of a tier, P.w: seed. Color.a: cells around it, divided by 16.
+float4 CellsPS(PixelInput p) : SV_TARGET {
+    float count = floor(p.Color.a * 16.0 + 0.5);
+    float bundle = step(1.5, count);
+    float along = p.UV.x / p.P.z + p.P.w;
+    float tier = floor(along);
+    float d = (0.5 - abs(frac(along) - 0.5)) * p.P.z;
+    // Every cell bulges a little, so the outline dips where two tiers meet.
+    float w = max(p.UV.w * (1.0 - 0.07 * exp(-d * d * 0.25)), 0.05);
+    float t = clamp(p.UV.y / w, -1.0, 1.0);
+    float px = fwidth(p.UV.y) + 0.0001;
+    float h = sqrt(saturate(1.0 - t * t));
+    float edge = saturate((w - abs(p.UV.y)) / px + 0.5);
+
+    float shift = frac(sin(tier * 12.9898 + p.P.w) * 4375.85) - 0.5;
+    float around = (asin(t * 0.999) * 0.15915 + 0.25) * count + shift * 0.35 + 0.5;
+    float side = lerp(100.0, (0.5 - abs(frac(around) - 0.5)) / count * 6.2832 * w * max(h, 0.25), bundle);
+    // The distance to the closest wall, with round corners.
+    float corner = min(w * 0.22, 5.0);
+    float2 e = max(corner - float2(d, side), 0.0);
+    float wall = max(corner - length(e), 0.0) + max(min(d, side) - corner, 0.0);
+    float thick = 0.4 + w * 0.025;
+    float seam = Stroke(wall, thick, px + fwidth(p.UV.x));
+
+    float rnd = frac(sin((floor(around) * bundle + tier * 7.0) * 78.23 + p.P.w) * 4375.85);
+    float4 n = Noise(float2(p.UV.x, p.UV.y) * 0.021 + p.P.w * 0.37);
+    float4 m = Noise(float2(p.UV.x, p.UV.y) * 0.063 + p.P.w * 0.71);
+    float fill = smoothstep(thick * 0.3, thick * 1.3 + 0.6, wall) * (0.55 + 0.45 * h);
+    float skin = exp(-max(w - abs(p.UV.y), 0.0) * 1.1);
+    float3 density = p.Color.rgb * p.P.y * fill * (0.55 + rnd * 0.35 * bundle + n.r * 0.35 + m.b * 0.35);
+    density += lerp(float3(0.06, 0.07, 0.1), float3(0.3, 0.85, 1.35), bundle) * (seam + skin * 0.6);
+    float path = w * h * p.P.x + seam * 0.8 + skin * 0.8 + fill * m.b * 0.3;
+    return Output(density * edge, path * edge, p.World.z);
+}
+
+// A big round cell that's mostly water. UV.xy: -1 to 1, z: size. P.z: how far the knot is from the middle, P.w: seed.
+float4 BladderPS(PixelInput p) : SV_TARGET {
+    float2 q = p.UV.xy;
+    float size = p.UV.z;
+    float r = length(q);
+    float a = atan2(q.y, q.x + 0.00001);
+    // The mouth pulls the wall in a little.
+    float outline = 0.93 - 0.075 * exp(-a * a * 7.0) + 0.016 * cos(a * 2.0 + 0.6) + 0.008 * sin(a * 3.0 + p.P.w);
+    float d = (outline - r) * size;
+    float px = (fwidth(q.x) + fwidth(q.y)) * 0.5 * size + 0.0001;
+    float edge = saturate(d / px + 0.5);
+    float inside = max(d, 0.0);
+    float k = saturate(r / outline);
+    float h = sqrt(1.0 - k * k);
+    float2 um = q * size;
+
+    // A net of cytoplasm right under the wall, finer in some places than in others.
+    float4 n = Noise(um * 0.0032 + p.P.w * 0.371);
+    float4 m = Noise(um * 0.0105 + n.rg * 0.12 + p.P.w * 0.173);
+    float4 l = Noise(um * 0.027 + m.rg * 0.1 + p.P.w * 0.618);
+    float fine = saturate(1.6 - px * 1.1);
+    float net = saturate(1.0 - abs(m.g - 0.5) * 11.0) * 0.55 + saturate(1.0 - abs(l.g - 0.5) * 8.0) * 0.6 * fine;
+    net *= smoothstep(0.32, 0.62, n.r + 0.12);
+    // Fine rays around the knot.
+    float2 c = q - float2(p.P.z, 0.0);
+    float far = length(c);
+    float around = atan2(c.y, -c.x);
+    float4 ray = Noise(float2(around * 0.55 + p.P.w * 0.31, far * 0.09));
+    float rays = saturate(1.0 - abs(ray.g - 0.5) * 7.0) * exp(-far * 2.1) * smoothstep(0.02, 0.12, far) * smoothstep(3.1, 2.4, abs(around));
+
+    float wall = exp(-inside * inside * 0.32) + 0.32 * exp(-inside * 0.12);
+    float3 density = p.Color.rgb * p.P.y * (0.06 + 0.12 * (1.0 - h) + net * 0.42 + rays * 0.8 + n.g * 0.06) + float3(0.42, 0.55, 0.62) * wall;
+    float path = (h * 5.0 + net * 0.85 + rays * 0.8 + wall * 1.5) * p.P.x;
+    return Output(density * edge, path * edge, p.World.z);
+}
+
+// Light that the cells make themselves. It goes on top of what the lamp gives, so it skips the layers.
+float GlowStrength;
+float4 GlowPS(PixelInput p) : SV_TARGET {
+    float r2 = dot(p.UV.xy, p.UV.xy);
+    return float4(p.Color.rgb * (p.P.x * GlowStrength * max(exp(-r2 * 4.0) - 0.0183, 0.0)), 0.0);
+}
+
 #define TECHNIQUE(name, ps) technique name { pass { VertexShader = compile VS_SHADERMODEL SpecimenVS(); PixelShader = compile PS_SHADERMODEL ps(); } }
 
 TECHNIQUE(Blob, BlobPS)
@@ -326,3 +404,6 @@ TECHNIQUE(Diatom, DiatomPS)
 TECHNIQUE(Clump, ClumpPS)
 TECHNIQUE(Desmid, DesmidPS)
 TECHNIQUE(Amoeba, AmoebaPS)
+TECHNIQUE(Cells, CellsPS)
+TECHNIQUE(Bladder, BladderPS)
+TECHNIQUE(Glow, GlowPS)

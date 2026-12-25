@@ -90,6 +90,21 @@ namespace GameProject {
         public void Bead(Vector3 at, float r, in Ink ink, float path, float density, float rim = 0f, float mottle = 0f, int seed = 0, float hard = 1f) =>
             Blob(at, r, r, Vector2.UnitX, ink, path, density, rim, mottle, seed, hard);
 
+        /// <summary>A spot of light that the cell makes itself. It spreads out when it isn't in focus.</summary>
+        public void Glow(Vector3 at, float r, Vector3 color, float strength) {
+            float blur = MathF.Abs(at.Z) * _cone * 0.5f, wide = MathF.Max(MathF.Sqrt(r * r + blur * blur), 1.2f / _ppm);
+            strength *= Fade * r * r / (wide * wide);
+            wide *= 1.6f;
+            if (strength < 0.002f || MathF.Abs(at.X) - wide > HalfView.X || MathF.Abs(at.Y) - wide > HalfView.Y) return;
+            var tint = new Color(color.X, color.Y, color.Z, 1f);
+            var p = new Vector4(strength, 0f, 0f, 0f);
+            G.Quad(Kind.Glow, 1,
+                new SpecimenVertex(new Vector3(at.X - wide, at.Y - wide, at.Z), new Vector4(-1f, -1f, 0f, 0f), tint, p),
+                new SpecimenVertex(new Vector3(at.X + wide, at.Y - wide, at.Z), new Vector4(1f, -1f, 0f, 0f), tint, p),
+                new SpecimenVertex(new Vector3(at.X - wide, at.Y + wide, at.Z), new Vector4(-1f, 1f, 0f, 0f), tint, p),
+                new SpecimenVertex(new Vector3(at.X + wide, at.Y + wide, at.Z), new Vector4(1f, 1f, 0f, 0f), tint, p));
+        }
+
         /// <summary>A square whose shader works in its own coordinates, going from -1 to 1.</summary>
         public int Plate(Kind kind, Vector3 at, float size, Vector2 axis, in Ink ink, Vector4 p, float tilt = 0f, float unit = 1f) {
             Vector2 u = axis * size, v = new Vector2(-axis.Y, axis.X) * size;

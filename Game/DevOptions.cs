@@ -10,6 +10,7 @@ namespace GameProject {
     /// species of a view to do something, like `dividing`. `--size &lt;w&gt;x&lt;h&gt;` sets the size of the shots,
     /// `--scale &lt;0.4 to 1&gt;` draws the pond with fewer pixels, like a slow GPU gets, and `--bench` prints how long frames take. `--uncapped` turns vsync off.
     /// `--census` prints who is alive every two minutes of `--warp`, and `--tour &lt;seconds&gt;` prints what the auto tour shows, then quits.
+    /// `--sample &lt;pond or sea&gt;` picks what's under the microscope.
     /// `--listen &lt;file&gt;` saves what that sounds like.
     /// </summary>
     public sealed class DevOptions {
@@ -20,6 +21,7 @@ namespace GameProject {
         public string Until;
         public int Width = 1920, Height = 1080;
         public int Seed = 7;
+        public Sample? Sample;
         public float Scale = 1f;
         public float Tour;
         public string Listen;
@@ -50,6 +52,8 @@ namespace GameProject {
                     o.Listen = args[++i];
                 } else if (args[i] == "--seed" && more) {
                     o.Seed = int.Parse(args[++i], CultureInfo.InvariantCulture);
+                } else if (args[i] == "--sample" && more) {
+                    o.Sample = Enum.Parse<Sample>(args[++i], true);
                 } else if (args[i] == "--scale" && more) {
                     o.Scale = float.Parse(args[++i], CultureInfo.InvariantCulture);
                 } else if (args[i] == "--size" && more) {

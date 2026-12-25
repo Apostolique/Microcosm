@@ -28,6 +28,20 @@ namespace GameProject {
 
         const float IdleBeforeTour = 75f, LeastStay = 8f, MostStay = 50f, Hold = 0.5f;
 
+        /// <summary>Someone put another sample under the microscope.</summary>
+        public void Enter(World world) {
+            _world = world;
+            _visited.Clear();
+            _shown.Clear();
+            _met.Clear();
+            _stop = 0f;
+            Follow(NextSpecies(), true);
+            if (Subject == null) return;
+            _scope.Position = Subject.Center;
+            _scope.Focus = _scope.TargetFocus = Subject.CenterZ;
+            _scope.View = _scope.TargetView = Math.Clamp(Subject.GoodView * 1.3f, Microscope.MinView, Microscope.MaxView);
+        }
+
         public void StartTour() {
             Touring = true;
             Paused = false;
@@ -117,7 +131,11 @@ namespace GameProject {
             } else if (wasHeld && !_dragged) {
                 touched = true;
                 if (_hud.Help) _hud.Help = false;
-                else Follow(Pick(_scope.Position + fromCenter));
+                else {
+                    Organism picked = Pick(_scope.Position + fromCenter);
+                    picked?.Tapped(_world);
+                    Follow(picked);
+                }
             } else {
                 _scope.Position += _glide * dt;
                 _glide *= MathF.Exp(-4.5f * dt);
@@ -305,6 +323,8 @@ namespace GameProject {
             float r = Rng.Next();
             return o switch {
                 Paramecium or Loxodes or SmallCiliate => r < 0.6f ? Optics.Dic : r < 0.85f ? Optics.Darkfield : Optics.Brightfield,
+                Dinoflagellate => r < 0.62f ? Optics.Darkfield : r < 0.82f ? Optics.Dic : Optics.Brightfield,
+                Ostracod => r < 0.45f ? Optics.Darkfield : r < 0.75f ? Optics.Dic : Optics.Brightfield,
                 Yeast => r < 0.6f ? Optics.Dic : Optics.Fluorescence,
                 Mycelium => r < 0.45f ? Optics.Dic : r < 0.75f ? Optics.Brightfield : Optics.Fluorescence,
                 Stentor or Vorticella => r < 0.4f ? Optics.Darkfield : r < 0.7f ? Optics.Brightfield : Optics.Dic,
@@ -363,7 +383,7 @@ namespace GameProject {
         }
 
         readonly Microscope _scope;
-        readonly World _world;
+        World _world;
         readonly Hud _hud;
         readonly Queue<Type> _visited = new();
         /// <summary>When the tour last showed each kind of moment.</summary>

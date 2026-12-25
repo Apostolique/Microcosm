@@ -4,7 +4,7 @@ using Microsoft.Xna.Framework;
 
 namespace GameProject.Audio {
     /// <summary>Something that makes a sound of its own.</summary>
-    public enum Cue { Snap, Twitch, Jump, Gulp, Burst, Divide, Light }
+    public enum Cue { Snap, Twitch, Jump, Gulp, Burst, Divide, Light, Glow }
 
     /// <summary>
     /// What the drop would sound like from the inside. There's a low rumble that drifts, a faint chord that depends on the light,
@@ -172,6 +172,11 @@ namespace GameProject.Audio {
                     Play(e.Pan - 0.2f, e.Loud * 0.34f, 250f, 330f, 0.35f, 0.08f, 500f, 0.8f);
                     Play(e.Pan + 0.2f, e.Loud * 0.3f, 330f, 440f, 0.45f, 0.08f, 600f, 0.8f);
                     break;
+                case Cue.Glow: {
+                    float hz = 880f * MathF.Pow(2f, (int)_dice.Range(0f, 5f) * 0.2f);
+                    Play(e.Pan, e.Loud * 0.07f, hz, hz * 1.003f, 0.7f, 0.02f, hz, 0.9f);
+                    break;
+                }
                 case Cue.Light:
                     // A filter wheel that falls into place.
                     Play(0f, 0.3f, 150f, 110f, 0.06f, 0.6f, 900f, 0.15f);

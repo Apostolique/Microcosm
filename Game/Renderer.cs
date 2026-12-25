@@ -56,7 +56,7 @@ namespace GameProject {
             _gd.DepthStencilState = DepthStencilState.None;
             _gd.RasterizerState = RasterizerState.CullNone;
 
-            Look look = Look.For(scope.Optics);
+            Look look = Look.For(scope.Optics, scope.Sample);
             _specimen.Parameters["ViewScale"].SetValue(new Vector2(2f * ppm / width, -2f * ppm / height));
             _specimen.Parameters["CocPerUm"].SetValue(scope.Cone * ppm);
 
@@ -66,9 +66,10 @@ namespace GameProject {
             Set("Drift", scope.Position * 0.0004f + new Vector2(time * 0.0015f, 0f));
             Pass("Background", _light, null, BlendState.Opaque);
 
-            BlendState combine = adds ? BlendState.Additive : Multiply;
+            BlendState combine = adds ? Over : Multiply;
             string resolve = scope.Optics.ToString();
             Set("Strength", look.Strength);
+            Set("Lift", look.Lift);
 
             // Farthest first, though the order makes no difference to the result.
             for (int layer = Geometry.LayerCount - 1; layer >= 0; layer--) {
@@ -106,6 +107,15 @@ namespace GameProject {
                 }
             }
 
+            if (Geometry.Has(Kind.Glow, 0)) {
+                _gd.SetRenderTarget(_light);
+                _gd.BlendState = BlendAdd;
+                Geometry.Bind();
+                _specimen.Parameters["GlowStrength"].SetValue(look.Glow);
+                _specimen.Techniques[(int)Kind.Glow].Passes[0].Apply();
+                Geometry.Draw(Kind.Glow, 0);
+            }
+
             // Glare inside the objective.
             Pass("Copy", _halfB, _light, BlendState.Opaque);
             Pass("Copy", _smallA, _halfB, BlendState.Opaque);
@@ -137,7 +147,7 @@ namespace GameProject {
             _specimen.Parameters["LayerRange"].SetValue(Geometry.LayerRange(layer, blurScale));
             for (int k = 0; k < Geometry.KindCount; k++) {
                 var kind = (Kind)k;
-                if (!Geometry.Has(kind, layer)) continue;
+                if (kind == Kind.Glow || !Geometry.Has(kind, layer)) continue;
                 EffectPass pass = _specimen.Techniques[k].Passes[0];
                 if (kind == Kind.Amoeba) {
                     foreach (AmoebaShape a in Amoebas) {
@@ -271,6 +281,11 @@ namespace GameProject {
             ColorSourceBlend = Blend.One, ColorDestinationBlend = Blend.One,
             AlphaSourceBlend = Blend.One, AlphaDestinationBlend = Blend.One,
         };
+        /// <summary>Adds the light, and lets through what the alpha says of what's already there.</summary>
+        static readonly BlendState Over = new() {
+            ColorSourceBlend = Blend.One, ColorDestinationBlend = Blend.SourceAlpha,
+            AlphaSourceBlend = Blend.One, AlphaDestinationBlend = Blend.Zero,
+        };
         static readonly BlendState Multiply = new() {
             ColorSourceBlend = Blend.DestinationColor, ColorDestinationBlend = Blend.Zero,
             AlphaSourceBlend = Blend.One, AlphaDestinationBlend = Blend.Zero,
@@ -298,13 +313,27 @@ namespace GameProject {
         public float Saturation { get; init; }
         public float Sharpen { get; init; }
         public float Grain { get; init; }
+        /// <summary>How much brighter pigments are than the background. Without it, everything takes the color of the water.</summary>
+        public Vector3 Lift { get; init; }
+        /// <summary>How much of the light that the cells make themselves can be seen next to the lamp.</summary>
+        public float Glow { get; init; }
 
-        public static Look For(Optics optics) => optics switch {
-            Optics.Brightfield => new Look { Light = new Vector3(0.60f, 0.585f, 0.79f), Haze = 0.05f, Strength = 0.85f, Becke = 0.8f, Exposure = 1f, Bloom = 0.0f, Saturation = 1.1f, Sharpen = 0.5f, Grain = 0.022f },
-            Optics.Dic => new Look { Light = new Vector3(0.105f, 0.262f, 0.36f), Haze = 0.14f, Strength = 1.7f, Becke = 0.2f, Exposure = 1f, Bloom = 0.03f, Saturation = 1.08f, Sharpen = 0.4f, Grain = 0.026f },
-            Optics.Darkfield => new Look { Light = new Vector3(0.0016f, 0.0034f, 0.005f), Haze = 1.2f, Strength = 0.9f, Becke = 0f, Exposure = 1.1f, Bloom = 0.12f, Saturation = 1.1f, Sharpen = 0.3f, Grain = 0.032f },
-            Optics.Phase => new Look { Light = new Vector3(0.030f, 0.056f, 0.29f), Haze = 0.16f, Strength = 0.9f, Becke = 0f, Exposure = 1f, Bloom = 0.05f, Saturation = 1.04f, Sharpen = 0.35f, Grain = 0.026f },
-            _ => new Look { Light = new Vector3(0.0022f, 0.003f, 0.0008f), Haze = 1.2f, Strength = 0.8f, Becke = 0f, Exposure = 1.1f, Bloom = 0.16f, Saturation = 1.05f, Sharpen = 0.15f, Grain = 0.045f },
+        /// <summary>Every sample has a lamp color of its own.</summary>
+        public static Look For(Optics optics, Sample sample) {
+            Look look = For(optics) with { Lift = Vector3.One };
+            if (sample == Sample.Pond) return look;
+            return optics switch {
+                Optics.Brightfield => look with { Light = new Vector3(0.74f, 0.69f, 0.60f) },
+                Optics.Dic => look with { Light = new Vector3(0.085f, 0.21f, 0.235f), Haze = 0.3f, Lift = new Vector3(2f, 1.25f, 1f) },
+                _ => look,
+            };
+        }
+        static Look For(Optics optics) => optics switch {
+            Optics.Brightfield => new Look { Light = new Vector3(0.60f, 0.585f, 0.79f), Haze = 0.05f, Strength = 0.85f, Becke = 0.8f, Exposure = 1f, Bloom = 0.0f, Saturation = 1.1f, Sharpen = 0.5f, Grain = 0.022f, Glow = 0.35f },
+            Optics.Dic => new Look { Light = new Vector3(0.105f, 0.262f, 0.36f), Haze = 0.14f, Strength = 1.7f, Becke = 0.2f, Exposure = 1f, Bloom = 0.03f, Saturation = 1.08f, Sharpen = 0.4f, Grain = 0.026f, Glow = 0.6f },
+            Optics.Darkfield => new Look { Light = new Vector3(0.0016f, 0.0034f, 0.005f), Haze = 1.2f, Strength = 0.9f, Becke = 0f, Exposure = 1.1f, Bloom = 0.12f, Saturation = 1.1f, Sharpen = 0.3f, Grain = 0.032f, Glow = 1f },
+            Optics.Phase => new Look { Light = new Vector3(0.030f, 0.056f, 0.29f), Haze = 0.16f, Strength = 0.9f, Becke = 0f, Exposure = 1f, Bloom = 0.05f, Saturation = 1.04f, Sharpen = 0.35f, Grain = 0.026f, Glow = 0.6f },
+            _ => new Look { Light = new Vector3(0.0022f, 0.003f, 0.0008f), Haze = 1.2f, Strength = 0.8f, Becke = 0f, Exposure = 1.1f, Bloom = 0.16f, Saturation = 1.05f, Sharpen = 0.15f, Grain = 0.045f, Glow = 1f },
         };
     }
 }

@@ -46,7 +46,9 @@ namespace GameProject {
             _renderer = new Renderer(GraphicsDevice, Content);
             _canvas = new Canvas(_renderer);
             Rng.Seed(_options.Seed);
-            _world = Genesis.Create();
+            if (_options.Sample != null || _options.Checking) _settings.Sample = _options.Sample ?? Sample.Pond;
+            _world = Genesis.Create(_settings.Sample);
+            _scope.Sample = _world.Sample;
             _batch = new ShapeBatch(GraphicsDevice);
             using (Stream ttf = TitleContainer.OpenStream("Content/Lato-Bold.ttf")) {
                 var font = new ShapeFont(ttf);
@@ -125,6 +127,11 @@ namespace GameProject {
             float dt = MathF.Min((float)gameTime.ElapsedGameTime.TotalSeconds, 0.05f);
             if (_panel.Busy) _operator.Wait(dt);
             else _operator.Update(dt, _device);
+            if (!wasOpen && _nextSample.Pressed()) {
+                _settings.Sample = (Sample)(((int)_settings.Sample + 1) % Panel.Samples.Length);
+                Save();
+            }
+            ChangeSample();
             _scope.Update(dt);
             long start = Stopwatch.GetTimestamp();
             if (!_operator.Paused) _world.Update(dt, _scope.Position, HalfView);
@@ -166,6 +173,18 @@ namespace GameProject {
             _building += built - start;
             _submitting += Stopwatch.GetTimestamp() - built;
             if (_options.Bench) Report();
+        }
+
+        /// <summary>The light goes off, the slides trade places, and the light comes back. The other one waits where it was left.</summary>
+        void ChangeSample() {
+            _scope.Shut = _settings.Sample != _world.Sample;
+            if (!_scope.Shut || _scope.Lamp > 0f) return;
+            _others[(int)_world.Sample] = _world;
+            _world = _others[(int)_settings.Sample] ?? Genesis.Create(_settings.Sample);
+            _scope.Sample = _world.Sample;
+            _scope.Shut = false;
+            _operator.Enter(_world);
+            _hud.Notice(Panel.Samples[(int)_world.Sample]);
         }
 
         void WatchTour() {
@@ -355,6 +374,7 @@ namespace GameProject {
         Renderer _renderer;
         Canvas _canvas;
         World _world;
+        readonly World[] _others = new World[Panel.Samples.Length];
         ShapeBatch _batch;
         Hud _hud;
         Panel _panel;
@@ -366,6 +386,7 @@ namespace GameProject {
 
         readonly Soundscape _sound = new();
         Speaker _speaker;
+        readonly ICondition _nextSample = new KeyboardCondition(Keys.X);
         readonly ICondition _mute = new KeyboardCondition(Keys.M);
         ICondition _quit =
             new AnyCondition(

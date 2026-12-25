@@ -1,5 +1,5 @@
 # Microcosm
-A drop of pond water under a microscope. It runs on its own, you can sit back and watch or take over the stage.
+A drop of pond water or seawater under a microscope. It runs on its own, you can sit back and watch or take over the stage.
 
 You can play it in the browser on [itch.io](https://apos.itch.io/microcosm).
 
@@ -7,11 +7,21 @@ Everything is drawn by code. There are no image, video, or sound files.
 
 ## Life
 
+In the pond:
+
 * Ciliates: Paramecium, Stentor, Vorticella, Loxodes, Coleps, Halteria.
 * Animals: Hydra (a green one and a brown one), water fleas, tardigrades, nematodes, and rotifers.
 * Algae: Volvox, Spirogyra, Oscillatoria, Micrasterias, Chlamydomonas, Euglena, and two diatoms (Pinnularia and Navicula).
 * Fungi: Aspergillus and budding yeast.
 * Amoeba proteus, Arcella (in its shell), and Actinophrys.
+* A few thousand bacteria.
+
+In the seawater:
+
+* Dinoflagellates: Noctiluca, Ceratium, Pyrocystis, and Lingulodinium. They flash blue when something touches them or stirs the water around them. You can tap one to set it off, and it shows best in darkfield.
+* Ostracods, which shut their shell when something big bumps into them, and nematodes.
+* Seaweed: Polysiphonia (red) and Ectocarpus (brown), with diatoms growing on both.
+* Diatoms: Coscinodiscus, Grammatophora, and Navicula.
 * A few thousand bacteria.
 
 The bodies have the right size in micrometers, so the scale bar and the magnification can be trusted.
@@ -32,10 +42,13 @@ Everything that moves spends energy and has to get it back:
 | Actinophrys | Chlamydomonas, Euglena, Coleps, Halteria |
 | Coleps | Dying cells, Chlamydomonas |
 | Hydra | Water fleas, nematodes |
+| Lingulodinium, Ceratium, Pyrocystis | Light |
+| Noctiluca | Lingulodinium, diatoms |
+| Ostracod | Bacteria, Lingulodinium, diatoms, dying cells |
 
-A well fed cell divides. A starved Paramecium, Stentor, Loxodes, Coleps, Halteria, water flea, or nematode bursts open and spills what it had inside, then the bacteria grow on it and Coleps comes to clean up. What a hunter swallows stays visible in its body until it's digested. You can watch a Hydra catch a water flea with one of its arms, bring it to its mouth, and stretch around it.
+A well fed cell divides. A starved Paramecium, Stentor, Loxodes, Coleps, Halteria, water flea, nematode, Noctiluca, or ostracod bursts open and spills what it had inside, then the bacteria grow on it and Coleps comes to clean up. What a hunter swallows stays visible in its body until it's digested. You can watch a Hydra catch a water flea with one of its arms, bring it to its mouth, and stretch around it.
 
-It's simpler than the real thing though. Each species has a maximum, and when one gets too rare a few swim in from outside the view, so it never fully dies out. Volvox, Spirogyra, Oscillatoria, Micrasterias, and the fungi aren't part of the food chain.
+It's simpler than the real thing though. Each species has a maximum, and when one gets too rare a few swim in from outside the view, so it never fully dies out. Volvox, Spirogyra, Oscillatoria, Micrasterias, the seaweed, and the fungi aren't part of the food chain.
 
 ## Touch
 
@@ -56,6 +69,7 @@ In the browser it's off until you turn it on in the settings. The parts it's mad
 | `Shift` + scroll, `Q`, `E` | Focus up and down |
 | Click | Follow an organism |
 | `Tab` | Go to the next species |
+| `X` | Switch between the pond and the seawater |
 | `1` `2` `3` `4` `5` | Brightfield, DIC, darkfield, fluorescence, phase contrast |
 | `Space` | Auto tour |
 | `V` | Look through the eyepiece |
@@ -74,6 +88,8 @@ Once hidden, the buttons stay hidden while you move around, zoom, and follow thi
 The auto tour is on at the start. It looks for things worth watching, like a hunt, a cell dividing, or one that's about to burst. It stops when you touch something and comes back after 75 seconds without input. You can turn that off in the settings.
 
 Vertical sync is on by default. If you see tearing on the desktop version, check that it's still on in the settings.
+
+The settings also let you pick the sample. The one you leave waits until you come back to it.
 
 ## Build
 
@@ -98,7 +114,9 @@ Light goes through a specimen, so nothing here has a surface to shade. Every sha
 
 Shapes are split over five focus layers by their distance to the focal plane. Each layer has a fixed blur, and a shape between two layers fades from one to the other. The two widest blurs use the complex number trick to get a round disc out of a horizontal and a vertical pass.
 
-The pond is drawn with fewer pixels when frames take too long. It goes down a step at a time to 40% of the resolution, and goes back when that doesn't help. The captions and the settings always use the whole resolution. Phones start lower, at about a megapixel.
+The blue flashes are light of their own, so they're added on top of what the lamp gives.
+
+The sample is drawn with fewer pixels when frames take too long. It goes down a step at a time to 40% of the resolution, and goes back when that doesn't help. The captions and the settings always use the whole resolution. Phones start lower, at about a megapixel.
 
 ## Checking the look
 
@@ -111,7 +129,7 @@ Microcosm --bench --uncapped --view "1300,1300:dic:950"
 Microcosm --shots <folder> --view "Stentor:dic:400" --warp 3600 --census
 ```
 
-A view is a species (or an `x,y` position), the optics, and how many micrometers fit in the height of the screen. `--warp` skips ahead in seconds, and `--census` prints how many of each species are alive along the way. In the browser they go in the address, like `?args=--view Volvox:dic:420`.
+`--sample sea` starts with the seawater. A view is a species (or an `x,y` position), the optics, and how many micrometers fit in the height of the screen. `--warp` skips ahead in seconds, and `--census` prints how many of each species are alive along the way. In the browser they go in the address, like `?args=--view Volvox:dic:420`.
 
 ## Release
 

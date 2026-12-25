@@ -29,7 +29,7 @@ namespace GameProject {
     }
 
     /// <summary>Matches the techniques in `specimen.fx`.</summary>
-    public enum Kind { Blob, Ciliate, Fringe, Filament, Spirogyra, Diatom, Clump, Desmid, Amoeba }
+    public enum Kind { Blob, Ciliate, Fringe, Filament, Spirogyra, Diatom, Clump, Desmid, Amoeba, Cells, Bladder, Glow }
 
     /// <summary>
     /// Collects the frame's quads. Each one goes in the index lists of the focus layers it touches, so a frame takes
@@ -37,7 +37,7 @@ namespace GameProject {
     /// </summary>
     public sealed class Geometry : IDisposable {
         public const int LayerCount = 5;
-        public const int KindCount = 9;
+        public const int KindCount = 12;
         const int MaxVertices = 262144;
 
         public Geometry(GraphicsDevice gd) {

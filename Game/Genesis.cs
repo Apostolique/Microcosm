@@ -4,8 +4,31 @@ using Microsoft.Xna.Framework;
 namespace GameProject {
     /// <summary>Puts the first inhabitants in the drop.</summary>
     public static class Genesis {
-        public static World Create() {
-            var w = new World();
+        public static World Create(Sample sample = Sample.Pond) {
+            var w = new World(sample);
+            if (sample == Sample.Sea) Sea(w);
+            else Pond(w);
+            w.Plankton.Fill(w);
+            return w;
+        }
+        static void Sea(World w) {
+            for (int i = 0; i < 30; i++) {
+                float r = 18f + 80f * Rng.Next() * Rng.Next();
+                w.Organisms.Add(new Clump(Anywhere(), Rng.Range(-1f, 1f) * World.Depth * 0.85f, r));
+            }
+            for (int i = 0; i < 3; i++) w.Organisms.Add(new Bubble(Anywhere(), Rng.Range(4f, 24f), Rng.Range(16f, 46f)));
+            for (int i = 0; i < 7; i++) w.Organisms.Add(new Seaweed(Anywhere(), Rng.Range(-20f, 16f), i % 7 < 4));
+            for (int i = 0; i < 12; i++) w.Organisms.Add(new Coscinodiscus(Anywhere(), Rng.Range(-24f, 24f)));
+            for (int i = 0; i < 10; i++) w.Organisms.Add(new Grammatophora(Anywhere(), Rng.Range(-24f, 24f)));
+            for (int i = 0; i < 26; i++) w.Organisms.Add(new Diatom(Anywhere(), Rng.Range(-34f, 34f), false));
+            for (int i = 0; i < 5; i++) w.Organisms.Add(new Nematode(Anywhere(), Rng.Range(-18f, 18f)));
+            for (int i = 0; i < 6; i++) w.Organisms.Add(new Noctiluca(Anywhere(), Rng.Range(-10f, 10f)));
+            for (int i = 0; i < 16; i++) w.Organisms.Add(new Ceratium(Anywhere(), Rng.Range(-24f, 24f)));
+            for (int i = 0; i < 9; i++) w.Organisms.Add(new Pyrocystis(Anywhere(), Rng.Range(-20f, 20f)));
+            for (int i = 0; i < 42; i++) w.Organisms.Add(new Lingulodinium(Anywhere(), Rng.Range(-28f, 28f)));
+            for (int i = 0; i < 5; i++) w.Organisms.Add(new Ostracod(Anywhere(), Rng.Range(-8f, 8f), i < 3 ? 1f : 0.4f));
+        }
+        static void Pond(World w) {
             for (int i = 0; i < 58; i++) {
                 float r = 22f + 105f * Rng.Next() * Rng.Next();
                 w.Organisms.Add(new Clump(Anywhere(), Rng.Range(-1f, 1f) * World.Depth * 0.85f, r));
@@ -46,14 +69,22 @@ namespace GameProject {
             for (int i = 0; i < 4; i++) w.Organisms.Add(new WaterFlea(Anywhere(), Rng.Range(-8f, 8f), i == 0 ? 0.5f : 1f));
             Root(w, true, w.Organisms);
             Root(w, false, w.Organisms);
-            w.Plankton.Fill(w);
-            return w;
         }
         /// <summary>A few always find their way in from the rest of the pond, so a species that dies out comes back.</summary>
         public static void Visit(World w) {
             Vector2 at = Anywhere();
             if (w.InView(at, 350f)) return;
             float z = Rng.Range(-24f, 24f);
+            if (w.Sample == Sample.Sea) {
+                if (w.CountDiatoms(false) < 12) w.Add(new Diatom(at, z, false));
+                else if (w.Count<Nematode>() < 3) w.Add(new Nematode(at, z));
+                else if (w.Count<Lingulodinium>() < 16) w.Add(new Lingulodinium(at, z));
+                else if (w.Count<Ceratium>() < 9) w.Add(new Ceratium(at, z));
+                else if (w.Count<Pyrocystis>() < 7) w.Add(new Pyrocystis(at, z));
+                else if (w.Count<Ostracod>() < 3) w.Add(new Ostracod(at, z * 0.3f, 0.5f));
+                else if (w.Count<Noctiluca>() < 4) w.Add(new Noctiluca(at, z * 0.4f, 0.7f));
+                return;
+            }
             if (w.Count<Paramecium>() < 4) w.Add(new Paramecium(at, z, 0.8f));
             else if (w.Count<Loxodes>() < 3) w.Add(new Loxodes(at, z));
             else if (w.CountSmall(true) < 3) w.Add(new SmallCiliate(at, z, true));

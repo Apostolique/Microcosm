@@ -4,8 +4,12 @@ using GameProject.Audio;
 using Microsoft.Xna.Framework;
 
 namespace GameProject {
-    /// <summary>A drop of pond water between two slides. It wraps around at its edges, so the stage can move forever.</summary>
-    public sealed class World {
+    /// <summary>Where the drop comes from.</summary>
+    public enum Sample { Pond, Sea }
+
+    /// <summary>A drop of water between two slides. It wraps around at its edges, so the stage can move forever.</summary>
+    public sealed class World(Sample sample = Sample.Pond) {
+        public readonly Sample Sample = sample;
         /// <summary>Width and height, in micrometers.</summary>
         public const float Size = 2600f;
         /// <summary>The water goes from -Depth to Depth.</summary>

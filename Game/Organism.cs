@@ -94,6 +94,8 @@ namespace GameProject {
             Heading += t.Turn;
             Z = Math.Clamp(Z + t.Lift, -World.Depth, World.Depth);
         }
+        /// <summary>Someone tapped on the glass right above it.</summary>
+        public virtual void Tapped(World w) { }
         /// <summary>1 to turn left or -1 to turn right, whichever leads away from what it touched.</summary>
         protected float Away(in Touch t) {
             Vector2 f = Direction;

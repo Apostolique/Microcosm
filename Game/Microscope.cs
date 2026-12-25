@@ -9,6 +9,8 @@ namespace GameProject {
         public const float MinView = 56f;
         public const float MaxView = 1000f;
 
+        /// <summary>What's under it.</summary>
+        public Sample Sample;
         /// <summary>Center of the view, in micrometers.</summary>
         public Vector2 Position;
         /// <summary>Depth of the focal plane, in micrometers.</summary>
@@ -21,6 +23,8 @@ namespace GameProject {
         /// <summary>How open the light path is. It closes while the optics change.</summary>
         public float Lamp { get; private set; }
         public bool Eyepiece;
+        /// <summary>Keeps the light off, for when someone changes the slide.</summary>
+        public bool Shut;
 
         public float PixelsPerUm(float shortSide) => shortSide / View;
         /// <summary>A 1080p frame that covers 557 micrometers from top to bottom counts as 100x.</summary>
@@ -46,7 +50,7 @@ namespace GameProject {
             View = MathF.Exp(Approach(MathF.Log(View), MathF.Log(TargetView), 6f, dt));
             Focus = Approach(Focus, TargetFocus, 5f, dt);
 
-            if (_next != Optics) {
+            if (_next != Optics || Shut) {
                 Lamp = MathF.Max(Lamp - dt * 4f, 0f);
                 if (Lamp == 0f) Optics = _next;
             } else {
