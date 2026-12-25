@@ -26,9 +26,11 @@ namespace GameProject {
 
         static bool Prey(Organism o) => o is Chlamydomonas;
         public override bool Eats(Organism o) => Prey(o);
+        public override float Grip => 3f;
+        protected override void Door(Organism prey, out Vector2 at, out Vector2 way) => Edge(prey, _size, out at, out way);
         public override void Digest(Organism prey) {
             base.Digest(prey);
-            _gut.Add(prey.Tint, prey.Bite * 1.3f, 0f, 0f);
+            _gut.Add(prey, prey.Bite * 1.3f, 0f, 0f, 6f);
         }
 
         public override void Update(World w, float dt) {
@@ -82,9 +84,9 @@ namespace GameProject {
                 c.Bead(p, s * 1.3f, Ink.Cytoplasm, 0.4f, 0.3f, 1f);
             }
             for (int i = 0; i < _gut.Count; i++) {
-                if (!_gut.Get(i, 0f, out _, out _, out float g)) continue;
+                if (!_gut.Get(i, 0f, out _, out _, out _)) continue;
                 float a = Heading + i * 2.4f + 1f;
-                _gut.Draw(c, i, at + new Vector3(MathF.Cos(a), MathF.Sin(a), 0f) * (_size * 0.5f), MathF.Min(g, _size * 0.2f));
+                _gut.Draw(c, i, at + new Vector3(MathF.Cos(a), MathF.Sin(a), 0f) * (_size * 0.5f), new Vector2(MathF.Cos(Heading), MathF.Sin(Heading)), _size * 0.24f);
             }
             // The shell from above: a dome, darker toward the edge, with the round opening showing through.
             float tan = 0.35f + 1.9f * _age;

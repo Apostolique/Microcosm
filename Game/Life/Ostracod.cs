@@ -52,11 +52,23 @@ namespace GameProject {
 
         static bool Prey(Organism o) => o is Lingulodinium or Diatom { Long: false, Empty: false };
         public override bool Eats(Organism o) => Prey(o);
-        public override float Grip => 0.6f;
+        public override float Grip => 0.8f;
+        protected override void Door(Organism prey, out Vector2 at, out Vector2 way) {
+            way = _body.SideAt(0.27f) * _hand;
+            at = Mouth + way * prey.HalfLength;
+        }
+        public override void Digest(Organism prey) {
+            base.Digest(prey);
+            _gut.Add(prey, prey.Bite * 1.3f, 0f, 0f, 3f);
+        }
+        /// <summary>The way from the mouth to the end of the gut, from 0 to 1.</summary>
+        static Vector2 Down(float k) => k < 0.25f ? Vector2.Lerp(new Vector2(0.27f, 0.7f), new Vector2(0.36f, 0.12f), k * 4f) : Vector2.Lerp(new Vector2(0.36f, 0.12f), new Vector2(0.82f, -0.3f), (k - 0.25f) / 0.75f);
+        static readonly Func<float, Vector2> _down = Down;
         public override Vector2 Mouth => World.Home(To2(_body.Map(0.27f, 0.9f * _hand, 0f)));
 
         public override void Update(World w, float dt) {
             _time += dt;
+            _gut.Update(dt);
             _wait -= dt;
             _shut -= dt;
             _bold -= dt;
@@ -143,6 +155,8 @@ namespace GameProject {
                 float s = 0.12f + 0.74f * Rng.Hash(_seed + i * 5), t = (Rng.Hash(_seed + i * 5 + 1) - 0.5f) * 1.3f, r = (1.5f + 5f * MathF.Pow(Rng.Hash(_seed + i * 5 + 2), 3f)) * u;
                 if (r * c.Detail > 0.9f) c.Bead(_body.On(c, s, t, 0.3f), r, i % 3 == 0 ? _amber : Ink.Golden, 1.6f, 0.4f);
             }
+
+            _gut.Draw(c, _body, _down, h);
 
             // The rims of the two halves, one a bit larger than the other.
             Span<Vector3> hem = stackalloc Vector3[26];
@@ -250,6 +264,7 @@ namespace GameProject {
         static Vector2 To2(Vector3 p) => new(p.X, p.Y);
 
         readonly Body _body = new(48);
+        readonly Gut _gut = new(14f);
         readonly Hair[] _hairs = new Hair[102];
         readonly float _full, _hand;
         readonly int _seed;

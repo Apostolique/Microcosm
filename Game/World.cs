@@ -138,10 +138,13 @@ namespace GameProject {
             Organism by = prey.Captor;
             if (by.Gone) {
                 prey.Captor = null;
+                prey.Caught = prey.Limp = prey.Drained = prey.Melted = 0f;
                 return;
             }
             by.FedAt = Time;
-            if (!by.Take(this, prey, dt)) return;
+            bool gone = by.Take(this, prey, dt);
+            prey.Limp = MathF.Min(prey.Caught / by.Grip, 1f);
+            if (!gone) return;
             prey.Gone = true;
             by.Digest(prey);
         }

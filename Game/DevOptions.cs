@@ -13,6 +13,7 @@ namespace GameProject {
     /// `--sample &lt;pond, sea, or moss&gt;` picks what's under the microscope.
     /// `--photo &lt;folder&gt;` takes the picture that the photo button takes, then quits.
     /// `--menu &lt;settings, help, or buttons&gt;` puts that on the shots, and `--phone &lt;density&gt;` lays it out for fingers.
+    /// `--feed &lt;species&gt;[:distance]` puts one of those in front of the mouth of what's in view.
     /// `--listen &lt;file&gt;` saves what that sounds like.
     /// </summary>
     public sealed class DevOptions {
@@ -20,7 +21,7 @@ namespace GameProject {
         public string[] Views = [];
         public float Film;
         public float Warp;
-        public string Until, Menu;
+        public string Until, Menu, Feed;
         public float Phone;
         public int Width = 1920, Height = 1080;
         public int Seed = 7;
@@ -55,6 +56,8 @@ namespace GameProject {
                     o.Tour = float.Parse(args[++i], CultureInfo.InvariantCulture);
                 } else if (args[i] == "--menu" && more) {
                     o.Menu = args[++i];
+                } else if (args[i] == "--feed" && more) {
+                    o.Feed = args[++i];
                 } else if (args[i] == "--phone" && more) {
                     o.Phone = float.Parse(args[++i], CultureInfo.InvariantCulture);
                 } else if (args[i] == "--listen" && more) {

@@ -320,6 +320,12 @@ namespace GameProject {
                 _world.Update(1f / 30f, _scope.Position, new Vector2(300f));
                 subject = _world.Organisms.Find(Wanted);
             }
+            string[] feed = _options.Feed?.Split(':');
+            if (subject != null && feed != null && _world.Organisms.Find(o => o != subject && subject.Eats(o) && o.Name.Contains(feed[0], StringComparison.OrdinalIgnoreCase)) is { } food) {
+                food.Position = World.Home(subject.Mouth + subject.Facing * (feed.Length > 1 ? float.Parse(feed[1], CultureInfo.InvariantCulture) : 12f));
+                food.Z = subject.CenterZ;
+                subject.Energy = 0.5f;
+            }
             _scope.SetOptics(Enum.Parse<Optics>(v[1], true), true);
             _scope.View = _scope.TargetView = float.Parse(v[2], CultureInfo.InvariantCulture);
             float offset = v.Length > 3 ? float.Parse(v[3], CultureInfo.InvariantCulture) : 0f;

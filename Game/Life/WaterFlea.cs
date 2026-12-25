@@ -38,10 +38,19 @@ namespace GameProject {
 
         static bool Prey(Organism o) => o is Chlamydomonas;
         public override bool Eats(Organism o) => Prey(o);
-        public override float Grip => 0.5f;
+        public override float Grip => 0.6f;
+        protected override void Door(Organism prey, out Vector2 at, out Vector2 way) {
+            way = _body.SideAt(0.24f) * _hand;
+            at = Mouth + way * prey.HalfLength;
+        }
+        public override void Digest(Organism prey) {
+            base.Digest(prey);
+            _gut.Add(prey, prey.Bite * 1.5f, 0f, 0f, 2.5f);
+        }
 
         public override void Update(World w, float dt) {
             _time += dt;
+            _gut.Update(dt);
             _wait -= dt;
             if (_stroke < 1f) {
                 _stroke = MathF.Min(_stroke + dt / 0.5f, 1f);
@@ -166,9 +175,8 @@ namespace GameProject {
             Span<Vector3> gut = stackalloc Vector3[31];
             for (int i = 0; i < gut.Length; i++) {
                 // The food moves along in waves.
-                float wave = 0.03f * MathF.Sin(i * 0.37f - _time * 1.3f), at = i / 3f;
-                int n = Math.Min((int)at, _path.Length - 2);
-                Vector2 p = Vector2.CatmullRom(_path[Math.Max(n - 1, 0)], _path[n], _path[n + 1], _path[Math.Min(n + 2, _path.Length - 1)], at - n);
+                float wave = 0.03f * MathF.Sin(i * 0.37f - _time * 1.3f);
+                Vector2 p = Down(i / 30f);
                 gut[i] = _body.On(c, p.X, (p.Y + wave) * _hand, 0f);
             }
             c.Thread(gut, 13.5f * u, 10f * u, _bile, 0.12f, 0.5f, 0.8f, 1e6f, true);
@@ -179,7 +187,15 @@ namespace GameProject {
                 Ink ink = h < 0.3f ? Ink.Olive : h < 0.65f ? Ink.Brown : Ink.Dark;
                 c.Blob(gut[i] + new Vector3(new Vector2(-along.Y, along.X) * ((h - 0.5f) * 5f * u), 0f), 12f * u, (6.5f + 3.5f * Rng.Hash(i + 71)) * u, along, ink, 0.8f, (0.35f + 0.45f * k) * (0.5f + 0.5f * MathF.Min(Energy, 1f)), 0f, 0.9f, i, 0.5f);
             }
+            _gut.Draw(c, _body, _down, _hand);
         }
+        /// <summary>The way through the gut, from 0 to 1.</summary>
+        static Vector2 Down(float k) {
+            float at = k * (_path.Length - 1);
+            int n = Math.Min((int)at, _path.Length - 2);
+            return Vector2.CatmullRom(_path[Math.Max(n - 1, 0)], _path[n], _path[n + 1], _path[Math.Min(n + 2, _path.Length - 1)], at - n);
+        }
+        static readonly Func<float, Vector2> _down = Down;
         static readonly Vector2[] _path = [new(0.17f, 0.42f), new(0.13f, 0.2f), new(0.15f, -0.08f), new(0.24f, -0.24f), new(0.36f, -0.26f), new(0.48f, -0.2f), new(0.6f, -0.14f), new(0.71f, -0.06f), new(0.79f, 0.07f), new(0.84f, 0.28f), new(0.86f, 0.55f)];
 
         /// <summary>Five pairs of legs beat one after the other, and comb the water for food.</summary>
@@ -268,6 +284,7 @@ namespace GameProject {
         static Vector2 To2(Vector3 p) => new(p.X, p.Y);
 
         readonly Body _body = new(48);
+        readonly Gut _gut = new(12f);
         readonly float _size, _hand, _seed;
         readonly int _clutch;
         Vector2 _speed;

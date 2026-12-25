@@ -37,14 +37,38 @@ namespace GameProject {
         public virtual float Grip => 0.7f;
         /// <summary>Half of how wide it is.</summary>
         public virtual float Girth => 8f;
+        public virtual float HalfLength => Girth;
         /// <summary>How much of it is digested, from 0 to 1, when it can still be seen inside of what ate it.</summary>
         internal float Melted;
-        /// <summary>Pulls something in for one step. Returns true once it's gone.</summary>
+        /// <summary>How much of its hair and whips it pulled in since it got caught, from 0 to 1.</summary>
+        internal float Limp;
+        /// <summary>How much of what's inside of it is gone, from 0 to 1. Only the skin is left at the end.</summary>
+        internal float Drained;
+        /// <summary>Where something waits right before it goes in, and which way it lines up.</summary>
+        protected virtual void Door(Organism prey, out Vector2 at, out Vector2 way) {
+            way = Direction;
+            at = Mouth + way * prey.HalfLength;
+        }
+        /// <summary>The door of something round that takes its food in from any side.</summary>
+        protected void Edge(Organism prey, float size, out Vector2 at, out Vector2 way) {
+            Vector2 d = World.Delta(Position, prey.Position);
+            way = d.LengthSquared() > 0.01f ? Vector2.Normalize(d) : Direction;
+            at = Position + way * (size + prey.HalfLength * 0.8f);
+        }
+        /// <summary>Turns to lie along a direction, with whichever end is closer.</summary>
+        internal void LineUp(Vector2 way, float k) {
+            float turn = MathHelper.WrapAngle(MathF.Atan2(way.Y, way.X) - Heading);
+            if (MathF.Abs(turn) > MathHelper.PiOver2) turn -= MathF.Sign(turn) * MathF.PI;
+            Heading += turn * k;
+        }
+        /// <summary>Pulls something in for one step. Returns true once it's on its way down, which is up to the `Gut` from there.</summary>
         internal virtual bool Take(World w, Organism prey, float dt) {
             prey.Caught += dt;
             float k = 1f - MathF.Exp(-dt * 5f / Grip);
-            prey.Position += World.Delta(prey.Position, Mouth) * k;
+            Door(prey, out Vector2 at, out Vector2 way);
+            prey.Position += World.Delta(prey.Position, at) * k;
             prey.Z = MathHelper.Lerp(prey.Z, CenterZ, k);
+            prey.LineUp(way, k);
             prey.Carried();
             if (prey.Caught < Grip) return false;
             w.Say(Audio.Cue.Gulp, Mouth, CenterZ, 0.4f + prey.Bite * 0.07f);

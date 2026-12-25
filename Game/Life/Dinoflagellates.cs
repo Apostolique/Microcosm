@@ -18,11 +18,11 @@ namespace GameProject {
             _from = from;
             w.Say(Cue.Glow, Position, Z, loud);
         }
-        protected bool Lit => _age < Fades * 5f;
+        protected bool Lit => _age < Fades * 5f && Limp < 1f;
         /// <summary>How bright it is at a point, which is relative to the middle of the cell.</summary>
         protected float Light(Vector2 at) {
             float t = _age - Vector2.Distance(at, _from) / Spreads;
-            return t < 0f ? 0f : MathF.Min(t / 0.07f, 1f) * MathF.Exp(-t / Fades);
+            return t < 0f ? 0f : MathF.Min(t / 0.07f, 1f) * MathF.Exp(-t / Fades) * (1f - Limp);
         }
         protected void Feel(World w, float dt) {
             _age += dt;
@@ -116,7 +116,7 @@ namespace GameProject {
                 }
                 c.Thread(line, 0.42f, 0.42f, Ink.Brown, 0.9f, 0.8f);
             }
-            Tail(c, at - new Vector3(f * r * 0.7f, 0f), -f, side, r * 2.6f, _roll * 7f);
+            if (Limp < 1f) Tail(c, at - new Vector3(f * r * 0.7f, 0f), -f, side, r * 2.6f * (1f - Limp), _roll * 7f);
         }
         /// <summary>A whip that trails behind and beats in waves.</summary>
         internal static void Tail(Canvas c, Vector3 root, Vector2 d, Vector2 side, float length, float phase) {
@@ -431,10 +431,9 @@ namespace GameProject {
             // It stays glued to the tentacle, then the mouth opens and it slides in.
             float k = Math.Clamp((prey.Caught - 3.4f) / 2.6f, 0f, 1f);
             k = k * k * (3f - 2f * k);
-            Vector2 to = Vector2.Lerp(_arm[_at], Knot * 0.55f, k);
+            Vector2 to = Vector2.Lerp(_arm[_at], Knot, k);
             prey.Position = World.Home(prey.Position + World.Delta(prey.Position, World.Home(Position + to)) * (1f - MathF.Exp(-9f * dt)));
             prey.Z = Microscope.Approach(prey.Z, Z + 6f, 3f, dt);
-            prey.Melted = 0.5f * k;
             prey.Carried();
             if (prey.Caught < Grip) return false;
             w.Say(Cue.Gulp, Mouth, Z, 1f);
@@ -443,7 +442,7 @@ namespace GameProject {
         public override void Digest(Organism prey) {
             base.Digest(prey);
             _held = null;
-            _gut.Add(prey is Diatom ? Ink.Golden : Ink.Lime, prey.Bite * 1.35f, Rng.Range(0.05f, 0.2f), Rng.Range(-0.7f, 0.7f));
+            _gut.Add(prey, prey.Bite * 1.35f, Rng.Range(0.12f, 0.35f), Rng.Range(-0.9f, 0.9f), 5f);
         }
         protected override void Die(World w) {
             var bag = new Body(40) { Flatness = 0.2f };
@@ -528,7 +527,7 @@ namespace GameProject {
             for (int i = 0; i < _gut.Count; i++) {
                 if (!_gut.Get(i, 0.5f, out float s, out float t, out float r)) continue;
                 float a = MathHelper.Pi + t * 1.3f;
-                _gut.Draw(c, i, Put(knot + new Vector2(MathF.Cos(a), MathF.Sin(a)) * ((0.14f + s) * _size), 2f), r);
+                _gut.Draw(c, i, Put(knot + new Vector2(MathF.Cos(a), MathF.Sin(a)) * ((0.14f + s) * _size), 2f), f);
             }
 
             Span<Vector3> arm = stackalloc Vector3[_arm.Length];

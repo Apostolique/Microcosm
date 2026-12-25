@@ -150,10 +150,11 @@ namespace GameProject {
             _swallow = k;
             Vector3 at = k < 0.6f ? _neck.Map(k / 0.6f, 0f, 0f) : _trunk.Map((k - 0.6f) * 0.8f, 0f, 0f);
             var to = new Vector2(at.X, at.Y);
-            if (k == 0f) to += _neck.Forward[0] * prey.Girth * 0.5f;
+            if (k == 0f) to += _neck.Forward[0] * prey.Girth * 0.7f;
+            Vector2 way = k < 0.6f ? _neck.ForwardAt(k / 0.6f) : _trunk.ForwardAt((k - 0.6f) * 0.8f);
             prey.Position = World.Home(prey.Position + World.Delta(prey.Position, World.Home(to)) * (1f - MathF.Exp(-16f * dt)));
             prey.Z = Microscope.Approach(prey.Z, Z, 5f, dt);
-            prey.Melted = 0.75f * MathF.Min(k * 2f, 1f);
+            prey.LineUp(way, 1f - MathF.Exp(-4f * dt));
             prey.Carried();
             if (before < Pull && prey.Caught >= Pull) w.Say(Cue.Gulp, Mouth, Z, 0.8f);
             if (prey.Caught < Grip) return false;
@@ -164,7 +165,7 @@ namespace GameProject {
         }
         public override void Digest(Organism prey) {
             base.Digest(prey);
-            _gut.Add(prey.Tint, 6.5f, 0.3f, Rng.Range(-0.3f, 0.3f));
+            _gut.Add(prey, 6.5f, 0.42f, Rng.Range(-0.3f, 0.3f), 1.5f, 0.32f);
         }
         public override void Carried() => Shape();
         protected override void Die(World w) => w.Add(new Remains(this, "Lacrymaria olor, dying", _trunk, _skin, 0.2f, 0.5f, 0.5f, Ink.Cytoplasm, Ink.Olive, 170));
@@ -176,7 +177,9 @@ namespace GameProject {
             for (int i = 0; i < _trunk.N; i++) {
                 float s = _trunk.At[i], front = MathF.Min(s / 0.5f, 1f), back = Math.Clamp((s - 0.5f) / 0.5f, 0f, 1f);
                 front = front * front * (3f - 2f * front);
-                _trunk.Width[i] = MathF.Max(MathHelper.Lerp(neck * 1.25f, wide, front) * MathF.Pow(1f - back * back, 0.8f), 0.15f);
+                float girth = MathHelper.Lerp(neck * 1.25f, wide, front) * MathF.Pow(1f - back * back, 0.8f);
+                girth = MathF.Max(girth, MathF.Max(Lump(_long + s * _size), _gut.Widest * 1.05f * Bump(s, 0.42f, 0.2f)));
+                _trunk.Width[i] = MathF.Max(girth, 0.15f);
                 _trunk.Depth[i] = Z;
             }
             float phase = _time * 5f, twist = _wave * MathF.Min(_long / 120f, 1f);
@@ -188,10 +191,18 @@ namespace GameProject {
                 float s = _neck.At[i], arc = s * _long, tip = MathF.Min(arc / 3.2f, 1f);
                 float w = neck * (0.8f + 0.45f * s * s * s) * MathF.Sqrt(tip * (2f - tip)) + 0.9f * Bump(arc, 3.5f, 3f);
                 // What it swallowed stretches the neck on its way down.
-                if (_held != null && _swallow > 0f) w += _held.Girth * 0.75f * Bump(arc, _swallow / 0.6f * _long, 9f) * MathF.Min(_swallow * 8f, 1f);
+                w = MathF.Max(w, Lump(arc));
                 _neck.Width[i] = MathF.Max(w, 0.1f);
                 _neck.Depth[i] = Z + (1f - s) * 5f * MathF.Sin(_time * 0.9f + _seed) * MathF.Min(_long / 150f, 1f);
             }
+        }
+        /// <summary>How wide the skin has to be to get around what it's swallowing, at a distance from the mouth.</summary>
+        float Lump(float at) {
+            if (_held == null || _swallow <= 0f) return 0f;
+            float meal = _swallow < 0.6f ? _swallow / 0.6f * _long : _long + (_swallow - 0.6f) * 0.8f * _size, wide = _held.Girth * 1.1f + 1.5f;
+            // The lips close around it.
+            float lip = MathF.Min(at / wide, 1f);
+            return wide * MathF.Min(_swallow * 14f, 1f) * MathF.Sqrt(lip * (2f - lip)) * Bump(at, meal, _held.HalfLength * 1.2f + 3f);
         }
         const float Waves = 0.8f;
 

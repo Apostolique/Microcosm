@@ -217,6 +217,8 @@ namespace GameProject {
         }
         public static void Hair(Canvas c, Color color, Vector3 o, Vector2 a, Vector2 b, Vector2 na, Vector2 nb, float z, float arcA, float arcB, float phaseA, float phaseB, float hair, float spacing, float swing, float opacityA, float opacityB, float halfWidth) {
             Vector2 at = a + na * hair, bt = b + nb * hair;
+            opacityA *= c.Fade;
+            opacityB *= c.Fade;
             c.G.Quad(Kind.Fringe,
                 new SpecimenVertex(new Vector3(o.X + a.X, o.Y + a.Y, z), new Vector4(arcA, 0f, spacing, hair), color, new Vector4(phaseA, opacityA, swing, halfWidth)),
                 new SpecimenVertex(new Vector3(o.X + b.X, o.Y + b.Y, z), new Vector4(arcB, 0f, spacing, hair), color, new Vector4(phaseB, opacityB, swing, halfWidth)),

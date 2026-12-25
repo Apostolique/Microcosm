@@ -49,6 +49,12 @@ namespace GameProject {
             return new Vector3(d.X, d.Y, z - _focus);
         }
 
+        /// <summary>The opposite of `At`.</summary>
+        public Vector2 Where(Vector3 at, out float z) {
+            z = at.Z + _focus;
+            return _center + new Vector2(at.X, at.Y) - _at;
+        }
+
         /// <summary>An ellipse with its long radius `rx` along `axis`.</summary>
         /// <param name="path">Optical path through the middle. Negative for watery insides like vacuoles.</param>
         /// <param name="rim">0 for a solid bead, 1 for a hollow shell.</param>

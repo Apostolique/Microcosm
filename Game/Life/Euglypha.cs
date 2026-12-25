@@ -20,11 +20,16 @@ namespace GameProject {
         public override float Weight => 2f;
         public override void Outline(Contacts c) => c.Add(_body);
         public override Vector2 Mouth => World.Home(_body.Spine[0]);
+        public override float Grip => 3f;
+        protected override void Door(Organism prey, out Vector2 at, out Vector2 way) {
+            way = _body.Forward[0];
+            at = Mouth + way * prey.HalfLength;
+        }
         static bool Prey(Organism o) => o is Chlamydomonas;
         public override bool Eats(Organism o) => Prey(o);
         public override void Digest(Organism prey) {
             base.Digest(prey);
-            _gut.Add(prey.Tint, 6f, 0.35f, Rng.Range(-0.4f, 0.4f));
+            _gut.Add(prey, 6f, 0.42f, Rng.Range(-0.4f, 0.4f), 5f);
         }
 
         public override void Update(World w, float dt) {

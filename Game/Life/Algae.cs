@@ -322,6 +322,8 @@ namespace GameProject {
         public override float Meat => 0.12f;
         public override float Bite => MathF.Min(_length * 0.14f, 9f);
         public override Ink Tint => Ink.Golden;
+        public override float Girth => _width;
+        public override float HalfLength => _length * 0.5f;
         public override string Name => _long ? "Pinnularia viridis" : "Navicula";
         public override float Weight => _long ? 1.5f : 0.7f;
         public override void Outline(Contacts c) {
@@ -356,10 +358,10 @@ namespace GameProject {
             _body.Bend(Position, Heading, _length, 0f);
             for (int i = 0; i < _body.N; i++) _body.Depth[i] = Z + (_body.At[i] - 0.5f) * _tilt;
             // What's left of a dead one is its glass.
-            _body.Skin(c, Kind.Diatom, Ink.Golden, 0.22f, _empty ? 0f : 0.75f, _rib, _seed);
-            if (c.Detail < 1f || _empty) return;
+            _body.Skin(c, Kind.Diatom, Ink.Golden, 0.22f, _empty ? 0f : 0.75f * (1f - Drained), _rib, _seed);
+            if (c.Detail < 1f || _empty || Drained >= 1f) return;
             Vector2 f = Direction;
-            for (int side = -1; side <= 1; side += 2) c.Bead(_body.On(c, 0.5f + side * 0.23f, 0f, 0.2f), _width * 0.26f, Ink.Golden, 0.6f, 0.5f, 0f, 0f, 0, 0.6f);
+            for (int side = -1; side <= 1; side += 2) c.Bead(_body.On(c, 0.5f + side * 0.23f, 0f, 0.2f), _width * 0.26f, Ink.Golden, 0.6f * (1f - Drained), 0.5f * (1f - Drained), 0f, 0f, 0, 0.6f);
             c.Blob(_body.On(c, 0.5f, 0f, 0f), _width * 0.6f, _width * 0.7f, f, Ink.Cytoplasm, 0.7f, 0.25f, 0f, 0f, 0, 0f);
         }
 
@@ -433,6 +435,7 @@ namespace GameProject {
         public override float GoodView => 90f;
         public override float Meat => 0.07f;
         public override float Bite => _size * 0.75f;
+        public override float Girth => _size;
         public override Ink Tint => Ink.Chlorophyll;
 
         public override void Update(World w, float dt) {
@@ -457,9 +460,10 @@ namespace GameProject {
         public override void Draw(Canvas c) {
             Vector3 at = c.At(Position, Z);
             Vector2 f = Direction, side = new(-f.Y, f.X);
-            c.Blob(at, _size * 1.12f, _size, f, Ink.Cytoplasm, 1.5f, 0.2f, 0.3f);
-            c.Blob(at - new Vector3(f * _size * 0.14f, 0f), _size * 0.92f, _size * 0.86f, f, Ink.Chlorophyll, 0.9f, 0.7f, 0.25f, 0.55f, _seed);
-            if (c.Detail < 1.2f) return;
+            float full = 1f - Drained, size = _size * (0.6f + 0.4f * full);
+            c.Blob(at, size * 1.12f, size, f, Ink.Cytoplasm, 1.5f, 0.2f, 0.3f);
+            c.Blob(at - new Vector3(f * size * 0.14f, 0f), size * 0.92f, size * 0.86f, f, Ink.Chlorophyll, 0.9f * full, 0.7f * full, 0.25f, 0.55f, _seed);
+            if (c.Detail < 1.2f || Limp >= 1f) return;
             c.Bead(at - new Vector3(f * _size * 0.45f, 0f), _size * 0.3f, Ink.Chlorophyll, 0.6f, 0.6f, 0.4f);
             c.Bead(at + new Vector3(f * _size * 0.3f + side * _size * 0.6f, 1f), _size * 0.15f, Ink.Red, 0.3f, 1f);
             const int joints = 22;
@@ -471,7 +475,7 @@ namespace GameProject {
                 for (int k = 0; k < joints; k++) {
                     p[k] = at + new Vector3(q, 0f);
                     float bend = a + k * (7f / (joints - 1)) * (0.17f + 0.16f * back);
-                    q += (f * MathF.Cos(bend) + side * (s * MathF.Sin(bend))) * (12.25f / (joints - 1));
+                    q += (f * MathF.Cos(bend) + side * (s * MathF.Sin(bend))) * (12.25f * (1f - Limp) / (joints - 1));
                 }
                 c.Thread(p, 0.2f, 0.13f, Ink.Cytoplasm, 1.7f, 1.5f);
             }
@@ -511,7 +515,12 @@ namespace GameProject {
         public override float GoodView => 110f;
         public override float Meat => 0.16f;
         public override float Bite => 6.5f;
+        public override float Girth => _length * 0.115f * (1f + 0.5f * Soft);
+        public override float HalfLength => Long * 0.5f;
         public override Ink Tint => Ink.Chlorophyll;
+        /// <summary>It rounds up when something catches it.</summary>
+        float Soft => MathF.Max(_soft, Limp);
+        float Long => _length * (1f - 0.3f * Soft - 0.2f * Limp);
         public override void Carried() => Shape();
 
         public override void Update(World w, float dt) {
@@ -533,35 +542,38 @@ namespace GameProject {
         }
 
         void Shape() {
-            _body.Bend(Position, Heading, _length * (1f - 0.3f * _soft), MathF.Sin(_time * 0.9f + _seed) * 0.8f * _soft, 0.06f, 1f, _time * 3f);
-            float bulge = 0.5f + 0.33f * MathF.Sin(_time * 1.15f);
+            float soft = Soft;
+            _body.Bend(Position, Heading, Long, MathF.Sin(_time * 0.9f + _seed) * 0.8f * soft * (1f - Limp), 0.06f, 1f, _time * 3f);
+            float bulge = MathHelper.Lerp(0.5f + 0.33f * MathF.Sin(_time * 1.15f), 0.48f, Limp);
             for (int i = 0; i < _body.N; i++) {
                 float s = _body.At[i];
                 float slim = MathF.Pow(MathF.Max(MathF.Sin(MathF.PI * MathF.Pow(s, 0.8f)), 0f), 0.75f) * (1f - 0.55f * s * s);
                 float fat = 0.35f * slim + 1.25f * Bump(s, bulge, 0.23f) * MathF.Min(MathF.Sin(MathF.PI * s) * 3f, 1f);
-                _body.Width[i] = MathF.Max(_length * 0.115f * MathHelper.Lerp(slim, fat, _soft), 0.05f);
+                float ball = 1.5f * MathF.Sqrt(MathF.Max(4f * s * (1f - s), 0f));
+                _body.Width[i] = MathF.Max(_length * 0.115f * MathHelper.Lerp(MathHelper.Lerp(slim, fat, soft), ball, Limp) * (1f - 0.4f * Drained), 0.05f);
                 _body.Depth[i] = Z;
             }
         }
 
         public override void Draw(Canvas c) {
-            float cos = MathF.Cos(_roll), sin = MathF.Sin(_roll);
+            float cos = MathF.Cos(_roll), sin = MathF.Sin(_roll), full = 1f - Drained;
             _body.Skin(c, Kind.Ciliate, _skin, 0.26f, 0.4f, 9f, _roll, 0.75f);
             for (int i = 0; i < _plastids.Length; i++) {
                 Vector4 g = _plastids[i];
                 float t = g.Y * cos - g.Z * sin, up = g.Y * sin + g.Z * cos;
                 float r = g.W * 1.1f;
                 Vector3 at0 = _body.Within(c, g.X, t, up, ref r);
-                c.Blob(at0, r * 1.2f, r * 0.8f, _body.ForwardAt(g.X), Ink.Chlorophyll, 0.6f, 0.85f, 0f, 0.5f, i, 0.65f);
+                c.Blob(at0, r * 1.2f, r * 0.8f, _body.ForwardAt(g.X), Ink.Chlorophyll, 0.6f * full, 0.85f * full, 0f, 0.5f, i, 0.65f);
             }
             c.Blob(_body.On(c, 0.55f, 0f, 0f), 5f, 4f, _body.ForwardAt(0.55f), Ink.Cytoplasm, 1.4f, 0.2f);
             c.Bead(_body.On(c, 0.12f, 0.45f * cos, 0.45f * sin), 1.75f, Ink.Red, 0.5f, 1.5f, 0f, 0.5f, 2);
+            if (Limp >= 1f) return;
             Span<Vector3> p = stackalloc Vector3[44];
             Vector2 f = _body.Forward[0], side = _body.Side[0];
             Vector3 at = c.At(_body.Spine[0], Z);
             for (int k = 0; k < p.Length; k++) {
                 float s = k / (p.Length - 1f);
-                p[k] = at + new Vector3(f * (s * _length * 0.72f) + side * (MathF.Sin(s * 9f - _time * 26f) * 5.5f * s), 0f);
+                p[k] = at + new Vector3((f * (s * _length * 0.72f) + side * (MathF.Sin(s * 9f - _time * 26f) * 5.5f * s)) * (1f - Limp), 0f);
             }
             c.Thread(p, 0.3f, 0.16f, Ink.Cytoplasm, 1.5f, 1.4f);
         }

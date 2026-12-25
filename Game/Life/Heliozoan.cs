@@ -36,9 +36,10 @@ namespace GameProject {
 
         static bool Prey(Organism o) => o is Chlamydomonas or Euglena or SmallCiliate;
         public override bool Eats(Organism o) => Prey(o);
+        protected override void Door(Organism prey, out Vector2 at, out Vector2 way) => Edge(prey, _size, out at, out way);
         public override void Digest(Organism prey) {
             base.Digest(prey);
-            _gut.Add(prey.Tint, prey.Bite * 1.5f, 0f, 0f);
+            _gut.Add(prey, prey.Bite * 1.5f, 0f, 0f, 7f);
         }
 
         public override void Update(World w, float dt) {
@@ -60,14 +61,16 @@ namespace GameProject {
 
         public override void Draw(Canvas c) {
             Vector3 at = c.At(Position, Z);
+            // It swells up around a big meal.
+            float size = MathF.Max(_size, _gut.Largest + 2f);
             Span<Vector3> line = stackalloc Vector3[3];
             for (int i = 0; i < _needles.Length; i++) {
                 ref Needle n = ref _needles[i];
                 float a = Heading + n.Angle + 0.03f * MathF.Sin(_time * 0.4f + n.Phase), flat = MathF.Sqrt(1f - n.Up * n.Up);
                 var dir = new Vector2(MathF.Cos(a), MathF.Sin(a));
                 float bend = 2.5f * MathF.Sin(_time * 0.23f + n.Phase * 2f);
-                float reach = (_size + n.Length) * flat;
-                line[0] = at + new Vector3(dir * _size * 0.6f * flat, _size * 0.5f * n.Up);
+                float reach = (size + n.Length) * flat;
+                line[0] = at + new Vector3(dir * size * 0.6f * flat, size * 0.5f * n.Up);
                 line[1] = at + new Vector3(dir * (reach * 0.6f) + new Vector2(-dir.Y, dir.X) * bend, n.Up * 16f);
                 line[2] = at + new Vector3(dir * reach, n.Up * 26f);
                 c.Thread(line, 0.62f, 0.14f, Ink.Cytoplasm, 0.75f, 0.55f);
@@ -76,24 +79,24 @@ namespace GameProject {
                 Vector3 p = k < 0.5f ? Vector3.Lerp(line[0], line[1], k * 2f) : Vector3.Lerp(line[1], line[2], k * 2f - 1f);
                 c.Bead(p, 0.85f, Ink.Cytoplasm, 0.8f, 0.5f);
             }
-            c.Bead(at, _size, Ink.Cytoplasm, 3.4f, 0.62f, 0f, 0.55f, 5);
-            c.Bead(at, _size * 0.66f, _core, 1.8f, 0.7f, 0f, 0.8f, 11, 0.4f);
+            c.Bead(at, size, Ink.Cytoplasm, 3.4f, 0.62f, 0f, 0.55f, 5);
+            c.Bead(at, size * 0.66f, _core, 1.8f, 0.7f, 0f, 0.8f, 11, 0.4f);
             float cos = MathF.Cos(Heading), sin = MathF.Sin(Heading);
             for (int i = 0; i < _foam.Length; i++) {
                 Vector4 f = _foam[i];
-                Vector3 p = at + new Vector3(f.X * cos - f.Y * sin, f.X * sin + f.Y * cos, f.Z) * _size;
-                c.Bead(p, f.W * _size, Ink.Water, -0.7f, 0f);
-                c.Bead(p, f.W * _size, Ink.Cytoplasm, 0.35f, 0.3f, 1f);
+                Vector3 p = at + new Vector3(f.X * cos - f.Y * sin, f.X * sin + f.Y * cos, f.Z) * size;
+                c.Bead(p, f.W * size, Ink.Water, -0.7f, 0f);
+                c.Bead(p, f.W * size, Ink.Cytoplasm, 0.35f, 0.3f, 1f);
             }
             for (int i = 0; i < _gut.Count; i++) {
                 if (!_gut.Get(i, 0f, out _, out _, out float r)) continue;
-                float a = Heading + i * 2.4f;
-                _gut.Draw(c, i, at + new Vector3(MathF.Cos(a), MathF.Sin(a), 0.2f) * (_size * 0.42f), MathF.Min(r, _size * 0.34f));
+                float a = Heading + i * 2.4f, off = Math.Clamp(size * 0.94f - r, 0f, size * 0.45f);
+                _gut.Draw(c, i, at + new Vector3(MathF.Cos(a), MathF.Sin(a), 0.2f) * off, Direction, size * 0.9f);
             }
             // The vacuole that pumps water out bulges through the skin before it empties.
             float fill = _time * 0.028f % 1f;
-            Vector3 v = at + new Vector3(MathF.Cos(Heading + 1f), MathF.Sin(Heading + 1f), 0.1f) * (_size * 0.96f);
-            float vr = _size * 0.3f * MathF.Sqrt(fill) * MathF.Min((1f - fill) * 30f, 1f);
+            Vector3 v = at + new Vector3(MathF.Cos(Heading + 1f), MathF.Sin(Heading + 1f), 0.1f) * (size * 0.96f);
+            float vr = size * 0.3f * MathF.Sqrt(fill) * MathF.Min((1f - fill) * 30f, 1f);
             c.Bead(v, vr, Ink.Water, -1.2f * fill, 0f);
             c.Bead(v, vr, Ink.Cytoplasm, 0.4f, 0.3f, 1f);
         }

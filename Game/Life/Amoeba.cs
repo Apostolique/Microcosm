@@ -24,6 +24,8 @@ namespace GameProject {
         /// <summary>The last few are side arms, which come and go without the body following them.</summary>
         const int Arms = 5;
         const int Trunk = Count - Arms;
+        /// <summary>How many of them close around a catch.</summary>
+        const int Cup = 4;
 
         public override string Name => "Amoeba proteus";
         public override float GoodView => 380f;
@@ -46,17 +48,20 @@ namespace GameProject {
         }
 
         public override void Update(World w, float dt) {
+            if (_held != null && (_held.Gone || _held.Captor != this)) Release();
             Crawl(dt);
             _meal += dt;
             if (_meal > 0.5f) {
                 _meal = 0f;
                 Energy = MathF.Min(Energy + 0.004f * w.Plankton.Eat(Mouth, Z, 26f), 1.3f);
-                Organism prey = Energy < 1.2f ? w.Nearest(Mouth, Z, 260f, 30f, Prey) : null;
+                Organism prey = Energy < 1.2f && _held == null ? w.Nearest(Mouth, Z, 260f, 30f, Prey) : null;
                 _hunt = null;
                 if (prey != null) {
                     Vector2 d = World.Delta(Mouth, prey.Position);
-                    if (d.Length() < _nodes[_front].Size * 0.95f) prey.Captor = this;
-                    else _hunt = d;
+                    if (d.Length() < _nodes[_front].Size + prey.HalfLength * 0.4f + 8f) {
+                        prey.Captor = this;
+                        _held = prey;
+                    } else _hunt = d;
                 }
                 if (Energy > 1f && !w.InView(Position, 260f) && Rng.Next() < 0.01f && w.Room<Amoeba>(5)) {
                     Energy *= 0.5f;
@@ -74,15 +79,60 @@ namespace GameProject {
         public override Vector2 Mouth => World.Home(_nodes[_front].At);
         public override void Digest(Organism prey) {
             base.Digest(prey);
-            _gut.Add(prey.Tint, prey.Bite * 1.8f, 0.98f, 0f);
+            _gut.Add(prey, prey.Bite * 1.8f, 0.9f, 0f, 7f);
+            Release();
+            // The front pours over it right away.
+            _next = MathF.Min(_next, 0.4f);
+        }
+        public override float Grip => 6f;
+        /// <summary>Two arms grow around it from both sides and close the ring behind it.</summary>
+        internal override bool Take(World w, Organism prey, float dt) {
+            Node front = _nodes[_front];
+            Vector2 d = World.Delta(World.Home(front.At), prey.Position);
+            float far = d.Length();
+            if (prey.Caught == 0f) _toward = far > 1f ? d / far : Direction;
+            prey.Caught += dt;
+            float k = Math.Clamp(prey.Caught / Grip, 0f, 1f);
+            Vector2 f = _toward, side = new(-f.Y, f.X);
+            Vector2 at = f * MathF.Max(front.Size * 0.8f, 10f);
+            prey.Position = World.Home(prey.Position + (at - d) * (1f - MathF.Exp(-0.5f * dt)));
+            prey.Z = Microscope.Approach(prey.Z, Z, 1f, dt);
+            prey.LineUp(f, 1f - MathF.Exp(-1.2f * dt));
+            // It still struggles.
+            prey.Heading += MathF.Sin(prey.Caught * 11f) * 1.6f * (1f - k) * dt;
+            prey.Carried();
+
+            Vector2 middle = front.At + World.Delta(World.Home(front.At), prey.Position);
+            float around = prey.Girth + 15f, ahead = prey.HalfLength + 13f;
+            for (int i = 0; i < Cup; i++) {
+                // Two on each side. The outer ones lead, and meet at the far end.
+                float hand = i % 2 == 0 ? 1f : -1f, reach = i < 2 ? MathHelper.Lerp(2.5f, 0.22f, k) : MathHelper.Lerp(2.7f, 1.25f, k);
+                Vector2 to = middle + f * (MathF.Cos(reach) * ahead) + side * (hand * MathF.Sin(reach) * around);
+                ref Node n = ref _nodes[Trunk + i];
+                if (prey.Caught <= dt) n = new Node { At = to, Angle = MathF.Atan2(f.Y, f.X) };
+                n.At = to;
+                n.Goal = 11f;
+                n.Age = 0f;
+                n.Size = Microscope.Approach(n.Size, 11f, 1.6f, dt);
+            }
+            if (prey.Caught < Grip) return false;
+            w.Say(Audio.Cue.Gulp, Mouth, Z, 0.4f + prey.Bite * 0.07f);
+            return true;
+        }
+        void Release() {
+            _held = null;
+            // The arms melt back into the rest.
+            for (int i = 0; i < Cup; i++) _nodes[Trunk + i].Age = 10f;
         }
 
         void Crawl(float dt) {
             _time += dt;
             _turn = Microscope.Approach(_turn, MathF.Sin(_time * 0.11f) * 0.5f + MathF.Sin(_time * 0.047f + 2f) * 0.6f, 1f, dt);
-            Heading += _turn * 0.12f * dt;
+            if (_held != null) Heading += Math.Clamp(Toward(_toward), -1f, 1f) * dt;
+            else Heading += _turn * 0.12f * dt;
 
-            _next -= dt;
+            // It stops pouring forward while it holds something, and finishes its ring first.
+            if (_held == null) _next -= dt;
             if (_next < 0f) {
                 _next = 4.4f;
                 Vector2 tip = _started ? _nodes[_front].At : Position;
@@ -103,6 +153,12 @@ namespace GameProject {
                 ref Node n = ref _nodes[i];
                 n.Age += dt;
                 bool arm = i >= Trunk;
+                if (_held != null && arm && i < Trunk + Cup) {
+                    sum += n.At * n.Size;
+                    total += n.Size;
+                    continue;
+                }
+                if (_held != null && !arm) n.Age -= dt;
                 float life = arm ? 15f : 4.4f * (Trunk - 3);
                 float goal = n.Age > life ? 0f : n.Goal * (arm ? 1f : 1f - 0.45f * n.Age / life);
                 n.Size = Microscope.Approach(n.Size, goal, goal > n.Size ? 0.55f : 0.42f, dt);
@@ -188,7 +244,7 @@ namespace GameProject {
             }
             for (int k = Trunk; k < Count; k++) {
                 Node n = _nodes[k];
-                for (int i = 0; i < 26 && n.Size > 6f; i++) {
+                for (int i = 0; i < 26f * MathF.Min(n.Size * n.Size / 361f, 1f) && n.Size > 6f; i++) {
                     float a = Rng.Hash(k * 97 + i * 13) * MathHelper.TwoPi + _time * 0.03f, r = MathF.Sqrt(Rng.Hash(k * 31 + i * 7)) * n.Size * 0.95f;
                     float size = 0.7f + 1.9f * MathF.Pow(Rng.Hash(k + i * 29), 2.4f);
                     c.Bead(at + new Vector3(n.At - _middle + new Vector2(MathF.Cos(a), MathF.Sin(a)) * r, 1f), size, i % 3 == 0 ? Ink.Golden : Ink.Cytoplasm, 1.3f + size * 0.5f, 0.6f);
@@ -197,8 +253,7 @@ namespace GameProject {
             for (int i = 0; i < _gut.Count; i++) {
                 if (!_gut.Get(i, 0.35f, out float s, out float t, out float r)) continue;
                 Along(s, out Vector2 p, out Vector2 side, out float width);
-                if (width < r) continue;
-                _gut.Draw(c, i, at + new Vector3(p - _middle + side * (t * (width - r)), 2f), r);
+                _gut.Draw(c, i, at + new Vector3(p - _middle + side * (t * MathF.Max(width - r, 0f)), 0f), new Vector2(side.Y, -side.X), MathF.Max(width * 0.9f, 8f));
             }
             for (int i = 0; i < 9; i += 2) {
                 float s = 0.12f + 0.09f * i;
@@ -230,6 +285,8 @@ namespace GameProject {
         Vector2 _middle;
         float _time, _next, _turn, _meal;
         Vector2? _hunt;
+        Organism _held;
+        Vector2 _toward;
         readonly Gut _gut = new();
         static readonly Ink _skin = new(0.68f, 0.7f, 0.6f);
     }

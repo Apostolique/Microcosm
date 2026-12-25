@@ -45,6 +45,11 @@ namespace GameProject {
         }
         public override Vector2 Center => World.Home(_body.Spine[_body.N / 2]);
         public override Vector2 Mouth => World.Home(_body.Spine[0]);
+        public override float HalfLength => _length * _reach * 0.5f;
+        protected override void Door(Organism prey, out Vector2 at, out Vector2 way) {
+            way = _body.Forward[0];
+            at = Mouth + way * prey.HalfLength;
+        }
 
         public override Moment Moment(World w) => base.Moment(w) is { Interest: > 0f } m ? m : _mode == Mode.Creep && Captor == null ? new Moment(0.2f, "crawling") : default;
 
@@ -54,7 +59,7 @@ namespace GameProject {
         public override bool Eats(Organism o) => Prey(o);
         public override void Digest(Organism prey) {
             base.Digest(prey);
-            _gut.Add(prey.Tint, prey.Bite * 1.4f, 0.3f, Rng.Range(-0.3f, 0.3f));
+            _gut.Add(prey, prey.Bite * 1.4f, 0.38f, Rng.Range(-0.2f, 0.2f), 3f);
         }
 
         public override void Update(World w, float dt) {
@@ -124,8 +129,7 @@ namespace GameProject {
 
         /// <summary>Something got hold of its foot. It pulls everything in, and gets thinner while it's being emptied.</summary>
         public override void Carried() {
-            _time += 1f / 60f;
-            _dry = Math.Clamp((Caught - 5f) / 15f, 0f, 1f);
+            if (Drained < 1f) _time += 1f / 60f;
             _reach = MathHelper.Lerp(_reach, 0.46f + 0.03f * MathF.Sin(Caught * 5f) * MathF.Exp(-Caught * 0.2f), 0.12f);
             _open = 0f;
             Shape();
@@ -151,7 +155,7 @@ namespace GameProject {
             float sway = 0.5f * MathF.Sin(_time * 0.33f + _seed) + 0.35f * MathF.Sin(_time * 0.17f + _seed * 2f);
             _body.Twist(Position, Z, Heading + sway * 0.18f, length, sway * 0.55f * MathF.Cos(_roll) + _curl, sway * 0.55f * MathF.Sin(_roll), _roll, _back, 0.04f, 1f, _time * 0.8f);
             _body.Anchor(Position);
-            _fat = _width * MathF.Pow(1f / _reach, 0.55f) * (1f - 0.5f * _dry);
+            _fat = _width * MathF.Pow(1f / _reach, 0.55f) * (1f - 0.5f * Drained);
             for (int i = 0; i < _body.N; i++) {
                 float s = _body.At[i];
                 float wide = Outline(s) + 0.34f * _open * Bump(s, 0.045f, 0.04f);
@@ -163,7 +167,7 @@ namespace GameProject {
 
         public override void Draw(Canvas c) {
             _body.Skin(c, Kind.Ciliate, _tint, 0.16f, 0.42f, 6f, _seed);
-            float full = 1f - 0.85f * _dry;
+            float full = 1f - 0.85f * Drained;
 
             // Folds of the skin along the trunk.
             Span<Vector3> fold = stackalloc Vector3[7];
@@ -191,7 +195,7 @@ namespace GameProject {
                 if (r * c.Detail < 0.6f) continue;
                 c.Bead(_body.Within(c, g.X, g.Y * (food ? 0.5f : 0.85f), g.Z * 0.6f, ref r), r, food ? i % 3 == 0 ? Orange ? _orange : Ink.Lime : Ink.Golden : Ink.Cytoplasm, 1f, 0.6f * full);
             }
-            _gut.Draw(c, _body, 0.55f);
+            if (Drained <= 0f) _gut.Draw(c, _body, 0.55f);
 
             if (Orange) {
                 // The yolk that its eggs grow out of.
@@ -250,9 +254,9 @@ namespace GameProject {
         }
 
         readonly Ink _tint;
-        float _dry;
         readonly Body _body = new(64, 1.15f);
-        readonly Gut _gut = new();
+        // The jaws crush everything on its way in.
+        readonly Gut _gut = new(9f);
         readonly Vector4[] _grains;
         readonly float _length, _width, _seed;
         Mode _mode;

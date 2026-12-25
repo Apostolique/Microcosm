@@ -6,7 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
-- Nothing yet!
+### Added
+
+- An amoeba closes two arms around what it catches.
+- Tardigrades leave an empty skin behind.
+
+### Changed
+
+- What gets swallowed goes in through the mouth, stays whole inside, and dissolves there.
+- What a tardigrade sucks out flows up its mouth and fills its stomach.
+- Water fleas, ostracods, and Coleps show what they ate too.
 
 ## [1.12.0] - 2026-12-25
 

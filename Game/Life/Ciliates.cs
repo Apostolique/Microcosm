@@ -80,7 +80,7 @@ namespace GameProject {
         public override Vector2 Mouth => World.Home(Position + Direction * _length * 0.44f);
         public override void Digest(Organism prey) {
             base.Digest(prey);
-            _gut.Add(prey.Tint, prey.Bite * 1.5f, 0.14f, Rng.Range(-0.4f, 0.4f));
+            _gut.Add(prey, prey.Bite * 1.5f, 0.3f, Rng.Range(-0.4f, 0.4f), 3f);
         }
         protected override void Die(World w) => w.Add(new Remains(this, "Loxodes magnus, dying", _body, _skin, 0.12f, 1.05f, 0.45f, _skin, Ink.Rust, 800));
         static float Cross(Vector2 a, Vector2 b) => a.X * b.Y - a.Y * b.X;
@@ -167,6 +167,13 @@ namespace GameProject {
         public override Moment Moment(World w) => _latched ? new Moment(0.3f, "feeding") : base.Moment(w);
         public override float Meat => 0.2f;
         public override float Bite => _length * 0.2f;
+        public override float Girth => _length * (_jumper ? 0.44f : 0.235f);
+        public override float HalfLength => _length * 0.5f;
+        public override Ink Tint => Ink.Olive;
+        public override void Digest(Organism prey) {
+            base.Digest(prey);
+            _gut.Add(prey, prey.Bite * 1.2f, 0.4f, Rng.Range(-0.3f, 0.3f), 2f);
+        }
         public override Vector2 Mouth => World.Home(Position + Direction * _length * 0.5f);
         static bool Prey(Organism o) => o is Chlamydomonas or Remains;
         public override bool Eats(Organism o) => Prey(o);
@@ -183,7 +190,11 @@ namespace GameProject {
                 _prey = Energy < 1.2f ? Smell(w) : null;
                 if (_prey is Chlamydomonas && World.Delta(Position, _prey.Position).Length() > 110f) _prey = null;
                 if (_prey is Remains r) {
-                    if (_latched ? r.Nibble(_spot) : r.Nibble(Mouth, 16f)) Energy += 0.05f;
+                    if (_latched ? r.Nibble(_spot) : r.Nibble(Mouth, 16f)) {
+                        Energy += 0.05f;
+                        // The crumbs pile up into a bubble every now and then.
+                        if (_crumbs++ % 30 == 0) _gut.Add(r.Tint, _length * 0.09f, 0.3f, Rng.Range(-0.4f, 0.4f));
+                    }
                     _deep = r.Z;
                 } else if (_prey != null && World.Delta(Mouth, _prey.Position).Length() < 11f) {
                     _prey.Captor = this;
@@ -198,6 +209,7 @@ namespace GameProject {
 
         public override void Update(World w, float dt) {
             Live(w, dt, _jumper ? 240f : 620f);
+            _gut.Update(dt);
             _look -= dt;
             if (_look < 0f) {
                 _look = 0.3f;
@@ -250,7 +262,7 @@ namespace GameProject {
         }
 
         public override void Draw(Canvas c) {
-            float wide = _length * (_jumper ? 0.44f : 0.235f);
+            float wide = Girth, hair = 1f - Limp;
             float shift = MathF.Cos(_roll), lift = MathF.Sin(_roll);
             _body.Bend(Position, Heading, _length, 0f);
             for (int i = 0; i < _body.N; i++) {
@@ -262,10 +274,10 @@ namespace GameProject {
             _drawn = true;
             _body.Skin(c, Kind.Ciliate, _jumper ? Ink.Cytoplasm : _armor, 0.2f, 0.55f, _jumper ? 5f : 10f, _roll, _jumper ? 0.1f : 1f);
             if (_jumper) {
-                _body.Cilia(c, Ink.Cytoplasm, 11f, 2.2f, 16f, 22f, 3f, 1.2f, 0.22f, 0f, 0.3f);
-                _body.Cilia(c, Ink.Cytoplasm, 15f, 9f, 60f, 0.8f, 0.3f, 1f, 0.13f, 0.35f, 0.75f);
+                _body.Cilia(c, Ink.Cytoplasm, 11f, 2.2f, 16f, 22f, 3f, 1.2f * hair, 0.22f, 0f, 0.3f);
+                _body.Cilia(c, Ink.Cytoplasm, 15f, 9f, 60f, 0.8f, 0.3f, hair, 0.13f, 0.35f, 0.75f);
             } else {
-                _body.Cilia(c, Ink.Cytoplasm, 6.5f, 2.6f, 15f, 16f, 4f, 0.9f, 0.14f);
+                _body.Cilia(c, Ink.Cytoplasm, 6.5f, 2.6f, 15f, 16f, 4f, 0.9f * hair, 0.14f);
                 for (int i = 1; i < 5; i++) c.Blob(_body.On(c, i * 0.2f, 0f, 0f), wide * 0.93f, 0.8f, _body.Side[_body.N / 2], _armor, 0.5f, 0.5f);
             }
             for (int i = 0; i < 9; i++) {
@@ -274,6 +286,7 @@ namespace GameProject {
                 float r = 1f + 2.6f * g;
                 c.Bead(_body.Within(c, 0.2f + 0.6f * h, t * shift - u * lift, t * lift + u * shift, ref r), r, i % 3 == 0 ? Ink.Lime : i % 3 == 1 ? Ink.Olive : Ink.Cytoplasm, 1f, 0.6f, 0f, 0.5f, i);
             }
+            if (!_jumper) _gut.Draw(c, _body, 0.7f);
         }
 
         readonly Body _body = new(36);
@@ -281,6 +294,8 @@ namespace GameProject {
         readonly float _length, _seed;
         float _timer, _turn, _speed, _roll, _look, _deep;
         bool _drawn, _latched;
+        int _crumbs;
+        readonly Gut _gut = new(25f);
         readonly float _spot = Rng.Range(0.08f, 0.85f), _flank = Rng.Next() < 0.5f ? -0.92f : 0.92f;
         Organism _prey;
         static readonly Ink _armor = new(0.62f, 0.56f, 0.4f);

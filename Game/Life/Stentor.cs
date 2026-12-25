@@ -76,9 +76,13 @@ namespace GameProject {
         static bool Prey(Organism o) => o is Chlamydomonas or Euglena or SmallCiliate;
         public override bool Eats(Organism o) => Prey(o);
         public override Vector2 Mouth => World.Home(_body.Spine[0]);
+        protected override void Door(Organism prey, out Vector2 at, out Vector2 way) {
+            way = _body.Forward[0];
+            at = Mouth + way * prey.HalfLength;
+        }
         public override void Digest(Organism prey) {
             base.Digest(prey);
-            _gut.Add(prey.Tint, prey.Bite * 1.3f, 0.12f, Rng.Range(-0.5f, 0.5f));
+            _gut.Add(prey, prey.Bite * 1.3f, 0.26f, Rng.Range(-0.5f, 0.5f), 3.5f);
         }
         protected override void Die(World w) => w.Add(new Remains(this, "Stentor coeruleus, dying", _body, _skin, 0.13f, 0.62f, 1f, Ink.Teal, Ink.Olive, 800));
 
