@@ -244,15 +244,13 @@ namespace GameProject {
             for (int k = 0; k < Legs; k++) Leg(c, k);
             _body.Skin(c, Kind.Ciliate, _skin, 0.05f, 0.4f, 5f, _seed - _roll);
 
-            // Folds between the segments.
-            Span<Vector3> fold = stackalloc Vector3[9];
+            // Folds between the segments. They don't have an edge, or they would look like needles when they're in focus.
             for (int k = 0; k < 7; k++) {
                 float s = 0.16f + k * 0.105f;
-                for (int i = 0; i < fold.Length; i++) {
-                    float t = i / (fold.Length - 1f) * 2f - 1f;
-                    fold[i] = _body.Facing(c, s + 0.012f * (1f - t * t), t * 0.97f, 0.5f);
+                for (int i = -2; i <= 2; i++) {
+                    float t = i * 0.33f;
+                    c.Blob(_body.Facing(c, s + 0.012f * (1f - t * t), t, 0.75f * MathF.Sqrt(1f - t * t)), _body.WidthAt(s) * 0.36f, 4.4f, _body.SideAt(s), Ink.Cytoplasm, 0.55f, 0.1f, 0f, 0f, 0, 0f);
                 }
-                c.Thread(fold, 1.1f, 1.1f, Ink.Cytoplasm, 0.8f, 0.3f);
             }
 
             float full = _eggs ? 0.5f : 0.8f;

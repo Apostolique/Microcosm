@@ -164,6 +164,7 @@ namespace GameProject {
             return On(c, s, t * k, up * k);
         }
         public Vector2 ForwardAt(float s) => Forward[Math.Clamp((int)(Index(s)), 0, N - 1)];
+        public Vector2 SideAt(float s) => Side[Math.Clamp((int)Index(s), 0, N - 1)];
         /// <summary>Thickness compared to the width.</summary>
         public float Flatness = 0.75f;
 
