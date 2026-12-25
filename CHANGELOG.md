@@ -8,6 +8,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - Nothing yet!
 
+## [1.11.1] - 2026-12-25
+
+### Changed
+
+- The previews of the lights move more smoothly on a phone.
+- `Next` zooms when the next species would be too small or too big to see.
+
+### Fixed
+
+- `Next` staying on the same species.
+- Crackling sound in the browser when the settings open.
+
 ## [1.11.0] - 2026-12-25
 
 ### Added
@@ -185,7 +197,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Settings for the light, the captions, the eyepiece, the auto tour, fullscreen, and vertical sync.
 - Builds for Windows, Linux, and the browser.
 
-[Unreleased]: https://github.com/Apostolique/Microcosm/compare/v1.11.0...HEAD
+[Unreleased]: https://github.com/Apostolique/Microcosm/compare/v1.11.1...HEAD
+[1.11.1]: https://github.com/Apostolique/Microcosm/compare/v1.11.0...v1.11.1
 [1.11.0]: https://github.com/Apostolique/Microcosm/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/Apostolique/Microcosm/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/Apostolique/Microcosm/compare/v1.8.0...v1.9.0
