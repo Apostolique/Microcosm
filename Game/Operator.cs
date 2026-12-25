@@ -26,7 +26,7 @@ namespace GameProject {
         public bool Paused;
         public Organism Subject { get; private set; }
 
-        const float IdleBeforeTour = 75f, LeastStay = 8f, MostStay = 50f;
+        const float IdleBeforeTour = 75f, LeastStay = 8f, MostStay = 50f, Hold = 0.5f;
 
         public void StartTour() {
             Touring = true;
@@ -90,6 +90,7 @@ namespace GameProject {
             } else if (_held && !wasHeld) {
                 _pressedAt = _lastMouse = mouse;
                 _dragged = _pinched = false;
+                _still = 0f;
             }
             if (pinching) {
                 _glide = Vector2.Zero;
@@ -105,6 +106,12 @@ namespace GameProject {
                     _scope.Position += d;
                     if (dt > 0f) _glide = Vector2.Lerp(_glide, d / dt, 0.35f);
                     touched = true;
+                }
+                _still += dt;
+                if (_hud.Bare && !_dragged && _still > Hold) {
+                    _hud.Show();
+                    // Letting go shouldn't count as a tap.
+                    _dragged = _pinched = true;
                 }
                 _lastMouse = mouse;
             } else if (wasHeld && !_dragged) {
@@ -366,7 +373,7 @@ namespace GameProject {
         Vector2 _lastMouse, _pressedAt, _glide, _zoomAt, _between;
         readonly List<Vector2> _fingers = new();
         bool _tourWhenIdle = true, _blocked, _dragged = true, _pinched, _held, _touched;
-        float _idle, _stop, _shot, _zoom = 1.2f, _focusOffset, _chase, _drift, _apart, _stayed, _clock, _look, _said, _calm;
+        float _idle, _still, _stop, _shot, _zoom = 1.2f, _focusOffset, _chase, _drift, _apart, _stayed, _clock, _look, _said, _calm;
 
         readonly ICondition _grab = new AnyCondition(new MouseCondition(MouseButton.LeftButton), new MouseCondition(MouseButton.MiddleButton));
         readonly ICondition _shift = new AnyCondition(new KeyboardCondition(Keys.LeftShift), new KeyboardCondition(Keys.RightShift), new KeyboardCondition(Keys.LeftControl), new MouseCondition(MouseButton.RightButton));

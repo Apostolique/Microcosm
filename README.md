@@ -67,7 +67,9 @@ In the browser it's off until you turn it on in the settings. The parts it's mad
 | `F11` | Fullscreen |
 | `Esc` | Quit (desktop only) |
 
-On a touch screen, one finger drags, a tap follows, and two fingers zoom. Touching the screen brings up buttons for the light, the next species, the focus, and the settings. `Tour` hides them again and starts the auto tour. With a mouse, a `Settings` button shows up in the corner when you move it.
+On a touch screen, one finger drags, a tap follows, and two fingers zoom. Touching the screen brings up buttons for the light, the next species, the focus, and the settings. `Tour` hides the buttons and starts the auto tour. With a mouse, a `Settings` button shows up in the corner when you move it.
+
+Once hidden, the buttons stay hidden while you move around, zoom, and follow things. To bring them back, hold a finger or the mouse button still for half a second. `Hide buttons` in the settings hides them without starting the tour.
 
 The auto tour is on at the start. It looks for things worth watching, like a hunt, a cell dividing, or one that's about to burst. It stops when you touch something and comes back after 75 seconds without input. You can turn that off in the settings.
 

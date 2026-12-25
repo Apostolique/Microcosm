@@ -12,6 +12,8 @@ namespace GameProject {
         }
 
         public bool Visible = true;
+        /// <summary>Whether the buttons are out of the way. They stay like that until someone asks for them back.</summary>
+        public bool Bare { get; private set; }
         public bool Help;
         /// <summary>Seconds left to show the hint for the keys.</summary>
         public float Hint = 9f;
@@ -19,6 +21,7 @@ namespace GameProject {
         public void Update(float dt, string subject) {
             Hint -= dt;
             _notice -= dt;
+            _told -= dt;
             if (subject == _subject) {
                 _shown = MathF.Min(_shown + dt * 1.6f, 1f);
             } else {
@@ -34,16 +37,28 @@ namespace GameProject {
             _notice = 2.2f;
         }
 
+        public void Hide() {
+            Bare = true;
+            _told = 4f;
+        }
+        public void Show() {
+            Bare = false;
+            _told = 0f;
+        }
+
         public void Draw(Microscope scope, Screen screen, bool touring) {
-            if (!Visible && !Help) return;
+            if (!Visible && !Help && _told <= 0f) return;
             float width = screen.Width, height = screen.Height;
             float s = screen.Scale(0.55f);
             float margin = MathF.Min(96f * s, width * 0.07f), top = MathF.Min(92f * s, width * 0.12f), bottom = MathF.Min(96f * s, width * 0.1f);
             // The buttons for fingers take the bottom when there's no room next to them.
             if (screen.Touch && screen.IsTall) bottom += 100f * s;
             Color ink = Color.White;
+            // A tall screen has no room for both this and the scale bar on one line.
+            var low = new Vector2(margin, height - bottom - (screen.IsTall ? 104f : 38f) * s);
 
             _batch.Begin();
+            if (_told > 0f) Text(screen.Touch ? "Hold a finger still for the buttons" : "Hold the mouse button still for the buttons", low, 28f * s, ink * MathF.Min(_told, 1f));
             if (Visible) {
                 if (_subject != null && _shown > 0f) {
                     float fit = MathF.Min(1f, (width - margin * 2f) / _font.MeasureString(_subject, 44f * s).X);
@@ -65,9 +80,9 @@ namespace GameProject {
                 Text(label, end - new Vector2(_font.MeasureString(label, 36f * s).X, 48f * s), 36f * s, ink);
 
                 string hint = screen.Touch ? touring ? "Drag or pinch to take over" : "" : touring ? "Drag or scroll to take over. H for help" : "H for help";
-                // A tall screen has no room for both on one line.
-                var low = new Vector2(margin, height - bottom - (screen.IsTall ? 104f : 38f) * s);
-                if (_notice > 0f) Text(_text, low, 30f * s, ink * MathF.Min(_notice, 1f));
+                if (_told > 0f) {
+                    // One line at a time.
+                } else if (_notice > 0f) Text(_text, low, 30f * s, ink * MathF.Min(_notice, 1f));
                 else if (Hint > 0f && !Help) Text(hint, low, 28f * s, ink * MathF.Min(Hint, 1f));
             }
 
@@ -127,11 +142,12 @@ namespace GameProject {
             ("Light", "change the light"),
             ("Next", "next species"),
             ("Tour", "hide the buttons and watch"),
+            ("Hold", "bring the buttons back"),
         ];
 
         readonly ShapeBatch _batch;
         readonly ShapeFont _font;
         string _subject, _text = "";
-        float _shown, _notice;
+        float _shown, _notice, _told;
     }
 }

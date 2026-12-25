@@ -43,9 +43,10 @@ namespace GameProject {
             _ui.UpdateStart(time);
             Busy = IsOpen || wasOpen;
             if (!IsOpen) {
-                if (_awake > 0f && !hud.Help && screen.Touch) {
-                    Fingers(screen, dt, scope, hands);
-                } else if (_awake > 0f && !hud.Help) {
+                bool shown = _awake > 0f && !hud.Help && !hud.Bare;
+                if (shown && screen.Touch) {
+                    Fingers(screen, dt, scope, hud, hands);
+                } else if (shown) {
                     Dock.Put(_ui.Width - 260f, 84f, _ui.Width - 96f, 150f);
                     Button b = Button.Put("Settings", 28);
                     Busy |= b.Interaction.Hovered || b.Interaction.Pressed || b.Clicked;
@@ -96,6 +97,10 @@ namespace GameProject {
 #endif
                 Horizontal.Push().Spacing = 14f;
                 if (Button.Put("Close", 28).Clicked) IsOpen = false;
+                if (Button.Put("Hide buttons", 28).Clicked) {
+                    IsOpen = false;
+                    hud.Hide();
+                }
                 if (Button.Put("Help", 28).Clicked) {
                     IsOpen = false;
                     hud.Help = true;
@@ -109,7 +114,7 @@ namespace GameProject {
             _ui.UpdateEnd(time);
             return changed;
         }
-        void Fingers(Screen screen, float dt, Microscope scope, Operator hands) {
+        void Fingers(Screen screen, float dt, Microscope scope, Hud hud, Operator hands) {
             const float side = 24f, tall = 60f;
             float middle = _ui.Width * 0.5f, end = _ui.Width - side;
             Dock.Put(middle - 226f, _ui.Height - side - tall, middle + 226f, _ui.Height - side);
@@ -122,7 +127,7 @@ namespace GameProject {
             if (Tapped(Button.Put("Settings", 32))) IsOpen = true;
             if (Tapped(Button.Put("Tour", 32))) {
                 hands.StartTour();
-                _awake = 0f;
+                hud.Hide();
             }
             Horizontal.Pop();
 
