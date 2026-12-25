@@ -12,9 +12,14 @@ env:
   WEB_PATH: Platforms/WebGL2
 
 jobs:
-  windows-linux-web:
+  # The shader compiler only runs on Windows.
+  build:
 
-    runs-on: ubuntu-24.04
+    runs-on: windows-2025
+
+    defaults:
+      run:
+        shell: bash
 
     steps:
     - uses: actions/checkout@v4
@@ -28,15 +33,35 @@ jobs:
     - name: Install WebAssembly build tools
       run: dotnet workload restore ${{ env.WEB_PATH }}/WebGL2.csproj
     - name: Get version from tag
-      run: |
-        TAGVERSION=$(git describe --tags --abbrev=0)
-        echo "TAGVERSION=${TAGVERSION:1}" >> $GITHUB_ENV
+      run: echo "TAGVERSION=${GITHUB_REF_NAME:1}" >> $GITHUB_ENV
     - name: Build Windows
       run: dotnet publish ${{ env.DESKTOP_PATH }} -r win-x64 -c Release --output artifacts/windows --self-contained -p:Version=${{ env.TAGVERSION }}
     - name: Build Linux
       run: dotnet publish ${{ env.DESKTOP_PATH }} -r linux-x64 -c Release --output artifacts/linux --self-contained -p:Version=${{ env.TAGVERSION }}
     - name: Build Web
       run: dotnet publish ${{ env.WEB_PATH }} -c Release --output artifacts/web -p:Version=${{ env.TAGVERSION }}
+    - name: Keep the builds for the next job
+      uses: actions/upload-artifact@v4
+      with:
+        name: builds
+        path: artifacts
+        if-no-files-found: error
+        retention-days: 7
+
+  # The itch.io action is a Docker container, which only runs on Linux. Artifacts lose the
+  # permission to execute, and butler gives it back to the files that need it.
+  publish:
+
+    needs: build
+    runs-on: ubuntu-24.04
+
+    steps:
+    - uses: actions/download-artifact@v4
+      with:
+        name: builds
+        path: artifacts
+    - name: Get version from tag
+      run: echo "TAGVERSION=${GITHUB_REF_NAME:1}" >> $GITHUB_ENV
     - name: Publish Windows build to itch.io
       uses: yeslayla/butler-publish-itchio-action@483157ebeeeb440e2fdc9f162f3fcfc27028c0ef # v1.2.0
       env:
