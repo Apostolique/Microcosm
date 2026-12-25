@@ -55,8 +55,9 @@ namespace GameProject {
                 }
             } else {
                 Popup p = Popup.Push(ref IsOpen);
-                p.Padding = 32f;
-                p.Spacing = 14f;
+                bool tight = screen.Height < Tall * scale;
+                p.Padding = tight ? 20f : 32f;
+                p.Spacing = tight ? 8f : 14f;
 
                 Label.Put("Sample", 24, Theme.Text * 0.7f);
                 int sample = (int)settings.Sample;
