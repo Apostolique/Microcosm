@@ -11,6 +11,8 @@ namespace GameProject {
     /// </summary>
     public sealed class Renderer : IDisposable {
         const int Taps = 25;
+        /// <summary>Less blur than this, in pixels, and moving edges show the pixels they're made of. The discs read a source of half the size.</summary>
+        const float LeastSoft = 0.95f, LeastDisc = 2.3f;
 
         public Renderer(GraphicsDevice gd, ContentManager content) {
             _gd = gd;
@@ -43,7 +45,7 @@ namespace GameProject {
 
         public static float BlurScale(int shortSide) => shortSide / 1080f;
 
-        public void Draw(Microscope scope, RenderTarget2D output, int width, int height, float time) {
+        public void Draw(Microscope scope, RenderTarget2D output, int width, int height, bool stretched, float time) {
             Resize(width, height);
             int side = Math.Min(width, height);
             float ppm = scope.PixelsPerUm(side);
@@ -86,7 +88,7 @@ namespace GameProject {
                 if (layer == 0) {
                     Pass(resolve, _sharp, density, BlendState.Opaque);
                     // Stronger objectives resolve more, though not enough to keep up with the magnification.
-                    float soft = (0.85f + 0.14f * ppm / blurScale) * blurScale;
+                    float soft = MathF.Max((0.85f + 0.14f * ppm / blurScale) * blurScale, LeastSoft);
                     Set("DiscRadius", new Vector2(soft / width, soft / height));
                     Pass("Soft", _light, _sharp, combine);
                     continue;
@@ -94,7 +96,7 @@ namespace GameProject {
 
                 Pass(resolve, _halfA, density, BlendState.Opaque);
                 if (layer <= 2) {
-                    float r = Geometry.Blur[1] * blurScale * 0.5f;
+                    float r = MathF.Max(Geometry.Blur[1] * blurScale * 0.5f, LeastDisc);
                     Set("DiscRadius", new Vector2(r / width, r / height));
                     Pass("Disc", _light, _halfA, combine);
                 } else {
@@ -115,13 +117,14 @@ namespace GameProject {
             Set("Bloom", look.Bloom);
             Set("Saturation", look.Saturation);
             Set("Fringing", 0.006f);
-            Set("Sharpen", look.Sharpen);
+            // The smoother stretch also softens what isn't an edge, which this gives back.
+            Set("Sharpen", look.Sharpen + (stretched ? 0.9f : 0f));
             Set("Lamp", scope.Lamp * scope.Lamp);
             Set("Eyepiece", scope.Eyepiece ? 1f : 0f);
             Set("GrainAmount", look.Grain);
             int frame = (int)(time * 24f);
             Set("GrainOffset", new Vector2(Hash(frame), Hash(frame + 977)));
-            Pass("Camera", output, _light, BlendState.Opaque);
+            Pass(stretched ? "StretchedCamera" : "Camera", output, _light, BlendState.Opaque);
         }
 
         static float Hash(int n) => MathF.Abs(MathF.Sin(n * 12.9898f) * 43758.547f) % 1f;

@@ -6,7 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
-- Nothing yet!
+### Changed
+
+- Phones that are fast enough now use their full resolution.
+
+### Fixed
+
+- Edges no longer look like stairs while they move.
+- Small and thin things no longer flicker or break into dashes.
 
 ## [1.2.1] - 2026-12-24
 

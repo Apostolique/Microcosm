@@ -7,7 +7,7 @@ namespace GameProject {
     /// A view is `species:optics:height[:focus offset]`, like `Paramecium:dic:240:4`, or `x,y` instead of a species.
     /// `--film &lt;seconds&gt;` saves that much of each view as 60 fps frames instead, following the species.
     /// `--warp &lt;seconds&gt;` simulates that much before the first frame, `--size &lt;w&gt;x&lt;h&gt;` sets the size of the shots,
-    /// and `--bench` prints how long frames take. `--uncapped` turns vsync off.
+    /// `--scale &lt;0.4 to 1&gt;` draws the pond with fewer pixels, like a slow GPU gets, and `--bench` prints how long frames take. `--uncapped` turns vsync off.
     /// `--census` prints who is alive every two minutes of `--warp`.
     /// </summary>
     public sealed class DevOptions {
@@ -17,6 +17,7 @@ namespace GameProject {
         public float Warp;
         public int Width = 1920, Height = 1080;
         public int Seed = 7;
+        public float Scale = 1f;
         public bool Census;
         public bool Bench;
         public bool Uncapped;
@@ -38,6 +39,8 @@ namespace GameProject {
                     o.Film = float.Parse(args[++i], CultureInfo.InvariantCulture);
                 } else if (args[i] == "--seed" && more) {
                     o.Seed = int.Parse(args[++i], CultureInfo.InvariantCulture);
+                } else if (args[i] == "--scale" && more) {
+                    o.Scale = float.Parse(args[++i], CultureInfo.InvariantCulture);
                 } else if (args[i] == "--size" && more) {
                     string[] wh = args[++i].Split('x');
                     o.Width = int.Parse(wh[0], CultureInfo.InvariantCulture);

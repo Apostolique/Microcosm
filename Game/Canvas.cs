@@ -26,6 +26,7 @@ namespace GameProject {
             HalfView = new Vector2(width, height) * 0.5f / _ppm;
             _cone = scope.Cone;
             G.Clear(_cone * _ppm, Renderer.BlurScale(Math.Min(width, height)));
+            _halfFrom = Geometry.Blur[1] * Renderer.BlurScale(Math.Min(width, height));
             _renderer.Amoebas.Clear();
         }
 
@@ -52,15 +53,16 @@ namespace GameProject {
         /// <param name="mottle">How grainy it is, from 0 to 0.99.</param>
         /// <param name="hard">0 fades out toward the edge.</param>
         public void Blob(Vector3 at, float rx, float ry, Vector2 axis, in Ink ink, float path, float density, float rim = 0f, float mottle = 0f, int seed = 0, float hard = 1f) {
-            float smallest = 0.55f / _ppm;
+            // The optics react to the square of the path's slope, so it can't fade as much as the density.
+            float smallest = 1.1f * PixelAt(at.Z);
             if (ry < smallest) {
                 float fade = ry / smallest;
-                path *= fade;
+                path *= MathF.Sqrt(fade);
                 density *= fade;
                 ry = smallest;
                 if (rx < smallest) {
                     fade = rx / smallest;
-                    path *= fade;
+                    path *= MathF.Sqrt(fade);
                     density *= fade;
                     rx = smallest;
                 }
@@ -78,6 +80,9 @@ namespace GameProject {
                 new SpecimenVertex(new Vector3(at.X - u.X + v.X, at.Y - u.Y + v.Y, at.Z), new Vector4(-grow, grow, 0f, 0f), color, p),
                 new SpecimenVertex(new Vector3(at.X + u.X + v.X, at.Y + u.Y + v.Y, at.Z), new Vector4(grow, grow, 0f, 0f), color, p));
         }
+        /// <summary>Micrometers per pixel at a depth. What's out of focus is drawn in layers of half the size.</summary>
+        float PixelAt(float z) => (1f + Math.Clamp(MathF.Abs(z) * _cone * _ppm / _halfFrom, 0f, 1f)) / _ppm;
+
         public void Bead(Vector3 at, float r, in Ink ink, float path, float density, float rim = 0f, float mottle = 0f, int seed = 0, float hard = 1f) =>
             Blob(at, r, r, Vector2.UnitX, ink, path, density, rim, mottle, seed, hard);
 
@@ -103,7 +108,9 @@ namespace GameProject {
         /// <summary>One straight piece of a tube. The arc lengths keep the pattern continuous from one piece to the next.</summary>
         public void Tube(Kind kind, Vector3 a, Vector3 b, Vector2 normalA, Vector2 normalB, float widthA, float widthB, float arcA, float arcB, float alongA, float alongB, Color color, Vector4 p) {
             float pad = 1.2f / _ppm;
-            float wa = widthA + pad, wb = widthB + pad;
+            // The shader widens what's thinner than a pixel, and a pixel can be twice as big out of focus.
+            float least = 2.2f / _ppm;
+            float wa = MathF.Max(widthA + pad, least), wb = MathF.Max(widthB + pad, least);
             G.Quad(kind,
                 new SpecimenVertex(new Vector3(a.X - normalA.X * wa, a.Y - normalA.Y * wa, a.Z), new Vector4(arcA, -wa, alongA, widthA), color, p),
                 new SpecimenVertex(new Vector3(b.X - normalB.X * wb, b.Y - normalB.Y * wb, b.Z), new Vector4(arcB, -wb, alongB, widthB), color, p),
@@ -153,6 +160,6 @@ namespace GameProject {
 
         readonly Renderer _renderer;
         Vector2 _center, _at;
-        float _ppm, _focus, _cone;
+        float _ppm, _focus, _cone, _halfFrom;
     }
 }

@@ -130,7 +130,7 @@ namespace GameProject {
         }
 
         protected override void Draw(GameTime gameTime) {
-            Render(null, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight, _pace.Scale);
+            Render(null, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight, _options.Checking ? _options.Scale : _pace.Scale);
             _panel.Draw(gameTime);
 
             base.Draw(gameTime);
@@ -145,7 +145,7 @@ namespace GameProject {
             _canvas.Begin(_scope, w, h, _world.Time);
             _world.Draw(_canvas);
             long built = Stopwatch.GetTimestamp();
-            _renderer.Draw(_scope, target, w, h, _world.Time);
+            _renderer.Draw(_scope, target, w, h, w < width, _world.Time);
             if (target != null) _device.Update(0f, width, height);
             _hud.Draw(_scope, _device, _operator.Touring);
             _building += built - start;
@@ -161,7 +161,7 @@ namespace GameProject {
                 _operator.Track(dt);
                 _scope.Update(dt);
                 _world.Update(dt, _scope.Position, half);
-                Render(target, target.Width, target.Height);
+                Render(target, target.Width, target.Height, _options.Scale);
                 GraphicsDevice.SetRenderTarget(null);
                 using FileStream file = File.Create(Path.Combine(folder, $"f{f:0000}.jpg"));
                 target.SaveAsJpeg(file, target.Width, target.Height);
@@ -211,7 +211,7 @@ namespace GameProject {
                     Film(target, Path.Combine(_options.ShotFolder, $"{i:00}-{v[0]}-{v[1]}".Replace(',', '_')));
                     continue;
                 }
-                Render(target, target.Width, target.Height);
+                Render(target, target.Width, target.Height, _options.Scale);
                 GraphicsDevice.SetRenderTarget(null);
                 using FileStream file = File.Create(Path.Combine(_options.ShotFolder, $"{i:00}-{v[0]}-{v[1]}.png".Replace(',', '_')));
                 target.SaveAsPng(file, target.Width, target.Height);

@@ -144,9 +144,12 @@ float4 FringePS(PixelInput p) : SV_TARGET {
 
 // UV as in CiliatePS. P.z: distance between cross walls, P.w: seed. Color.a: how grainy the inside is.
 float4 FilamentPS(PixelInput p) : SV_TARGET {
-    float w = max(p.UV.w, 0.05);
-    float t = clamp(p.UV.y / w, -1.0, 1.0);
     float px = fwidth(p.UV.y) + 0.0001;
+    float thin = max(p.UV.w, 0.05);
+    // As in Stroke, what's thinner than a pixel gets wider and fainter. Otherwise it breaks into dashes.
+    float w = max(thin, px);
+    float faint = thin / w;
+    float t = clamp(p.UV.y / w, -1.0, 1.0);
     float h = sqrt(saturate(1.0 - t * t));
     float edge = saturate((w - abs(p.UV.y)) / px + 0.5);
     float along = p.UV.x / p.P.z + p.P.w;
@@ -157,14 +160,15 @@ float4 FilamentPS(PixelInput p) : SV_TARGET {
     float4 m = Noise(float2(p.UV.x, p.UV.y) * 0.013 + p.P.w * 0.71);
     float cell = frac(sin(floor(along) * 91.17 + floor(p.P.w)) * 4375.85);
     float inside = lerp(1.0, 0.35 + n.b * 0.9 + n.g * 0.7, p.Color.a);
-    float wall = exp(-max(w - abs(p.UV.y), 0.0) * 2.6) * saturate(w);
-    float density = (h * inside * (0.8 + cell * 0.25) + wall * 0.8 + cross * h * 0.8) * edge;
-    float path = (w * h * p.P.x + wall * 0.35 + cross * 0.3 + (n.b + m.r) * p.Color.a * h * 0.5) * edge;
+    float wall = exp(-max(w - abs(p.UV.y), 0.0) * 2.6) * saturate(thin);
+    float density = (h * inside * (0.8 + cell * 0.25) + wall * 0.8 + cross * h * 0.8) * edge * faint;
+    // The optics react to the square of the path's slope, so it can't fade as much.
+    float path = (thin * h * p.P.x + wall * 0.35 + cross * 0.3 + (n.b + m.r) * p.Color.a * h * 0.5) * edge * sqrt(faint);
     return Output(p.Color.rgb * p.P.y * density, path, p.World.z);
 }
 
 // UV as in CiliatePS. The chloroplasts are ribbons winding around the inside of the tube. P.z: length of a cell, P.w: seed.
-float Ribbon(float around, float s, float t, float seed, out float knob) {
+float Ribbon(float around, float s, float t, float px, float seed, out float knob) {
     // The front half of the turn runs one way across the tube and the back half runs the other way.
     float a = s * around + seed + 0.34 * sin(s * 0.047 + seed * 3.0) + 0.2 * sin(s * 0.113 + seed * 7.0);
     float x = sin(a) * 0.84;
@@ -173,7 +177,8 @@ float Ribbon(float around, float s, float t, float seed, out float knob) {
     float slope = abs(cos(a)) * 0.9 + 0.35;
     float d = abs(t - x) / slope;
     knob = saturate(1.0 - length(float2(d * 6.0, (frac(s * 0.085 + seed) - 0.5) * 4.5)));
-    return smoothstep(thick, thick * 0.4, d) * (0.62 + 0.38 * (cos(a) > 0.0 ? 1.0 : 0.0));
+    float soft = 0.6 * px / slope;
+    return smoothstep(thick + soft, thick * 0.4 - soft, d) * (0.62 + 0.38 * (cos(a) > 0.0 ? 1.0 : 0.0));
 }
 float4 SpirogyraPS(PixelInput p) : SV_TARGET {
     float w = max(p.UV.w, 0.05);
@@ -190,9 +195,9 @@ float4 SpirogyraPS(PixelInput p) : SV_TARGET {
     float cross = Stroke(d, 0.55, fwidth(p.UV.x) + 0.0001);
     float inCell = smoothstep(1.5, 6.0, d);
     float k1, k2, k3;
-    float green = Ribbon(pitch, p.UV.x, t, start, k1);
-    green += Ribbon(pitch, p.UV.x, t, start + 1.9 + turn * 0.4, k2);
-    green += Ribbon(pitch, p.UV.x, t, start + 4.1, k3);
+    float green = Ribbon(pitch, p.UV.x, t, px / w, start, k1);
+    green += Ribbon(pitch, p.UV.x, t, px / w, start + 1.9 + turn * 0.4, k2);
+    green += Ribbon(pitch, p.UV.x, t, px / w, start + 4.1, k3);
     float knob = k1 + k2 + k3;
     float4 n = Noise(float2(p.UV.x, p.UV.y) * 0.05);
     green *= inCell * (0.7 + n.g * 0.6);

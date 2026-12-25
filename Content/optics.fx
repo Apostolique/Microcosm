@@ -269,13 +269,32 @@ float3 Develop(float3 c) {
     c = min(c, 0.7) + 0.3 * over / (0.3 + over);
     return pow(c, 0.4545);
 }
-float4 CameraPS(PixelInput p) : SV_TARGET {
+// Cubic B-spline from 4 linear reads. Stretching with linear reads alone turns slanted edges into stairs.
+float3 Smooth(float2 uv) {
+    float2 at = uv / Texel - 0.5;
+    float2 f = frac(at);
+    at -= f;
+    float2 f2 = f * f, f3 = f2 * f;
+    float2 w0 = (1.0 - 3.0 * f + 3.0 * f2 - f3) / 6.0;
+    float2 w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0;
+    float2 w3 = f3 / 6.0;
+    float2 w2 = 1.0 - w0 - w1 - w3;
+    float2 g0 = w0 + w1, g1 = w2 + w3;
+    float2 a = (at - 0.5 + w1 / g0) * Texel, b = (at + 1.5 + w3 / g1) * Texel;
+    return (tex2D(Source, a).rgb * g0.x + tex2D(Source, float2(b.x, a.y)).rgb * g1.x) * g0.y
+        + (tex2D(Source, float2(a.x, b.y)).rgb * g0.x + tex2D(Source, b).rgb * g1.x) * g1.y;
+}
+float4 Shoot(PixelInput p, bool stretched) {
     float2 q = p.UV - 0.5;
     float2 shift = q * dot(q, q) * Fringing;
     float3 c;
-    c.r = tex2D(Source, p.UV + shift).r;
-    c.g = tex2D(Source, p.UV).g;
-    c.b = tex2D(Source, p.UV - shift).b;
+    if (stretched) {
+        c = float3(Smooth(p.UV + shift).r, Smooth(p.UV).g, Smooth(p.UV - shift).b);
+    } else {
+        c.r = tex2D(Source, p.UV + shift).r;
+        c.g = tex2D(Source, p.UV).g;
+        c.b = tex2D(Source, p.UV - shift).b;
+    }
     float3 around = tex2D(Source, p.UV + float2(Texel.x, 0.0)).rgb + tex2D(Source, p.UV - float2(Texel.x, 0.0)).rgb
         + tex2D(Source, p.UV + float2(0.0, Texel.y)).rgb + tex2D(Source, p.UV - float2(0.0, Texel.y)).rgb;
     c = max(c + (c - around * 0.25) * Sharpen, c * 0.4);
@@ -293,6 +312,8 @@ float4 CameraPS(PixelInput p) : SV_TARGET {
     c += grain * GrainAmount * (1.15 - dot(c, 0.3333) * 0.7);
     return float4(c, 1.0);
 }
+float4 CameraPS(PixelInput p) : SV_TARGET { return Shoot(p, false); }
+float4 StretchedCameraPS(PixelInput p) : SV_TARGET { return Shoot(p, true); }
 
 #define TECHNIQUE(name, ps) technique name { pass { VertexShader = compile VS_SHADERMODEL ScreenVS(); PixelShader = compile PS_SHADERMODEL ps(); } }
 
@@ -308,3 +329,4 @@ TECHNIQUE(Soft, SoftPS)
 TECHNIQUE(Copy, CopyPS)
 TECHNIQUE(Background, BackgroundPS)
 TECHNIQUE(Camera, CameraPS)
+TECHNIQUE(StretchedCamera, StretchedCameraPS)
