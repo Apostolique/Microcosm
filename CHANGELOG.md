@@ -8,6 +8,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - Nothing yet!
 
+## [1.9.0] - 2026-12-25
+
+### Added
+
+- Nassula, which swallows Oscillatoria filaments.
+- A parasite that multiplies inside Nassula.
+- Green Paramecium with algae living in them.
+- Some Paramecium have bacteria in their nucleus.
+
+### Changed
+
+- Oscillatoria grow, and break in two when they're long enough.
+
+### Fixed
+
+- The needles in a tardigrade's mouth looked like eyebrows.
+
 ## [1.8.0] - 2026-12-25
 
 ### Added
@@ -141,7 +158,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Settings for the light, the captions, the eyepiece, the auto tour, fullscreen, and vertical sync.
 - Builds for Windows, Linux, and the browser.
 
-[Unreleased]: https://github.com/Apostolique/Microcosm/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/Apostolique/Microcosm/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/Apostolique/Microcosm/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/Apostolique/Microcosm/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/Apostolique/Microcosm/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/Apostolique/Microcosm/compare/v1.5.0...v1.6.0
