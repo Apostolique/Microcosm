@@ -25,8 +25,9 @@ namespace GameProject {
             Shape();
         }
 
-        public override string Name => _split > 0f ? "Paramecium caudatum, dividing" : "Paramecium caudatum";
+        public override string Name => "Paramecium caudatum";
         public override float GoodView => 260f;
+        public override Moment Moment(World w) => _split > 0f ? new Moment(_split < 0.6f ? 0.9f : 0.45f, "dividing") : base.Moment(w);
 
         struct Food {
             public float Phase, Ring, Size, Tint, Side;

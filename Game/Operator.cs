@@ -26,7 +26,7 @@ namespace GameProject {
         public bool Paused;
         public Organism Subject { get; private set; }
 
-        const float IdleBeforeTour = 75f;
+        const float IdleBeforeTour = 75f, LeastStay = 8f, MostStay = 50f;
 
         public void StartTour() {
             Touring = true;
@@ -186,6 +186,20 @@ namespace GameProject {
             return true;
         }
 
+        /// <summary>The name of the subject, and what it's doing.</summary>
+        public string Caption { get; private set; }
+        void Describe(float dt) {
+            string name = Subject?.Name, what = name == null ? null : Subject.Moment(_world).What;
+            // Some things are over in an instant, so they stay up long enough to read.
+            _said += dt;
+            if (name == _name && (what == _what || _what != null && _said < 3.5f)) {
+                if (what == _what && what != null && _said > 3.5f) _said = 2f;
+                return;
+            }
+            (_name, _what, _said) = (name, what, 0f);
+            Caption = what == null ? name : $"{name}, {what}";
+        }
+
         public void TakeOver() => Touring = false;
         public void Next() {
             Follow(NextSpecies());
@@ -212,6 +226,8 @@ namespace GameProject {
         }
 
         public void Track(float dt) {
+            // What gets eaten or falls apart leaves something to look at.
+            if (Subject != null && Subject.Gone) Subject = Subject.Heir ?? Subject.Captor;
             if (Subject != null && Subject.Gone) Subject = null;
 
             // Zooming keeps what's under the cursor in place.
@@ -228,18 +244,43 @@ namespace GameProject {
                 _scope.TargetFocus = Subject.CenterZ + _focusOffset;
             }
             _scope.Position = World.Home(_scope.Position);
+            Describe(dt);
         }
 
         /// <summary>Visits something new every now and then, like an episode would: find it, look at it, sometimes switch the light.</summary>
         void Tour(float dt) {
             _stop -= dt;
             _shot -= dt;
-            if (_stop <= 0f || Subject == null) {
-                Follow(NextSpecies());
+            _stayed += dt;
+            _clock += dt;
+            _look -= dt;
+            _calm += dt;
+            Organism next = null;
+            if (_look <= 0f && Subject != null) {
+                _look = 0.5f;
+                Moment now = Subject.Moment(_world);
+                _met[Subject.GetType()] = _clock;
+                if (now.Interest >= 0.4f) _calm = 0f;
+                if (now.Interest > 0f) {
+                    _shown[(Subject.GetType(), now.What)] = _clock;
+                    // Stays until it's over, and a little after.
+                    if (_stayed < MostStay) _stop = MathF.Max(_stop, 6f);
+                }
+                // Two cells that just divided still have to swim apart.
+                if (_stayed > LeastStay && (_calm == 0f || _calm > 5f)) next = Happening(now.Interest + 0.3f);
+            }
+            if (next != null || _stop <= 0f || Subject == null) {
+                Follow(next ?? NextSpecies());
+                _stayed = 0f;
+                _calm = 100f;
+                if (Subject != null && !_visited.Contains(Subject.GetType())) {
+                    _visited.Enqueue(Subject.GetType());
+                    if (_visited.Count > 9) _visited.Dequeue();
+                }
                 _stop = Rng.Range(17f, 26f);
                 _shot = Rng.Range(6f, 10f);
                 if (Subject == null) return;
-                _zoom = Rng.Range(1f, 1.45f);
+                _zoom = next != null ? 1.1f : Rng.Range(1f, 1.45f);
                 if (Rng.Next() < 0.62f) _scope.SetOptics(Favorite(Subject));
             }
             if (_shot <= 0f) {
@@ -264,6 +305,24 @@ namespace GameProject {
             };
         }
 
+        /// <summary>The best thing going on right now that's worth leaving the subject for, or null.</summary>
+        Organism Happening(float least) {
+            Organism best = null;
+            float most = 0.3f;
+            foreach (Organism o in _world.Organisms) {
+                if (o.Name == null || o == Subject) continue;
+                Moment m = o.Moment(_world);
+                if (m.Interest < MathF.Max(least, 0.5f)) continue;
+                // The same thing again gets old.
+                float fresh = _shown.TryGetValue((o.GetType(), m.What), out float at) ? Math.Clamp((_clock - at) / 200f, 0f, 1f) : 1f;
+                if (_met.TryGetValue(o.GetType(), out at)) fresh *= Math.Clamp((_clock - at) / 120f, 0f, 1f);
+                float score = m.Interest * fresh * (1f - World.Delta(_scope.Position, o.Center).Length() / 3000f);
+                if (score < most) continue;
+                most = score;
+                best = o;
+            }
+            return best;
+        }
         Organism NextSpecies() {
             // The closest one of a species that wasn't visited lately.
             Organism best = null;
@@ -279,8 +338,6 @@ namespace GameProject {
                 }
             }
             if (best == null) return null;
-            _visited.Enqueue(best.GetType());
-            if (_visited.Count > 9) _visited.Dequeue();
             return best;
         }
         Organism Pick(Vector2 at) {
@@ -302,10 +359,14 @@ namespace GameProject {
         readonly World _world;
         readonly Hud _hud;
         readonly Queue<Type> _visited = new();
+        /// <summary>When the tour last showed each kind of moment.</summary>
+        readonly Dictionary<(Type, string), float> _shown = [];
+        readonly Dictionary<Type, float> _met = [];
+        string _name, _what;
         Vector2 _lastMouse, _pressedAt, _glide, _zoomAt, _between;
         readonly List<Vector2> _fingers = new();
         bool _tourWhenIdle = true, _blocked, _dragged = true, _pinched, _held, _touched;
-        float _idle, _stop, _shot, _zoom = 1.2f, _focusOffset, _chase, _drift, _apart;
+        float _idle, _stop, _shot, _zoom = 1.2f, _focusOffset, _chase, _drift, _apart, _stayed, _clock, _look, _said, _calm;
 
         readonly ICondition _grab = new AnyCondition(new MouseCondition(MouseButton.LeftButton), new MouseCondition(MouseButton.MiddleButton));
         readonly ICondition _shift = new AnyCondition(new KeyboardCondition(Keys.LeftShift), new KeyboardCondition(Keys.RightShift), new KeyboardCondition(Keys.LeftControl), new MouseCondition(MouseButton.RightButton));

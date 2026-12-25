@@ -120,13 +120,14 @@ namespace GameProject {
             }
         }
 
-        static void Swallow(Organism prey, float dt) {
+        void Swallow(Organism prey, float dt) {
             Organism by = prey.Captor;
             if (by.Gone) {
                 prey.Captor = null;
                 return;
             }
             prey.Caught += dt;
+            by.FedAt = Time;
             float k = 1f - MathF.Exp(-dt * 5f / by.Grip);
             prey.Position += Delta(prey.Position, by.Mouth) * k;
             prey.Z = MathHelper.Lerp(prey.Z, by.CenterZ, k);

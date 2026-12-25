@@ -19,12 +19,14 @@ namespace GameProject {
 
         public override string Name => "Loxodes magnus";
         public override float GoodView => 330f;
+        public override Moment Moment(World w) => base.Moment(w) is { Interest: > 0f } m ? m : _hunting > 0f ? new Moment(0.65f, "hunting") : default;
 
         public override void Update(World w, float dt) {
             _time += dt;
             _gut.Update(dt);
             Live(w, dt, 270f);
             _look -= dt;
+            _hunting -= dt;
             if (_look < 0f) {
                 _look = 0.3f;
                 _prey = Energy < 1.1f ? w.Nearest(Position + Direction * _length * 0.3f, Z, 130f, 20f, Prey) : null;
@@ -32,6 +34,8 @@ namespace GameProject {
                     _prey.Captor = this;
                     _prey = null;
                 }
+                // It loses sight of things all the time, so the caption waits a little.
+                if (_prey != null) _hunting = 2f;
                 if (Energy > 1.05f && !w.InView(Position, 250f) && Rng.Next() < 0.02f && w.Room<Loxodes>(9)) {
                     Energy *= 0.5f;
                     w.Add(new Loxodes(World.Home(Position - Direction * _length), Z) { Heading = Heading, Energy = Energy });
@@ -108,7 +112,7 @@ namespace GameProject {
         readonly Body _body = new(34);
         readonly Vector4[] _spots = new Vector4[210];
         readonly float _length, _seed;
-        float _time, _timer, _go = 20f, _speed, _turn, _bend, _look;
+        float _time, _timer, _go = 20f, _speed, _turn, _bend, _look, _hunting;
         Organism _prey;
         readonly Gut _gut = new();
         static readonly Ink _skin = new(0.74f, 0.62f, 0.28f);
@@ -130,6 +134,7 @@ namespace GameProject {
         public bool Jumper => _jumper;
         public override string Name => _jumper ? "Halteria" : "Coleps hirtus";
         public override float GoodView => 130f;
+        public override Moment Moment(World w) => _latched ? new Moment(0.3f, "feeding") : base.Moment(w);
         public override float Meat => 0.2f;
         public override float Bite => _length * 0.2f;
         public override Vector2 Mouth => World.Home(Position + Direction * _length * 0.5f);

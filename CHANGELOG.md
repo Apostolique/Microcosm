@@ -6,7 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
-- Nothing yet!
+### Added
+
+- The captions say when something is hunting, feeding, dividing, or starving.
+
+### Changed
+
+- The auto tour finds hunts, divisions, and dying cells, and stays until they're over.
+- The view stays on what ate or replaced the organism you follow.
 
 ## [1.2.2] - 2026-12-24
 

@@ -8,6 +8,7 @@ namespace GameProject {
     /// </summary>
     public sealed class Remains : Organism {
         public Remains(Organism dead, string name, Body body, Ink skin, float path, float density, float rows, Ink a, Ink b, int grains) {
+            dead.Heir = this;
             Position = dead.Position;
             Z = dead.Z;
             Heading = dead.Heading;
@@ -48,6 +49,8 @@ namespace GameProject {
         public override string Name => _age < _time ? _name : null;
         public override float GoodView => MathF.Max(_body.Length * 1.5f, 90f);
         public override Vector2 Center => World.Home(Position + Delta(Leak));
+
+        public override Moment Moment(World w) => _age < _time ? new Moment(1f, null) : default;
 
         /// <summary>Whether part of the cell still holds together.</summary>
         public bool Fresh => _age < _time * 0.8f;

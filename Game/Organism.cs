@@ -15,6 +15,17 @@ namespace GameProject {
         internal Organism Captor;
         internal float Caught;
 
+        /// <summary>What's left of it, once it died.</summary>
+        internal Organism Heir;
+        internal float FedAt = float.MinValue;
+
+        /// <summary>What it's doing, when that's worth watching.</summary>
+        public virtual Moment Moment(World w) {
+            if (_lasts > 0f && Energy * _lasts < 9f) return new Moment(0.8f, "starving");
+            // Most of them swallow before anyone could get there, though it's worth staying for.
+            return w.Time - FedAt < 1f ? new Moment(Grip > 2f ? 0.7f : 0.3f, "feeding") : default;
+        }
+
         /// <summary>Energy that a hunter gets out of it.</summary>
         public virtual float Meat => 0f;
         /// <summary>What it looks like inside a stomach.</summary>
@@ -30,6 +41,7 @@ namespace GameProject {
         protected virtual void Die(World w) => Gone = true;
         /// <summary>Spends energy. Without a meal, a full one lasts the given number of seconds.</summary>
         protected void Live(World w, float dt, float seconds) {
+            _lasts = seconds;
             Energy -= dt / seconds;
             if (Energy > 0f || Gone) return;
             Die(w);
@@ -40,6 +52,7 @@ namespace GameProject {
             Vector2 f = Direction;
             return MathF.Atan2(f.X * d.Y - f.Y * d.X, f.X * d.X + f.Y * d.Y);
         }
+        float _lasts;
         /// <summary>Time that went by since the last update, when it's too far away to update every frame.</summary>
         internal float Owed;
 
@@ -57,6 +70,11 @@ namespace GameProject {
         protected Vector2 Direction => new(MathF.Cos(Heading), MathF.Sin(Heading));
         protected static float Bump(float x, float at, float width) => MathF.Exp(-(x - at) * (x - at) / (width * width));
     }
+
+    /// <summary>Something worth watching.</summary>
+    /// <param name="Interest">From 0 to 1. The tour leaves what it's looking at for anything from 0.5 up.</param>
+    /// <param name="What">How the caption says it, or null.</param>
+    public readonly record struct Moment(float Interest, string What);
 
     /// <summary>Random numbers for the whole simulation, seeded so that a run can be repeated.</summary>
     public static class Rng {

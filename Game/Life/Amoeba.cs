@@ -27,6 +27,7 @@ namespace GameProject {
 
         public override string Name => "Amoeba proteus";
         public override float GoodView => 380f;
+        public override Moment Moment(World w) => base.Moment(w) is { Interest: > 0f } m ? m : _hunt is { } to && to.LengthSquared() < 110f * 110f ? new Moment(0.55f, "hunting") : default;
         public override Vector2 Center => World.Home(_middle);
 
         struct Node {

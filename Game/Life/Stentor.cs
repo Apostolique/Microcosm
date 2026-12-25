@@ -28,6 +28,12 @@ namespace GameProject {
 
         public override string Name => "Stentor coeruleus";
         public override float GoodView => 520f;
+        public override Moment Moment(World w) {
+            Moment m = base.Moment(w);
+            if (m.Interest >= 0.5f) return m;
+            // Just before it snaps shut, and until it reaches out again.
+            return !_held && _wait < 5f ? m with { Interest = 0.6f } : _shut > 0.2f ? new Moment(0.4f, null) : m;
+        }
         public override Vector2 Center => World.Home(_body.Spine[_body.N / 4]);
 
         public override void Update(World w, float dt) {

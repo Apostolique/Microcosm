@@ -8,7 +8,7 @@ namespace GameProject {
     /// `--film &lt;seconds&gt;` saves that much of each view as 60 fps frames instead, following the species.
     /// `--warp &lt;seconds&gt;` simulates that much before the first frame, `--size &lt;w&gt;x&lt;h&gt;` sets the size of the shots,
     /// `--scale &lt;0.4 to 1&gt;` draws the pond with fewer pixels, like a slow GPU gets, and `--bench` prints how long frames take. `--uncapped` turns vsync off.
-    /// `--census` prints who is alive every two minutes of `--warp`.
+    /// `--census` prints who is alive every two minutes of `--warp`, and `--tour &lt;seconds&gt;` prints what the auto tour shows, then quits.
     /// </summary>
     public sealed class DevOptions {
         public string ShotFolder;
@@ -18,12 +18,13 @@ namespace GameProject {
         public int Width = 1920, Height = 1080;
         public int Seed = 7;
         public float Scale = 1f;
+        public float Tour;
         public bool Census;
         public bool Bench;
         public bool Uncapped;
         public bool Hud = true;
         /// <summary>Whether this run is only a check, which shouldn't touch what the player picked.</summary>
-        public bool Checking => ShotFolder != null || Views.Length > 0 || Bench || !Hud;
+        public bool Checking => ShotFolder != null || Views.Length > 0 || Bench || Tour > 0f || !Hud;
 
         public static DevOptions FromArgs(string[] args) {
             var o = new DevOptions();
@@ -37,6 +38,8 @@ namespace GameProject {
                     o.Warp = float.Parse(args[++i], CultureInfo.InvariantCulture);
                 } else if (args[i] == "--film" && more) {
                     o.Film = float.Parse(args[++i], CultureInfo.InvariantCulture);
+                } else if (args[i] == "--tour" && more) {
+                    o.Tour = float.Parse(args[++i], CultureInfo.InvariantCulture);
                 } else if (args[i] == "--seed" && more) {
                     o.Seed = int.Parse(args[++i], CultureInfo.InvariantCulture);
                 } else if (args[i] == "--scale" && more) {

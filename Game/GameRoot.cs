@@ -60,7 +60,10 @@ namespace GameProject {
                 Console.WriteLine(_world.Census());
                 next += 120f;
             }
-            if (_options.ShotFolder != null) {
+            if (_options.Tour > 0f) {
+                WatchTour();
+                Exit();
+            } else if (_options.ShotFolder != null) {
                 TakeShots();
                 Exit();
             } else if (_options.Views.Length > 0) {
@@ -123,7 +126,7 @@ namespace GameProject {
             long start = Stopwatch.GetTimestamp();
             if (!_operator.Paused) _world.Update(dt, _scope.Position, HalfView);
             _simulating += Stopwatch.GetTimestamp() - start;
-            _hud.Update(dt, _operator.Subject?.Name);
+            _hud.Update(dt, _operator.Caption);
 
             GuiHelper.UpdateCleanup();
             base.Update(gameTime);
@@ -151,6 +154,20 @@ namespace GameProject {
             _building += built - start;
             _submitting += Stopwatch.GetTimestamp() - built;
             if (_options.Bench) Report();
+        }
+
+        void WatchTour() {
+            const float dt = 1f / 30f;
+            string last = null;
+            for (float t = 0f; t < _options.Tour; t += dt) {
+                _operator.Wait(dt);
+                _scope.Update(dt);
+                _world.Update(dt, _scope.Position, Half(_options.Width, _options.Height));
+                string caption = _operator.Caption;
+                if (caption == last) continue;
+                last = caption;
+                Console.WriteLine($"{t,5:0} s  {caption}");
+            }
         }
 
         void Film(RenderTarget2D target, string folder) {
