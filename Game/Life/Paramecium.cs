@@ -61,6 +61,7 @@ namespace GameProject {
 
         public bool Dividing => _split > 0f;
         public override float HalfLength => _body.Length * 0.5f;
+        public override float Girth => _body.Girth;
         public override float Meat => Green ? 0.55f : 0.8f;
         public override Ink Tint => Green ? Ink.Chlorophyll : Ink.Olive;
 

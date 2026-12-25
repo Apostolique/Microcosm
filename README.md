@@ -9,7 +9,7 @@ Everything is drawn by code. There are no image, video, or sound files.
 
 In the pond:
 
-* Ciliates: two kinds of Paramecium (one is green with the algae that live in it), Nassula, Stentor, Vorticella, Loxodes, Coleps, Halteria, Lacrymaria, which hunts with a neck that stretches to four times the length of its body, and Didinium, which swallows Paramecium whole.
+* Ciliates: two kinds of Paramecium (one is green with the algae that live in it), Nassula, Stentor, Vorticella, Loxodes, Coleps, Halteria, Lacrymaria, which hunts with a neck that stretches to four times the length of its body, Didinium, which swallows Paramecium whole, and Dileptus, which sweeps a poisonous trunk around.
 * Animals: Hydra (a green one and a brown one), water fleas, tardigrades, nematodes, gastrotrichs, and rotifers.
 * Algae: Volvox, Spirogyra, Oscillatoria, Micrasterias, Chlamydomonas, and Euglena.
 * Diatoms: Pinnularia, Navicula, Gyrosigma, Asterionella (a star), and Bacillaria (a raft of rods that slide along each other). Some are empty shells.
@@ -51,6 +51,7 @@ Everything that moves spends energy and has to get it back:
 | Nassula | Oscillatoria |
 | Suctorian | Nassula |
 | Didinium | Paramecium |
+| Dileptus | Chlamydomonas, Euglena, Coleps, Halteria, and Paramecium when it's hungry |
 | Paramecium, Vorticella, Halteria, nematode, gastrotrich | Bacteria |
 | Stentor | Bacteria, Chlamydomonas, Euglena, Coleps, Halteria |
 | Loxodes, Amoeba | Chlamydomonas, Euglena, diatoms, Coleps, Halteria |
@@ -64,7 +65,7 @@ Everything that moves spends energy and has to get it back:
 | Noctiluca | Lingulodinium, diatoms |
 | Ostracod | Bacteria, Lingulodinium, diatoms, dying cells |
 
-A well fed cell divides. A starved Paramecium, Stentor, Loxodes, Coleps, Halteria, Lacrymaria, Nassula, Didinium, water flea, nematode, gastrotrich, Noctiluca, or ostracod bursts open and spills what it had inside, then the bacteria grow on it and Coleps comes to clean up. What a hunter swallows goes in whole, and you can watch it dissolve in there. An amoeba closes two arms around its catch first. Didinium sticks its snout into a Paramecium, whirls around with it, folds it in half, and swallows it. It's round after that, and doesn't hunt again until there's room. You can watch a Hydra catch a water flea with one of its arms, bring it to its mouth, and stretch around it. Nassula swallows Oscillatoria like spaghetti, and the food in it goes from green to gold to purple. A young suctorian that finds a Nassula settles on its skin, sinks in, and divides until its host dies. In the moss, a tardigrade grabs a rotifer by the foot and sucks it dry. Its stomach turns orange, and only the empty skin drifts away.
+A well fed cell divides. A starved Paramecium, Stentor, Loxodes, Coleps, Halteria, Lacrymaria, Nassula, Didinium, Dileptus, water flea, nematode, gastrotrich, Noctiluca, or ostracod bursts open and spills what it had inside, then the bacteria grow on it and Coleps comes to clean up. What a hunter swallows goes in whole, and you can watch it dissolve in there. An amoeba closes two arms around its catch first. Didinium sticks its snout into a Paramecium, whirls around with it, folds it in half, and swallows it. It's round after that, and doesn't hunt again until there's room. What the trunk of a Dileptus touches goes limp and slides down to its mouth. A Paramecium is too big for that, so it bursts, and Dileptus scoops up what spills out. You can watch a Hydra catch a water flea with one of its arms, bring it to its mouth, and stretch around it. Nassula swallows Oscillatoria like spaghetti, and the food in it goes from green to gold to purple. A young suctorian that finds a Nassula settles on its skin, sinks in, and divides until its host dies. In the moss, a tardigrade grabs a rotifer by the foot and sucks it dry. Its stomach turns orange, and only the empty skin drifts away.
 
 It's simpler than the real thing though. Each species has a maximum, and when one gets too rare a few swim in from outside the view, so it never fully dies out. Volvox, Spirogyra, Micrasterias, the bigger diatoms, the seaweed, the moss, the fungi, the water mold, the tiny ciliates, and the cysts aren't part of the food chain.
 

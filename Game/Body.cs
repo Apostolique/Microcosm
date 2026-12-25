@@ -142,6 +142,23 @@ namespace GameProject {
         }
         const float Steep = 1.1f;
 
+        /// <summary>Lays the spine down with the point at `s` in one spot, and every slice turned by its own angle.</summary>
+        public void Lay(Vector2 at, float s, float heading, float length, ReadOnlySpan<float> turn) {
+            Length = length;
+            for (int i = 0; i < N; i++) {
+                float angle = heading + turn[i];
+                var f = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
+                Forward[i] = f;
+                Side[i] = new Vector2(-f.Y, f.X);
+                Spine[i] = i == 0 ? Vector2.Zero : Spine[i - 1] - (f + Forward[i - 1]) * (0.5f * (At[i] - At[i - 1]) * length);
+                Arc[i] = At[i] * length;
+            }
+            float m = Index(s);
+            int n = Math.Clamp((int)m, 0, N - 2);
+            Vector2 shift = at - Vector2.Lerp(Spine[n], Spine[n + 1], m - n);
+            for (int i = 0; i < N; i++) Spine[i] += shift;
+        }
+
         /// <summary>Lays the spine down with its middle in one spot and both halves bent the same way.</summary>
         /// <param name="toward">Where both ends go when `bend` is 1. The front starts out on its left, or on its right when `flip` is set.</param>
         public void Hinge(Vector2 middle, Vector2 toward, float length, float bend, bool flip) {

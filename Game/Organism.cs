@@ -78,6 +78,12 @@ namespace GameProject {
         /// <summary>Follows along after something else moved it.</summary>
         public virtual void Carried() { }
         protected virtual void Die(World w) => Gone = true;
+        /// <summary>Kills it on the spot.</summary>
+        internal void Poison(World w) {
+            if (Gone) return;
+            Die(w);
+            Gone = true;
+        }
         /// <summary>Spends energy. Without a meal, a full one lasts the given number of seconds.</summary>
         protected void Live(World w, float dt, float seconds) {
             _lasts = seconds;
