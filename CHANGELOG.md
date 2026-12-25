@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - Didinium, a ciliate that hunts Paramecium and swallows them whole.
 - Pythium, a water mold whose spore sacs burst into hundreds of swimming spores.
+- Cyclops, a copepod that carries its eggs around, and its larvae, which molt into the shape of their parents.
 - Zoothamnium, a tree of bells that all pull back at once.
 - Gonium, Eudorina, Synura, and Pediastrum, algae that live in colonies.
 - Euplotes and Aspidisca, ciliates that walk on the glass and around the debris.

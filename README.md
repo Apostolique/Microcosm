@@ -11,7 +11,7 @@ In the pond:
 
 * Ciliates: two kinds of Paramecium (one is green with the algae that live in it), Nassula, Stentor, Vorticella, Loxodes, Coleps, Halteria, Lacrymaria, which hunts with a neck that stretches to four times the length of its body, Didinium, which swallows Paramecium whole, Dileptus, which sweeps a poisonous trunk around, and Euplotes and Aspidisca, which walk on legs made of hair.
 * Colonies: Gonium, Eudorina, Synura, Pediastrum, and Zoothamnium, a tree of bells that all pull back at once.
-* Animals: Hydra (a green one and a brown one), water fleas, tardigrades, nematodes, gastrotrichs, and rotifers.
+* Animals: Hydra (a green one and a brown one), water fleas, Cyclops and its larvae, tardigrades, nematodes, gastrotrichs, and rotifers.
 * Algae: Volvox, Spirogyra, Oscillatoria, Micrasterias, Chlamydomonas, and Euglena.
 * Diatoms: Pinnularia, Navicula, Gyrosigma, Asterionella (a star), and Bacillaria (a raft of rods that slide along each other). Some are empty shells.
 * Fungi: Aspergillus and budding yeast.
@@ -61,18 +61,19 @@ Everything that moves spends energy and has to get it back:
 | Lacrymaria | Chlamydomonas, Euglena, Halteria |
 | Actinophrys | Chlamydomonas, Euglena, Coleps, Halteria |
 | Coleps | Dying cells, Chlamydomonas |
-| Hydra | Water fleas, nematodes |
+| Cyclops | Bacteria, Chlamydomonas, Coleps, Halteria, and its own larvae |
+| Hydra | Water fleas, Cyclops, nematodes |
 | Lingulodinium, Ceratium, Pyrocystis | Light |
 | Noctiluca | Lingulodinium, diatoms |
 | Ostracod | Bacteria, Lingulodinium, diatoms, dying cells |
 
-A well fed cell divides. A starved Paramecium, Stentor, Loxodes, Coleps, Halteria, Lacrymaria, Nassula, Didinium, Dileptus, Euplotes, water flea, nematode, gastrotrich, Noctiluca, or ostracod bursts open and spills what it had inside, then the bacteria grow on it and Coleps comes to clean up. What a hunter swallows goes in whole, and you can watch it dissolve in there. An amoeba closes two arms around its catch first. Didinium sticks its snout into a Paramecium, whirls around with it, folds it in half, and swallows it. It's round after that, and doesn't hunt again until there's room. What the trunk of a Dileptus touches goes limp and slides down to its mouth. A Paramecium is too big for that, so it bursts, and Dileptus scoops up what spills out. You can watch a Hydra catch a water flea with one of its arms, bring it to its mouth, and stretch around it. Nassula swallows Oscillatoria like spaghetti, and the food in it goes from green to gold to purple. A young suctorian that finds a Nassula settles on its skin, sinks in, and divides until its host dies. A tardigrade walks out of its old skin every now and then and leaves its eggs in it. The young roll around in there until they hatch. When a Gonium or a Eudorina is ripe, each of its cells turns into a small colony and swims off. In the moss, a tardigrade grabs a rotifer by the foot and sucks it dry. Its stomach turns orange, and only the empty skin drifts away.
+A well fed cell divides. A starved Paramecium, Stentor, Loxodes, Coleps, Halteria, Lacrymaria, Nassula, Didinium, Dileptus, Euplotes, water flea, Cyclops, nematode, gastrotrich, Noctiluca, or ostracod bursts open and spills what it had inside, then the bacteria grow on it and Coleps comes to clean up. What a hunter swallows goes in whole, and you can watch it dissolve in there. An amoeba closes two arms around its catch first. Didinium sticks its snout into a Paramecium, whirls around with it, folds it in half, and swallows it. It's round after that, and doesn't hunt again until there's room. What the trunk of a Dileptus touches goes limp and slides down to its mouth. A Paramecium is too big for that, so it bursts, and Dileptus scoops up what spills out. You can watch a Hydra catch a water flea with one of its arms, bring it to its mouth, and stretch around it. Nassula swallows Oscillatoria like spaghetti, and the food in it goes from green to gold to purple. A young suctorian that finds a Nassula settles on its skin, sinks in, and divides until its host dies. A tardigrade walks out of its old skin every now and then and leaves its eggs in it. The young roll around in there until they hatch. The larvae of a Cyclops hatch from the two sacs of eggs that it carries, and row around until they molt into the shape of their parents. When a Gonium or a Eudorina is ripe, each of its cells turns into a small colony and swims off. In the moss, a tardigrade grabs a rotifer by the foot and sucks it dry. Its stomach turns orange, and only the empty skin drifts away.
 
 It's simpler than the real thing though. Each species has a maximum, and when one gets too rare a few swim in from outside the view, so it never fully dies out. Volvox, Spirogyra, Micrasterias, the bigger diatoms, the seaweed, the moss, the fungi, the water mold, the tiny ciliates, and the cysts aren't part of the food chain.
 
 ## Touch
 
-Creatures bump into each other and into the algae. Paramecium and nematodes back up and try another way, Halteria and water fleas jump, and Stentor and Vorticella snap shut. When one is above the other they slide past. Debris and Aspergillus don't stop anyone.
+Creatures bump into each other and into the algae. Paramecium and nematodes back up and try another way, Halteria, water fleas, and Cyclops jump, and Stentor and Vorticella snap shut. When one is above the other they slide past. Debris and Aspergillus don't stop anyone.
 
 ## Sound
 

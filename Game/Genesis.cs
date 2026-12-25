@@ -128,6 +128,8 @@ namespace GameProject {
             for (int i = 0; i < 3; i++) w.Organisms.Add(new Tardigrade(Anywhere(), Rng.Range(-14f, 14f)));
             w.Organisms.Add(new Tardigrade(Anywhere(), Rng.Range(-8f, 8f)).Clutch(Rng.Range(20f, 80f)));
             for (int i = 0; i < 4; i++) w.Organisms.Add(new WaterFlea(Anywhere(), Rng.Range(-8f, 8f), i == 0 ? 0.5f : 1f));
+            for (int i = 0; i < 3; i++) w.Organisms.Add(new Cyclops(Anywhere(), Rng.Range(-8f, 8f), 1f, i < 2));
+            for (int i = 0; i < 4; i++) w.Organisms.Add(new Cyclops(Anywhere(), Rng.Range(-14f, 14f), Rng.Range(0.05f, 0.4f)));
             for (int i = 0; i < 4; i++) w.Organisms.Add(new Gastrotrich(Anywhere(), Rng.Range(-18f, 18f)));
             for (int i = 0; i < 4; i++) w.Organisms.Add(new Lacrymaria(Anywhere(), Rng.Range(-14f, 14f)));
             for (int i = 0; i < 5; i++) w.Organisms.Add(new Pleurosigma(Anywhere(), Rng.Range(-20f, 20f), false));
@@ -187,6 +189,8 @@ namespace GameProject {
             else if (w.Count<Lacrymaria>() < 3) w.Add(new Lacrymaria(at, z * 0.6f));
             else if (w.Count<Tardigrade>() < 2) w.Add(new Tardigrade(at, z));
             else if (w.Count<WaterFlea>() < 3) w.Add(new WaterFlea(at, z * 0.3f, 0.7f));
+            else if (w.Count<Cyclops>(o => !o.Larva) < 2) w.Add(new Cyclops(at, z * 0.3f, 0.7f));
+            else if (w.Count<Cyclops>(o => o.Larva) < 2) w.Add(new Cyclops(at, z * 0.5f, 0.05f));
             else if (w.Count<Colony>(o => o.Kind == Colony.Kin.Gonium) < 3) w.Add(new Colony(Colony.Kin.Gonium, at, z * 0.6f));
             else if (w.Count<Colony>(o => o.Kind == Colony.Kin.Eudorina) < 4) w.Add(new Colony(Colony.Kin.Eudorina, at, z * 0.6f));
             else if (w.Count<Stentor>() < 3) Settle(w);

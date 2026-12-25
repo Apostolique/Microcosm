@@ -63,7 +63,7 @@ namespace GameProject {
         /// <summary>How long it takes to bring a catch to the mouth, to swallow it, and to digest it.</summary>
         const float Pull = 11f, Down = 10f, Melt = 34f;
 
-        static bool Prey(Organism o) => o is WaterFlea or Nematode;
+        static bool Prey(Organism o) => o is WaterFlea or Nematode or Cyclops;
         public override bool Eats(Organism o) => Prey(o);
 
         public override void Update(World w, float dt) {
@@ -149,6 +149,7 @@ namespace GameProject {
                 prey.Heading = MathF.Atan2(f.Y, f.X) + _side;
                 _full = k;
                 _girth = prey.Girth;
+                _long = prey is Cyclops ? 2.4f : 1.75f;
                 prey.Melted = Math.Clamp((t - Pull - Down) / Melt, 0f, 1f);
                 if (before < Pull + Down && t >= Pull + Down) {
                     _gut.Add(prey.Tint, prey.Bite * 1.8f, 0.3f, 0.1f);
@@ -187,7 +188,7 @@ namespace GameProject {
                 wide *= MathF.Sqrt(MathF.Max(1f - foot * foot * 0.94f, 0f));
                 float w = fat * wide * (1f + 0.03f * MathF.Sin(s * 21f - _time * 0.6f));
                 if (meal > 0f) {
-                    float x = (s - gulp) / (_girth * 1.75f / _body.Length);
+                    float x = (s - gulp) / (_girth * _long / _body.Length);
                     // The lips close around it.
                     float lip = MathF.Min(s * _body.Length / (_girth * 0.8f + 1f), 1f);
                     w = MathF.Max(w, (_girth + 9f) * meal * MathF.Sqrt(MathF.Max(1f - x * x, 0f) * lip * (2f - lip)) + w * 0.25f * lip * Bump(x, 0f, 1.2f));
@@ -346,7 +347,7 @@ namespace GameProject {
         Organism _prey;
         Vector2 _stuck;
         int _arm = -1, _link;
-        float _time, _wait, _shut, _full, _girth, _bud, _tilt, _side, _grip = 1f;
+        float _time, _wait, _shut, _full, _girth, _long = 1.75f, _bud, _tilt, _side, _grip = 1f;
         bool _held;
         static readonly Ink _clear = new(0.76f, 0.74f, 0.7f), _brown = new(0.66f, 0.44f, 0.16f);
     }
