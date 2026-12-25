@@ -120,6 +120,7 @@ namespace GameProject {
             for (int i = 0; i < 5; i++) w.Organisms.Add(new Pleurosigma(Anywhere(), Rng.Range(-20f, 20f), false));
             for (int i = 0; i < 6; i++) w.Organisms.Add(new Asterionella(Anywhere(), Rng.Range(-26f, 26f)));
             w.Organisms.Add(new Bacillaria(Anywhere(), Rng.Range(-20f, 20f)));
+            for (int i = 0; i < 2; i++) Sprout(w, Anywhere(), 1f, w.Organisms);
             Root(w, true, w.Organisms);
             Root(w, false, w.Organisms);
         }
@@ -170,6 +171,7 @@ namespace GameProject {
             else if (w.Count<Tardigrade>() < 2) w.Add(new Tardigrade(at, z));
             else if (w.Count<WaterFlea>() < 3) w.Add(new WaterFlea(at, z * 0.3f, 0.7f));
             else if (w.Count<Stentor>() < 3) Settle(w);
+            else if (w.Count<Pythium>() < 1) Sprout(w, at, 0f);
         }
         /// <summary>A young trumpet swims off and attaches itself somewhere else.</summary>
         public static void Settle(World w) {
@@ -179,6 +181,23 @@ namespace GameProject {
                 w.Add(new Stentor(at, z, facing) { Energy = 0.6f });
                 return;
             }
+        }
+
+        /// <summary>A spore finds a piece of debris that's near and in focus.</summary>
+        public static void Sprout(World w, Vector2 near, float grown, System.Collections.Generic.List<Organism> to = null) {
+            (Vector2 At, float Z, float Heading) best = default;
+            float least = float.MaxValue;
+            for (int tries = 0; tries < 16; tries++) {
+                (Vector2 At, float Z, float Heading) spot = OnDebris(w);
+                float far = World.Delta(near, spot.At).Length() + MathF.Abs(spot.Z) * 25f;
+                foreach (Organism o in w.Organisms) if (o is Pythium or Mycelium && World.Delta(o.Position, spot.At).Length() < 500f) far += 2000f;
+                if (far >= least) continue;
+                least = far;
+                best = spot;
+            }
+            var p = new Pythium(best.At, Math.Clamp(best.Z, -14f, 14f), best.Heading, grown);
+            if (to == null) w.Add(p);
+            else to.Add(p);
         }
 
         /// <summary>A Hydra finds a spot, as far away as possible from the others.</summary>

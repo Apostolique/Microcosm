@@ -14,6 +14,7 @@ In the pond:
 * Algae: Volvox, Spirogyra, Oscillatoria, Micrasterias, Chlamydomonas, and Euglena.
 * Diatoms: Pinnularia, Navicula, Gyrosigma, Asterionella (a star), and Bacillaria (a raft of rods that slide along each other). Some are empty shells.
 * Fungi: Aspergillus and budding yeast.
+* Pythium, a water mold on the debris. Its spore sacs fill up, split into hundreds of cells, and open, then the spores swim off to start over somewhere else.
 * Amoeba proteus, Arcella (in its shell), and Actinophrys.
 * Parasites: a suctorian that multiplies inside Nassula, and Holospora, bacteria that fill the nucleus of some Paramecium.
 * Hundreds of tiny Cyclidium that crowd around the biggest debris, and clusters of golden cysts, where other ciliates wait for better days.
@@ -65,7 +66,7 @@ Everything that moves spends energy and has to get it back:
 
 A well fed cell divides. A starved Paramecium, Stentor, Loxodes, Coleps, Halteria, Lacrymaria, Nassula, Didinium, water flea, nematode, gastrotrich, Noctiluca, or ostracod bursts open and spills what it had inside, then the bacteria grow on it and Coleps comes to clean up. What a hunter swallows goes in whole, and you can watch it dissolve in there. An amoeba closes two arms around its catch first. Didinium sticks its snout into a Paramecium, whirls around with it, folds it in half, and swallows it. It's round after that, and doesn't hunt again until there's room. You can watch a Hydra catch a water flea with one of its arms, bring it to its mouth, and stretch around it. Nassula swallows Oscillatoria like spaghetti, and the food in it goes from green to gold to purple. A young suctorian that finds a Nassula settles on its skin, sinks in, and divides until its host dies. In the moss, a tardigrade grabs a rotifer by the foot and sucks it dry. Its stomach turns orange, and only the empty skin drifts away.
 
-It's simpler than the real thing though. Each species has a maximum, and when one gets too rare a few swim in from outside the view, so it never fully dies out. Volvox, Spirogyra, Micrasterias, the bigger diatoms, the seaweed, the moss, the fungi, the tiny ciliates, and the cysts aren't part of the food chain.
+It's simpler than the real thing though. Each species has a maximum, and when one gets too rare a few swim in from outside the view, so it never fully dies out. Volvox, Spirogyra, Micrasterias, the bigger diatoms, the seaweed, the moss, the fungi, the water mold, the tiny ciliates, and the cysts aren't part of the food chain.
 
 ## Touch
 
