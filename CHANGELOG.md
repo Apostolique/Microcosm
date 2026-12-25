@@ -8,6 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - Nothing yet!
 
+## [1.6.0] - 2026-12-25
+
+### Added
+
+- A moss sample, with moss leaves, orange rotifers, tardigrades that hunt them, and Euglypha.
+- Gastrotrichs, in the pond and in the moss.
+
 ## [1.5.0] - 2026-12-25
 
 ### Added
@@ -116,7 +123,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Settings for the light, the captions, the eyepiece, the auto tour, fullscreen, and vertical sync.
 - Builds for Windows, Linux, and the browser.
 
-[Unreleased]: https://github.com/Apostolique/Microcosm/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/Apostolique/Microcosm/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/Apostolique/Microcosm/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/Apostolique/Microcosm/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/Apostolique/Microcosm/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/Apostolique/Microcosm/compare/v1.2.2...v1.3.0
