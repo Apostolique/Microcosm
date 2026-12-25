@@ -41,12 +41,13 @@ namespace GameProject {
             public Vector4[] Nodes;
         }
 
-        public static float BlurScale(int height) => height / 1080f;
+        public static float BlurScale(int shortSide) => shortSide / 1080f;
 
         public void Draw(Microscope scope, RenderTarget2D output, int width, int height, float time) {
             Resize(width, height);
-            float ppm = scope.PixelsPerUm(height);
-            float blurScale = BlurScale(height);
+            int side = Math.Min(width, height);
+            float ppm = scope.PixelsPerUm(side);
+            float blurScale = BlurScale(side);
             bool adds = scope.Optics is Optics.Darkfield or Optics.Fluorescence or Optics.Phase;
 
             Geometry.Upload();
@@ -59,7 +60,7 @@ namespace GameProject {
 
             Set("LightColor", look.Light);
             Set("Haze", look.Haze);
-            Set("Aspect", new Vector2((float)width / height, 1f));
+            Set("Aspect", new Vector2(width, height) / side);
             Set("Drift", scope.Position * 0.0004f + new Vector2(time * 0.0015f, 0f));
             Pass("Background", _light, null, BlendState.Opaque);
 

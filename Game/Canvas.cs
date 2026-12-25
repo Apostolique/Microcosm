@@ -18,13 +18,13 @@ namespace GameProject {
 
         public void Begin(Microscope scope, int width, int height, float time) {
             Time = time;
-            _ppm = scope.PixelsPerUm(height);
+            _ppm = scope.PixelsPerUm(Math.Min(width, height));
             Detail = scope.PixelsPerUm(1080f);
             Camera = scope.Position;
             _focus = scope.Focus;
             HalfView = new Vector2(width, height) * 0.5f / _ppm;
             _cone = scope.Cone;
-            G.Clear(_cone * _ppm, Renderer.BlurScale(height));
+            G.Clear(_cone * _ppm, Renderer.BlurScale(Math.Min(width, height)));
             _renderer.Amoebas.Clear();
         }
 

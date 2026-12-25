@@ -6,7 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
-- Nothing yet!
+### Added
+
+- Buttons for touch screens to change the light, go to the next species, focus, and open the settings.
+- The layout fits a phone held upright.
+- The settings can pause and open the help.
+- The resolution goes down by itself when the GPU can't keep up.
+
+### Changed
+
+- The captions and the buttons are bigger on phones.
+
+### Fixed
+
+- Text no longer has broken letters on phones.
+- Taps on a phone no longer count twice.
 
 ## [1.0.1] - 2026-12-24
 

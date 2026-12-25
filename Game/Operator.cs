@@ -23,7 +23,7 @@ namespace GameProject {
                 _tourWhenIdle = value;
             }
         }
-        public bool Paused { get; private set; }
+        public bool Paused;
         public Organism Subject { get; private set; }
 
         const float IdleBeforeTour = 75f;
@@ -39,22 +39,23 @@ namespace GameProject {
             Track(dt);
         }
 
-        public void Update(float dt, int width, int height) {
+        public void Update(float dt, Screen screen) {
+            int width = screen.Width, height = screen.Height, side = Math.Min(width, height);
             if (_blocked) {
                 // Whatever is still down was meant for the settings.
-                if (_grab.Held() || TouchPanel.GetState().Count > 0) {
+                if (Clicking(screen) || TouchPanel.GetState().Count > 0) {
                     Wait(dt);
                     return;
                 }
                 _blocked = false;
             }
-            float umPerPixel = _scope.View / height;
+            float umPerPixel = _scope.View / side;
             _fingers.Clear();
             foreach (TouchLocation t in TouchPanel.GetState()) {
                 if (t.State is TouchLocationState.Pressed or TouchLocationState.Moved) _fingers.Add(t.Position);
             }
             bool wasHeld = _held;
-            _held = _grab.Held() || _fingers.Count > 0;
+            _held = Clicking(screen) || _fingers.Count > 0;
             // A finger that lifts leaves no position behind, so the tap ends where it was last seen.
             Vector2 mouse = _fingers.Count > 0 ? _fingers[0] : _touched ? _lastMouse : new Vector2(InputHelper.NewMouse.X, InputHelper.NewMouse.Y);
             _touched = _fingers.Count > 0;
@@ -74,7 +75,7 @@ namespace GameProject {
                 }
             }
 
-            bool pinching = Pinch(width, height, umPerPixel);
+            bool pinching = Pinch(width, height, side, umPerPixel);
             touched |= pinching;
 
             if (pinching) {
@@ -87,7 +88,9 @@ namespace GameProject {
             if (pinching) {
                 _glide = Vector2.Zero;
             } else if (_held) {
-                if (Vector2.DistanceSquared(mouse, _pressedAt) > 36f && !_dragged) {
+                // Fingers are less steady than a mouse.
+                float still = (screen.Touch ? 12f : 6f) * screen.Density;
+                if (Vector2.DistanceSquared(mouse, _pressedAt) > still * still && !_dragged) {
                     _dragged = true;
                     Subject = null;
                 }
@@ -100,7 +103,8 @@ namespace GameProject {
                 _lastMouse = mouse;
             } else if (wasHeld && !_dragged) {
                 touched = true;
-                Follow(Pick(_scope.Position + fromCenter));
+                if (_hud.Help) _hud.Help = false;
+                else Follow(Pick(_scope.Position + fromCenter));
             } else {
                 _scope.Position += _glide * dt;
                 _glide *= MathF.Exp(-4.5f * dt);
@@ -114,7 +118,7 @@ namespace GameProject {
             }
             float focus = (_closer.Held() ? 1f : 0f) - (_farther.Held() ? 1f : 0f);
             if (focus != 0f) {
-                MoveFocus(focus * dt * 16f * MathF.Max(_scope.View / 300f, 0.35f));
+                TurnFocus(focus, dt);
                 touched = true;
             }
 
@@ -124,7 +128,7 @@ namespace GameProject {
                 touched = true;
             }
             if (_nextSpecies.Pressed()) {
-                Follow(NextSpecies());
+                Next();
                 touched = true;
             }
             if (_help.Pressed()) _hud.Help = !_hud.Help;
@@ -154,8 +158,11 @@ namespace GameProject {
             Track(dt);
         }
 
+        /// <summary>Browsers follow a tap with a click of their own, which would count twice.</summary>
+        bool Clicking(Screen screen) => !screen.Touch && _grab.Held();
+
         /// <summary>Two fingers move and zoom together.</summary>
-        bool Pinch(int width, int height, float umPerPixel) {
+        bool Pinch(int width, int height, int side, float umPerPixel) {
             if (_fingers.Count < 2) {
                 _apart = 0f;
                 return false;
@@ -166,7 +173,7 @@ namespace GameProject {
                 Subject = null;
                 _scope.Position -= (middle - _between) * umPerPixel;
                 _scope.TargetView = Math.Clamp(_scope.TargetView * _apart / apart, Microscope.MinView, Microscope.MaxView);
-                _zoomAt = (middle - new Vector2(width, height) * 0.5f) / height;
+                _zoomAt = (middle - new Vector2(width, height) * 0.5f) / side;
             }
             _apart = apart;
             _between = middle;
@@ -174,6 +181,15 @@ namespace GameProject {
         }
 
         public void TakeOver() => Touring = false;
+        public void Next() {
+            Follow(NextSpecies());
+            Touring = false;
+        }
+        /// <summary>Turns the focus knob for as long as it's called. 1 goes up and -1 goes down.</summary>
+        public void TurnFocus(float way, float dt) {
+            MoveFocus(way * dt * 16f * MathF.Max(_scope.View / 300f, 0.35f));
+            Touring = false;
+        }
 
         void MoveFocus(float by) {
             _focusOffset += by;

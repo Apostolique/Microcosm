@@ -54,7 +54,7 @@ It's simpler than the real thing though. Each species has a maximum, and when on
 | `F11` | Fullscreen |
 | `Esc` | Quit (desktop only) |
 
-On a touch screen, one finger drags, a tap follows, and two fingers zoom. A `Settings` button shows up in the corner when you move the mouse or touch the screen. You can change the light and the captions there without a keyboard. Focusing, pausing, and going to the next species still need one.
+On a touch screen, one finger drags, a tap follows, and two fingers zoom. Touching the screen brings up buttons for the light, the next species, the focus, and the settings. With a mouse, a `Settings` button shows up in the corner when you move it.
 
 The auto tour is on at the start. It stops when you touch something and comes back after 75 seconds without input. You can turn that off in the settings.
 
@@ -82,6 +82,8 @@ You can then zip what's inside `artifacts/web/wwwroot` and upload it to itch.io 
 Light goes through a specimen, so nothing here has a surface to shade. Every shape adds two things to a floating point buffer: how much light it absorbs per color channel, and how much it slows the light down. A last pass turns that into an image. Brightfield uses the absorption, DIC uses the slope of the delay, phase contrast compares the delay with what's around it, darkfield and fluorescence turn both into light on a black background.
 
 Shapes are split over five focus layers by their distance to the focal plane. Each layer has a fixed blur, and a shape between two layers fades from one to the other. The two widest blurs use the complex number trick to get a round disc out of a horizontal and a vertical pass.
+
+The pond is drawn with fewer pixels when frames take too long. It goes down a step at a time to 40% of the resolution, and goes back when that doesn't help. The captions and the settings always use the whole resolution. Phones start lower, at about a megapixel.
 
 ## Checking the look
 

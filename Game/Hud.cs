@@ -34,42 +34,57 @@ namespace GameProject {
             _notice = 2.2f;
         }
 
-        public void Draw(Microscope scope, float width, float height, bool touring) {
-            if (!Visible) return;
-            float s = MathF.Max(height / 1080f, 0.55f);
-            float left = 96f * s, top = 92f * s;
+        public void Draw(Microscope scope, Screen screen, bool touring) {
+            if (!Visible && !Help) return;
+            float width = screen.Width, height = screen.Height;
+            float s = screen.Scale(0.55f);
+            float margin = MathF.Min(96f * s, width * 0.07f), top = MathF.Min(92f * s, width * 0.12f), bottom = MathF.Min(96f * s, width * 0.1f);
+            // The buttons for fingers take the bottom when there's no room next to them.
+            if (screen.Touch && screen.IsTall) bottom += 100f * s;
             Color ink = Color.White;
 
             _batch.Begin();
-            if (_subject != null && _shown > 0f) Text(_subject, new Vector2(left, top), 44f * s, ink * _shown);
-            string zoom = $"{(int)(MathF.Round(scope.Magnification / 10f) * 10f)}x  {Name(scope.NextOptics)}";
-            Text(zoom, new Vector2(left, top + (_subject != null ? 54f : 0f) * s), 30f * s, ink);
+            if (Visible) {
+                if (_subject != null && _shown > 0f) {
+                    float fit = MathF.Min(1f, (width - margin * 2f) / _font.MeasureString(_subject, 44f * s).X);
+                    Text(_subject, new Vector2(margin, top), 44f * s * fit, ink * _shown);
+                }
+                string zoom = $"{(int)(MathF.Round(scope.Magnification / 10f) * 10f)}x  {Name(scope.NextOptics)}";
+                Text(zoom, new Vector2(margin, top + (_subject != null ? 54f : 0f) * s), 30f * s, ink);
 
-            // The longest round length that fits in a fifth of the screen.
-            float ppm = height / scope.View;
-            float most = width * 0.2f / ppm;
-            float unit = MathF.Pow(10f, MathF.Floor(MathF.Log10(most)));
-            float length = most >= unit * 5f ? unit * 5f : most >= unit * 2f ? unit * 2f : unit;
-            var end = new Vector2(width - 96f * s, height - 96f * s);
-            float bar = length * ppm;
-            _batch.FillRectangle(end - new Vector2(bar, 0f) + new Vector2(1f, 1f) * s, new Vector2(bar, 3f * s), Color.Black * 0.35f);
-            _batch.FillRectangle(end - new Vector2(bar, 0f), new Vector2(bar, 3f * s), ink);
-            string label = length.ToString("0", CultureInfo.InvariantCulture) + " µm";
-            Text(label, end - new Vector2(_font.MeasureString(label, 36f * s).X, 48f * s), 36f * s, ink);
+                // The longest round length that fits.
+                float ppm = scope.PixelsPerUm(MathF.Min(width, height));
+                float most = MathF.Max(width * 0.2f, MathF.Min(width * 0.35f, 220f * s)) / ppm;
+                float unit = MathF.Pow(10f, MathF.Floor(MathF.Log10(most)));
+                float length = most >= unit * 5f ? unit * 5f : most >= unit * 2f ? unit * 2f : unit;
+                var end = new Vector2(width - margin, height - bottom);
+                float bar = length * ppm;
+                _batch.FillRectangle(end - new Vector2(bar, 0f) + new Vector2(1f, 1f) * s, new Vector2(bar, 3f * s), Color.Black * 0.35f);
+                _batch.FillRectangle(end - new Vector2(bar, 0f), new Vector2(bar, 3f * s), ink);
+                string label = length.ToString("0", CultureInfo.InvariantCulture) + " µm";
+                Text(label, end - new Vector2(_font.MeasureString(label, 36f * s).X, 48f * s), 36f * s, ink);
 
-            if (_notice > 0f) Text(_text, new Vector2(left, height - 134f * s), 30f * s, ink * MathF.Min(_notice, 1f));
-            else if (Hint > 0f && !Help) Text(touring ? "Drag or scroll to take over. H for help" : "H for help", new Vector2(left, height - 134f * s), 28f * s, ink * MathF.Min(Hint, 1f));
+                string hint = screen.Touch ? touring ? "Drag or pinch to take over" : "" : touring ? "Drag or scroll to take over. H for help" : "H for help";
+                // A tall screen has no room for both on one line.
+                var low = new Vector2(margin, height - bottom - (screen.IsTall ? 104f : 38f) * s);
+                if (_notice > 0f) Text(_text, low, 30f * s, ink * MathF.Min(_notice, 1f));
+                else if (Hint > 0f && !Help) Text(hint, low, 28f * s, ink * MathF.Min(Hint, 1f));
+            }
 
             if (Help) {
-                float line = 34f * s;
-                float widest = 0f;
-                foreach (var (_, does) in Lines) widest = MathF.Max(widest, _font.MeasureString(does, 24f * s).X);
-                var size = new Vector2(widest + 336f * s, line * Lines.Length + 64f * s);
-                Vector2 at = (new Vector2(width, height) - size) * 0.5f;
-                _batch.FillRectangle(at, size, new Color(4, 10, 14) * 0.82f, 14f * s);
-                for (int i = 0; i < Lines.Length; i++) {
-                    Text(Lines[i].Key, at + new Vector2(36f * s, 32f * s + i * line), 24f * s, ink);
-                    Text(Lines[i].Does, at + new Vector2(300f * s, 32f * s + i * line), 24f * s, ink * 0.85f);
+                (string Key, string Does)[] lines = screen.Touch ? Fingers : Lines;
+                float keys = 0f, widest = 0f;
+                foreach ((string key, string does) in lines) {
+                    keys = MathF.Max(keys, _font.MeasureString(key, 24f).X);
+                    widest = MathF.Max(widest, _font.MeasureString(does, 24f).X);
+                }
+                var size = new Vector2(keys + widest + 120f, 34f * lines.Length + 64f);
+                float h = MathF.Min(s * (screen.Touch ? 1.3f : 1f), MathF.Min(width * 0.94f / size.X, height * 0.94f / size.Y));
+                Vector2 at = (new Vector2(width, height) - size * h) * 0.5f;
+                _batch.FillRectangle(at, size * h, new Color(4, 10, 14) * 0.88f, 14f * h);
+                for (int i = 0; i < lines.Length; i++) {
+                    Text(lines[i].Key, at + new Vector2(36f, 32f + i * 34f) * h, 24f * h, ink);
+                    Text(lines[i].Does, at + new Vector2(84f + keys, 32f + i * 34f) * h, 24f * h, ink * 0.85f);
                 }
             }
             _batch.End();
@@ -101,6 +116,15 @@ namespace GameProject {
             ("C", "hide the captions"),
             ("O", "settings"),
             ("F11", "fullscreen"),
+        ];
+
+        static readonly (string Key, string Does)[] Fingers = [
+            ("Drag", "move the stage"),
+            ("Pinch", "zoom"),
+            ("Tap", "follow an organism"),
+            ("+ and -", "focus up and down"),
+            ("Light", "change the light"),
+            ("Next", "next species"),
         ];
 
         readonly ShapeBatch _batch;

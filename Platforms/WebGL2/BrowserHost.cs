@@ -6,6 +6,12 @@ namespace GameProject {
         /// <summary>A value from the page's address, like `?args=--bench`. Empty when it isn't there.</summary>
         [JSImport("globalThis.microcosmOption")]
         public static partial string Option(string name);
+        /// <summary>Physical pixels for each pixel of the page.</summary>
+        [JSImport("globalThis.microcosmDensity")]
+        public static partial double Density();
+        /// <summary>Whether the main thing that points at the page is a finger.</summary>
+        [JSImport("globalThis.microcosmCoarse")]
+        public static partial bool Coarse();
         /// <summary>What the browser remembers under a name. Empty when there's nothing, or when the page isn't allowed to remember.</summary>
         [JSImport("globalThis.microcosmLoad")]
         public static partial string Load(string name);

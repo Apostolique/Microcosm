@@ -7,7 +7,7 @@ using Microsoft.Xna.Framework.Input;
 using Microsoft.Xna.Framework.Input.Touch;
 
 namespace GameProject {
-    /// <summary>The settings, and the button in the corner that opens them for whoever doesn't have a keyboard.</summary>
+    /// <summary>The settings, and the buttons for whoever doesn't have a keyboard.</summary>
     public sealed class Panel {
         public Panel(Game game, ShapeFont font) {
             GuiHelper.Setup(game, font);
@@ -24,20 +24,23 @@ namespace GameProject {
         public bool Busy { get; private set; }
 
         /// <summary>Returns true when something was changed.</summary>
-        public bool Update(GameTime time, int height, Microscope scope, Hud hud, Settings settings, Action quit) {
+        public bool Update(GameTime time, Screen screen, Microscope scope, Hud hud, Operator hands, Settings settings, Action quit) {
             bool changed = false, wasOpen = IsOpen;
             if (_toggle.Pressed()) IsOpen = !IsOpen;
 
-            // The button is only there while the mouse moves, like the controls of a video.
+            // The buttons are only there while something moves, like the controls of a video.
             if (InputHelper.NewMouse.Position != InputHelper.OldMouse.Position || TouchPanel.GetState().Count > 0) _awake = 2.5f;
-            _awake -= (float)time.ElapsedGameTime.TotalSeconds;
+            float dt = (float)time.ElapsedGameTime.TotalSeconds;
+            _awake -= dt;
 
-            _ui.Scale = MathF.Max(height / 1080f, 0.55f);
+            _ui.Scale = screen.Scale(screen.Touch ? 0.75f : 0.55f);
             _ui.Bindings = wasOpen ? _all : _pointer;
             _ui.UpdateStart(time);
             Busy = IsOpen || wasOpen;
             if (!IsOpen) {
-                if (_awake > 0f) {
+                if (_awake > 0f && !hud.Help && screen.Touch) {
+                    Fingers(screen, dt, scope, hands);
+                } else if (_awake > 0f && !hud.Help) {
                     Dock.Put(_ui.Width - 260f, 84f, _ui.Width - 96f, 150f);
                     Button b = Button.Put("Settings", 28);
                     Busy |= b.Interaction.Hovered || b.Interaction.Pressed || b.Clicked;
@@ -51,10 +54,11 @@ namespace GameProject {
 
                 Label.Put("Light", 24, Theme.Text * 0.7f);
                 int light = (int)scope.NextOptics;
-                for (int row = 0; row < 2; row++) {
+                int across = _ui.Width < 620f ? 2 : 3;
+                for (int row = 0; row * across < _lights.Length; row++) {
                     _ui.PushId(row);
                     Horizontal.Push().Spacing = 26f;
-                    for (int i = row * 3; i < Math.Min(row * 3 + 3, _lights.Length); i++) {
+                    for (int i = row * across; i < Math.Min((row + 1) * across, _lights.Length); i++) {
                         if (RadioButton.Put(ref light, i, _lights[i], 28).Changed) scope.SetOptics((Optics)i);
                     }
                     Horizontal.Pop();
@@ -67,6 +71,7 @@ namespace GameProject {
                     settings.AutoTour = tour;
                     changed = true;
                 }
+                Checkbox.Put(ref hands.Paused, "Pause", 28);
                 changed |= Checkbox.Put(ref hud.Visible, "Captions", 28).Changed;
                 changed |= Checkbox.Put(ref scope.Eyepiece, "Look through the eyepiece", 28).Changed;
 #if !BROWSER
@@ -80,6 +85,10 @@ namespace GameProject {
 #endif
                 Horizontal.Push().Spacing = 14f;
                 if (Button.Put("Close", 28).Clicked) IsOpen = false;
+                if (Button.Put("Help", 28).Clicked) {
+                    IsOpen = false;
+                    hud.Help = true;
+                }
 #if !BROWSER
                 if (Button.Put("Quit", 28).Clicked) quit();
 #endif
@@ -88,6 +97,44 @@ namespace GameProject {
             }
             _ui.UpdateEnd(time);
             return changed;
+        }
+        void Fingers(Screen screen, float dt, Microscope scope, Operator hands) {
+            const float side = 24f, tall = 60f;
+            float middle = _ui.Width * 0.5f, end = _ui.Width - side;
+            Dock.Put(middle - 175f, _ui.Height - side - tall, middle + 175f, _ui.Height - side);
+            Horizontal.Push().Spacing = 14f;
+            if (Tapped(Button.Put("Light", 32))) {
+                scope.SetOptics((Optics)(((int)scope.NextOptics + 1) % _lights.Length));
+                hands.TakeOver();
+            }
+            if (Tapped(Button.Put("Next", 32))) hands.Next();
+            if (Tapped(Button.Put("Settings", 32))) IsOpen = true;
+            Horizontal.Pop();
+
+            // The focus knob goes by the thumb of the right hand.
+            float knob = _ui.Height * 0.5f - 90f;
+            Dock.Put(end - 72f, knob, end, knob + 180f);
+            Vertical v = Vertical.Push();
+            v.Spacing = 12f;
+            v.Align = CrossAlign.Center;
+            Button up = Knob("+");
+            Label.Put("Focus", 22).Padding = 0;
+            Button down = Knob("−");
+            Vertical.Pop();
+            Tapped(up);
+            Tapped(down);
+            float way = (up.Interaction.Pressed ? 1f : 0f) - (down.Interaction.Pressed ? 1f : 0f);
+            if (way != 0f) hands.TurnFocus(way, dt);
+        }
+        static Button Knob(string text) {
+            Button b = Button.Put(isAbsoluteId: false, id: text[0]);
+            Block.Put(66f, 60f);
+            Label.Put(text, 40);
+            return b;
+        }
+        bool Tapped(Button b) {
+            Busy |= b.Interaction.Hovered || b.Interaction.Pressed || b.Clicked;
+            return b.Clicked;
         }
         /// <summary>True on the frame the fullscreen box is clicked.</summary>
         public bool FullscreenClicked;

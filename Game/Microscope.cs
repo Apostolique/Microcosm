@@ -14,7 +14,7 @@ namespace GameProject {
         /// <summary>Depth of the focal plane, in micrometers.</summary>
         public float Focus;
         public float TargetFocus;
-        /// <summary>Height of the view, in micrometers.</summary>
+        /// <summary>How many micrometers fit across the short side of the screen.</summary>
         public float View = 420f;
         public float TargetView = 420f;
         public Optics Optics { get; private set; } = Optics.Dic;
@@ -22,7 +22,7 @@ namespace GameProject {
         public float Lamp { get; private set; }
         public bool Eyepiece;
 
-        public float PixelsPerUm(float screenHeight) => screenHeight / View;
+        public float PixelsPerUm(float shortSide) => shortSide / View;
         /// <summary>A 1080p frame that covers 557 micrometers from top to bottom counts as 100x.</summary>
         public float Magnification => 100f * 557f / View;
         /// <summary>Blur diameter in micrometers for each micrometer out of focus. Stronger objectives take in a wider cone of light.</summary>

@@ -69,6 +69,17 @@
 
     <script>
         globalThis.microcosmOption = function (name) { return new URLSearchParams(location.search).get(name) || ''; };
+        // Shaders don't say how precise their textures are, and phones then round what they read. Text finds its outlines
+        // through numbers in a texture that need every bit, so letters would come out broken.
+        const setSource = WebGL2RenderingContext.prototype.shaderSource;
+        WebGL2RenderingContext.prototype.shaderSource = function (shader, source)
+        {
+            if (/sampler2D ps_s4;/.test(source)) source = source.replace('#version 300 es\n', '#version 300 es\nprecision highp sampler2D;\n');
+            setSource.call(this, shader, source);
+        };
+
+        globalThis.microcosmDensity = function () { return window.devicePixelRatio || 1; };
+        globalThis.microcosmCoarse = function () { return matchMedia('(pointer: coarse)').matches; };
         // An embedded page can be denied its storage. The settings are then only kept until it closes.
         globalThis.microcosmLoad = function (name) { try { return localStorage.getItem('microcosm.' + name) || ''; } catch { return ''; } };
         globalThis.microcosmSave = function (name, text) { try { localStorage.setItem('microcosm.' + name, text); } catch { } };

@@ -88,8 +88,14 @@ namespace GameProject {
         protected override void Update(GameTime gameTime) {
             GuiHelper.UpdateSetup(gameTime);
 
+            _device.Update((float)gameTime.ElapsedGameTime.TotalSeconds, GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height);
+            if (!_options.Checking) {
+                _pace.Start(_device.Width, _device.Height, _device.Phone);
+                _pace.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
+            }
+
             bool wasOpen = _panel.IsOpen, wasSynced = _settings.IsVSync;
-            if (_panel.Update(gameTime, GraphicsDevice.Viewport.Height, _scope, _hud, _settings, Exit)) {
+            if (_panel.Update(gameTime, _device, _scope, _hud, _operator, _settings, Exit)) {
                 _operator.TourWhenIdle = _settings.AutoTour;
                 if (_settings.IsVSync != wasSynced) {
                     _graphics.SynchronizeWithVerticalRetrace = _settings.IsVSync;
@@ -112,7 +118,7 @@ namespace GameProject {
 
             float dt = MathF.Min((float)gameTime.ElapsedGameTime.TotalSeconds, 0.05f);
             if (_panel.Busy) _operator.Wait(dt);
-            else _operator.Update(dt, GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height);
+            else _operator.Update(dt, _device);
             _scope.Update(dt);
             long start = Stopwatch.GetTimestamp();
             if (!_operator.Paused) _world.Update(dt, _scope.Position, HalfView);
@@ -124,21 +130,24 @@ namespace GameProject {
         }
 
         protected override void Draw(GameTime gameTime) {
-            Render(null, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight);
+            Render(null, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight, _pace.Scale);
             _panel.Draw(gameTime);
 
             base.Draw(gameTime);
         }
 
-        Vector2 HalfView => new Vector2(_scope.View * GraphicsDevice.Viewport.AspectRatio, _scope.View) * 0.5f;
+        Vector2 HalfView => Half(GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height);
+        Vector2 Half(int width, int height) => new Vector2(width, height) * (0.5f / _scope.PixelsPerUm(Math.Min(width, height)));
 
-        void Render(RenderTarget2D target, int width, int height) {
+        void Render(RenderTarget2D target, int width, int height, float scale = 1f) {
             long start = Stopwatch.GetTimestamp();
-            _canvas.Begin(_scope, width, height, _world.Time);
+            int w = Math.Max((int)(width * scale), 1), h = Math.Max((int)(height * scale), 1);
+            _canvas.Begin(_scope, w, h, _world.Time);
             _world.Draw(_canvas);
             long built = Stopwatch.GetTimestamp();
-            _renderer.Draw(_scope, target, width, height, _world.Time);
-            _hud.Draw(_scope, width, height, _operator.Touring);
+            _renderer.Draw(_scope, target, w, h, _world.Time);
+            if (target != null) _device.Update(0f, width, height);
+            _hud.Draw(_scope, _device, _operator.Touring);
             _building += built - start;
             _submitting += Stopwatch.GetTimestamp() - built;
             if (_options.Bench) Report();
@@ -147,7 +156,7 @@ namespace GameProject {
         void Film(RenderTarget2D target, string folder) {
             Directory.CreateDirectory(folder);
             const float dt = 1f / 60f;
-            var half = new Vector2((float)target.Width / target.Height, 1f) * (_scope.View * 0.5f);
+            Vector2 half = Half(target.Width, target.Height);
             for (int f = 0; f < _options.Film * 60f; f++) {
                 _operator.Track(dt);
                 _scope.Update(dt);
@@ -283,6 +292,8 @@ namespace GameProject {
         readonly GraphicsDeviceManager _graphics;
         readonly DevOptions _options;
         readonly Microscope _scope = new();
+        readonly Screen _device = new();
+        readonly Pace _pace = new();
         Renderer _renderer;
         Canvas _canvas;
         World _world;
