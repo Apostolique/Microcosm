@@ -296,12 +296,16 @@ namespace GameProject {
                 if (i > 0) p += dir * reach / (b.Stalk.Length - 1f);
                 b.Stalk[i] = p + new Vector2(-dir.Y, dir.X) * (MathF.Sin(k * 50f) * coil * MathF.Sin(MathF.PI * k));
             }
-            float size = b.Size * (0.35f + 0.65f * b.Grown);
+            Form(b.Body, p, angle + sway * 0.7f, Z + b.Z, b.Size * (0.35f + 0.65f * b.Grown), b.Size, shut, sway * 0.5f);
+        }
+        /// <summary>Puts a bell on the end of a stalk.</summary>
+        /// <param name="full">Its size once it's grown.</param>
+        internal static void Form(Body body, Vector2 p, float angle, float z, float size, float full, float shut, float bend) {
             float length = 46f * size * (1f - 0.22f * shut);
-            Body body = b.Body;
-            body.Rest = 46f * b.Size;
-            body.Girth = 18.6f * b.Size;
-            body.Bend(p + dir * length * 0.5f, angle + sway * 0.7f, length, sway * 0.5f);
+            var dir = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
+            body.Rest = 46f * full;
+            body.Girth = 18.6f * full;
+            body.Bend(p + dir * length * 0.5f, angle, length, bend);
             body.Anchor(p);
             for (int i = 0; i < body.N; i++) {
                 float s = body.At[i];
@@ -309,7 +313,7 @@ namespace GameProject {
                 bell = MathHelper.Lerp(bell, 1.8f, MathF.Pow(Math.Clamp((s - 0.38f) / 0.62f, 0f, 1f), 1.9f));
                 float ball = 18.5f * MathF.Pow(MathF.Max(MathF.Sin(MathF.PI * MathF.Min(s * 0.94f + 0.03f, 1f)), 0f), 0.6f) + 1f;
                 body.Width[i] = MathHelper.Lerp(bell, ball, shut) * size;
-                body.Depth[i] = Z + b.Z;
+                body.Depth[i] = z;
             }
         }
 
@@ -317,7 +321,6 @@ namespace GameProject {
             Span<Vector3> stalk = stackalloc Vector3[Links];
             Span<Vector3> core = stackalloc Vector3[Links];
             foreach (Bell b in _bells) {
-                float open = 1f - b.Shut;
                 Vector3 origin = c.At(b.Stalk[0], Z + b.Z);
                 for (int i = 0; i < stalk.Length; i++) {
                     Vector2 d = b.Stalk[i] - b.Stalk[0];
@@ -329,23 +332,26 @@ namespace GameProject {
                 c.Thread(stalk, 2.5f, 2.5f, Ink.Cytoplasm, 0.3f, 0.2f);
                 c.Thread(core, 0.75f, 0.75f, Ink.Cytoplasm, 1.2f, 0.9f);
 
-                Body body = b.Body;
-                body.Skin(c, Kind.Ciliate, _skin, 0.24f, 0.42f, 6f, b.Seed, 0.12f);
-                // Horseshoe nucleus.
-                for (int i = 0; i < 9; i++) {
-                    float a = (i / 8f - 0.5f) * 3.9f;
-                    c.Bead(body.On(c, 0.42f + 0.15f * MathF.Cos(a), 0.55f * MathF.Sin(a), 0.3f), 3.3f * b.Size, _nucleus, 0.85f, 0.2f, 0f, 0.3f, i);
-                }
-                for (int i = 0; i < 7; i++) {
-                    float h = Rng.Hash(i * 31 + (int)(b.Seed * 100f)), g = Rng.Hash(i * 57 + 5);
-                    float turn = _time * 0.12f + h * 6.28f;
-                    c.Bead(body.On(c, 0.4f + 0.2f * MathF.Cos(turn), 0.5f * MathF.Sin(turn) * (0.4f + g), g - 0.5f), 1.6f + 2.4f * g, i % 3 == 0 ? Ink.Olive : i % 3 == 1 ? Ink.Rust : Ink.Cytoplasm, 1.1f, 0.6f, 0f, 0.6f, i);
-                }
-                float fill = (_time * 0.13f + b.Seed) % 1f;
-                c.Bead(body.On(c, 0.24f, 0.32f, 0.4f), 5.2f * MathF.Sqrt(fill), Ink.Water, -1.9f * fill, 0f);
-                c.Bead(body.On(c, 0.24f, 0.32f, 0.4f), 5.2f * MathF.Sqrt(fill), Ink.Cytoplasm, 0.2f, 0.2f, 1f);
-                if (open > 0.3f) Crown(c, body, open, b.Size * b.Grown);
+                Paint(c, b.Body, b.Size, b.Grown, b.Shut, b.Seed, _time);
             }
+        }
+        internal static void Paint(Canvas c, Body body, float size, float grown, float shut, float seed, float time) {
+            float open = 1f - shut;
+            body.Skin(c, Kind.Ciliate, _skin, 0.24f, 0.42f, 6f, seed, 0.12f);
+            // Horseshoe nucleus.
+            for (int i = 0; i < 9; i++) {
+                float a = (i / 8f - 0.5f) * 3.9f;
+                c.Bead(body.On(c, 0.42f + 0.15f * MathF.Cos(a), 0.55f * MathF.Sin(a), 0.3f), 3.3f * size, _nucleus, 0.85f, 0.2f, 0f, 0.3f, i);
+            }
+            for (int i = 0; i < 7; i++) {
+                float h = Rng.Hash(i * 31 + (int)(seed * 100f)), g = Rng.Hash(i * 57 + 5);
+                float turn = time * 0.12f + h * 6.28f;
+                c.Bead(body.On(c, 0.4f + 0.2f * MathF.Cos(turn), 0.5f * MathF.Sin(turn) * (0.4f + g), g - 0.5f), (1.6f + 2.4f * g) * size, i % 3 == 0 ? Ink.Olive : i % 3 == 1 ? Ink.Rust : Ink.Cytoplasm, 1.1f, 0.6f, 0f, 0.6f, i);
+            }
+            float fill = (time * 0.13f + seed) % 1f;
+            c.Bead(body.On(c, 0.24f, 0.32f, 0.4f), 5.2f * size * MathF.Sqrt(fill), Ink.Water, -1.9f * fill, 0f);
+            c.Bead(body.On(c, 0.24f, 0.32f, 0.4f), 5.2f * size * MathF.Sqrt(fill), Ink.Cytoplasm, 0.2f, 0.2f, 1f);
+            if (open > 0.3f) Crown(c, body, open, size * grown);
         }
 
         static void Crown(Canvas c, Body body, float open, float size) {

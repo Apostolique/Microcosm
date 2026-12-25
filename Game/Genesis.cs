@@ -88,6 +88,10 @@ namespace GameProject {
                 (Vector2 at, float z, float facing) = OnDebris(w);
                 w.Organisms.Add(new Vorticella(at, z, facing));
             }
+            for (int i = 0; i < 2; i++) {
+                (Vector2 at, float z, float facing) = OnDebris(w);
+                w.Organisms.Add(new Zoothamnium(at, Math.Clamp(z, -10f, 10f), facing));
+            }
             for (int i = 0; i < 3; i++) {
                 Vector2 at = Anywhere();
                 float heading = Rng.Angle();
