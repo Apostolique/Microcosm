@@ -29,6 +29,7 @@ namespace GameProject {
                 if (w.Sample == Sample.Sea) continue;
                 w.Organisms.Add(new Cysts(w.Patches[i], 5 + Rng.Int(8)));
                 if (i % 2 == 0) w.Organisms.Add(new Cysts(w.Patches[i], 1 + Rng.Int(3)));
+                if (w.Sample == Sample.Pond && i < 3) w.Organisms.Add(new Consortium(w.Patches[i]));
             }
         }
         static void Sea(World w) {
