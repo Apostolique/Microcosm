@@ -63,7 +63,10 @@ namespace GameProject {
             Set("LightColor", look.Light);
             Set("Haze", look.Haze);
             Set("Aspect", new Vector2(width, height) / side);
-            Set("Drift", scope.Position * 0.0004f + new Vector2(time * 0.0015f, 0f));
+            // Adding up the steps keeps the clouds from jumping when the stage goes past the seam of the world.
+            _moved += World.Delta(_stage, scope.Position);
+            _stage = scope.Position;
+            Set("Drift", _moved * 0.0004f + new Vector2(time * 0.0015f, 0f));
             Pass("Background", _light, null, BlendState.Opaque);
 
             BlendState combine = adds ? Over : Multiply;
@@ -291,6 +294,7 @@ namespace GameProject {
             AlphaSourceBlend = Blend.One, AlphaDestinationBlend = Blend.Zero,
         };
 
+        Vector2 _stage, _moved;
         readonly GraphicsDevice _gd;
         readonly Effect _specimen, _optics;
         readonly Texture2D _noise;
