@@ -29,7 +29,7 @@ namespace GameProject {
     }
 
     /// <summary>Matches the techniques in `specimen.fx`.</summary>
-    public enum Kind { Blob, Ciliate, Fringe, Filament, Spirogyra, Diatom, Clump, Desmid, Amoeba, Cells, Bladder, Leaf, Bare, Glow }
+    public enum Kind { Blob, Ciliate, Fringe, Filament, Spirogyra, Diatom, Clump, Desmid, Amoeba, Cells, Bladder, Leaf, Bare, Star, Glow }
 
     /// <summary>
     /// Collects the frame's quads. Each one goes in the index lists of the focus layers it touches, so a frame takes

@@ -105,6 +105,11 @@ namespace GameProject {
             for (int i = 0; i < 13; i++) w.Organisms.Add(new SmallCiliate(Anywhere(), Rng.Range(-28f, 28f), i % 3 == 0));
             for (int i = 0; i < 2; i++) w.Organisms.Add(new Amoeba(Anywhere(), Rng.Range(-20f, 0f)));
             for (int i = 0; i < 4; i++) w.Organisms.Add(new Volvox(Anywhere(), Rng.Range(-12f, 12f)));
+            for (int i = 0; i < 4; i++) w.Organisms.Add(new Colony(Colony.Kin.Gonium, Anywhere(), Rng.Range(-14f, 14f)));
+            for (int i = 0; i < 5; i++) w.Organisms.Add(new Colony(Colony.Kin.Eudorina, Anywhere(), Rng.Range(-14f, 14f)));
+            Vector2 synura = Anywhere();
+            for (int i = 0; i < 7; i++) w.Organisms.Add(new Colony(Colony.Kin.Synura, i < 5 ? World.Home(synura + Rng.Disc() * 300f) : Anywhere(), Rng.Range(-20f, 20f)));
+            for (int i = 0; i < 9; i++) w.Organisms.Add(new Pediastrum(Anywhere(), Rng.Range(-16f, 16f), i % 3 == 0));
             for (int i = 0; i < 12; i++) w.Organisms.Add(new Euglena(Anywhere(), Rng.Range(-24f, 24f)));
             for (int i = 0; i < 26; i++) w.Organisms.Add(new Chlamydomonas(Anywhere(), Rng.Range(-30f, 30f)));
             for (int i = 0; i < 8; i++) w.Organisms.Add(new Oscillatoria(Anywhere(), Rng.Range(-28f, 28f)));
@@ -178,6 +183,8 @@ namespace GameProject {
             else if (w.Count<Lacrymaria>() < 3) w.Add(new Lacrymaria(at, z * 0.6f));
             else if (w.Count<Tardigrade>() < 2) w.Add(new Tardigrade(at, z));
             else if (w.Count<WaterFlea>() < 3) w.Add(new WaterFlea(at, z * 0.3f, 0.7f));
+            else if (w.Count<Colony>(o => o.Kind == Colony.Kin.Gonium) < 3) w.Add(new Colony(Colony.Kin.Gonium, at, z * 0.6f));
+            else if (w.Count<Colony>(o => o.Kind == Colony.Kin.Eudorina) < 4) w.Add(new Colony(Colony.Kin.Eudorina, at, z * 0.6f));
             else if (w.Count<Stentor>() < 3) Settle(w);
             else if (w.Count<Pythium>() < 1) Sprout(w, at, 0f);
         }

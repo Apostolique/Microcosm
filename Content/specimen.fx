@@ -469,6 +469,50 @@ float4 LeafPS(PixelInput p) : SV_TARGET {
 }
 
 // Light that the cells make themselves. It goes on top of what the lamp gives, so it skips the layers.
+// Pediastrum: a flat star of cells in rings of 5, 10, and 15 around one in the middle. UV.xy: -1 to 1, z: size.
+// P.z: the number of rings, with the size of the holes in its fraction. P.w: seed.
+float4 StarPS(PixelInput p) : SV_TARGET {
+    float rings = floor(p.P.z), hole = frac(p.P.z);
+    float2 q = p.UV.xy * (rings + 1.05);
+    q += (Noise(p.UV.xy * 0.05 + p.P.w).rg - 0.5) * 0.16;
+    float px = fwidth(q.x) + fwidth(q.y) + 0.0001;
+    float3 near = 9.0;
+    float horn = -9.0;
+    for (int i = 0; i < 31; i++) {
+        float n = i, k = step(0.5, n) + step(5.5, n) + step(15.5, n);
+        if (k <= rings) {
+            float count = max(k * 5.0, 1.0), h = frac(sin(n * 12.9898 + p.P.w * 7.7) * 437.585);
+            float a = (n + 0.22 * h) / count * 6.28319 + k * 1.3 + p.P.w;
+            float2 u = float2(cos(a), sin(a)), to = q - u * k * (0.96 + 0.06 * h);
+            float d = length(to);
+            if (d < near.x) near = float3(d, near.xy);
+            else if (d < near.y) near = float3(near.x, d, near.y);
+            else if (d < near.z) near.z = d;
+            if (k > rings - 0.5) {
+                float2 at = float2(dot(to, u), abs(dot(to, float2(-u.y, u.x)))) - float2(0.12, 0.2);
+                float2 way = float2(0.84, 0.13 + 0.05 * h);
+                float t = saturate(dot(at, way) / dot(way, way));
+                horn = max(horn, lerp(0.33, 0.035, pow(t, 0.6)) - length(at - way * t));
+            }
+        }
+    }
+    float inner = (near.z - near.x) * 0.62 - hole;
+    float d = min(inner, max(0.69 - near.x, horn));
+    float edge = saturate(d / px + 0.5);
+    float size = p.UV.z;
+    float4 m = Noise(p.UV.xy * size * 0.05 + p.P.w), n4 = Noise(p.UV.xy * size * 0.021 + p.P.w * 1.7);
+    float between = (near.y - near.x) * 0.5;
+    float wall = max(exp(-d * d * 420.0), 0.8 * exp(-between * between * 900.0)) * edge;
+    float seat = near.x - 0.13;
+    float fill = smoothstep(0.02, 0.1, d + (n4.g - 0.5) * 0.05) * smoothstep(0.01, 0.07, between);
+    // The tips of the horns are clear.
+    fill *= smoothstep(1.0, 0.72, near.x);
+    float green = fill * (0.42 + m.g * 0.5 + n4.r * 0.4) * (1.0 + 0.7 * exp(-seat * seat * 900.0));
+    float3 density = p.Color.rgb * p.P.y * green + float3(0.2, 0.16, 0.16) * wall * 0.8;
+    float path = (sqrt(saturate(d * 3.0)) * saturate(0.35 + between * 2.0) * 3.4 + m.b * fill * 0.8 + wall * 0.9) * edge * p.P.x;
+    return Output(density, path, p.World.z);
+}
+
 float GlowStrength;
 float4 GlowPS(PixelInput p) : SV_TARGET {
     float r2 = dot(p.UV.xy, p.UV.xy);
@@ -490,4 +534,5 @@ TECHNIQUE(Cells, CellsPS)
 TECHNIQUE(Bladder, BladderPS)
 TECHNIQUE(Leaf, LeafPS)
 TECHNIQUE(Bare, BarePS)
+TECHNIQUE(Star, StarPS)
 TECHNIQUE(Glow, GlowPS)
