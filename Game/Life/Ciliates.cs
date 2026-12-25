@@ -20,6 +20,7 @@ namespace GameProject {
 
         public override string Name => "Loxodes magnus";
         public override float GoodView => 330f;
+        public override float Homing => 0.2f;
         public override float Weight => 6f;
         public override void Outline(Contacts c) => c.Add(_body);
         public override void Touched(World w, in Touch t, float dt) {
@@ -146,6 +147,7 @@ namespace GameProject {
         public bool Jumper => _jumper;
         public override string Name => _jumper ? "Halteria" : "Coleps hirtus";
         public override float GoodView => 130f;
+        public override float Homing => 0.5f;
         public override float Weight => _jumper ? 0.5f : 1f;
         public override void Outline(Contacts c) {
             float wide = _length * (_jumper ? 0.42f : 0.23f);

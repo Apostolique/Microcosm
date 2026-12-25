@@ -28,6 +28,7 @@ namespace GameProject {
         public bool Infected => _guests.Count > 0;
         public override string Name => "Nassula ornata";
         public override float GoodView => 230f;
+        public override float Homing => 0.2f;
         public override float Weight => 4f;
         public override float Grip => 3f;
         public override Vector2 Mouth => World.Home(MouthAt());

@@ -117,7 +117,10 @@ namespace GameProject {
                 float step = MathF.Min(o.Owed, 0.25f);
                 o.Owed = 0f;
                 if (o.Captor != null) Swallow(o, step);
-                else o.Update(this, step);
+                else {
+                    o.Update(this, step);
+                    o.Home(this, step);
+                }
             }
             _contacts.Step(this, dt, camera, halfView);
             if (_births.Count > 0) {
@@ -177,11 +180,16 @@ namespace GameProject {
 
         public string Census() {
             var counts = new SortedDictionary<string, int>();
+            int swim = 0, close = 0;
             foreach (Organism o in Organisms) {
+                if (o.Homing > 0f) {
+                    swim++;
+                    if (Patches.Exists(p => Delta(p.Position, o.Position).Length() < 450f)) close++;
+                }
                 string name = o is SmallCiliate or Diatom ? o.Name.Split(' ')[0] : o.GetType().Name;
                 counts[name] = counts.GetValueOrDefault(name) + 1;
             }
-            return $"{Time,5:0} s  Bacteria {Plankton.Alive}  " + string.Join("  ", System.Linq.Enumerable.Select(counts, k => $"{k.Key} {k.Value}"));
+            return $"{Time,5:0} s  Gathered {100 * close / Math.Max(swim, 1)}%  Bacteria {Plankton.Alive}  " + string.Join("  ", System.Linq.Enumerable.Select(counts, k => $"{k.Key} {k.Value}"));
         }
         public static Vector2 Home(Vector2 p) => new(p.X - Size * MathF.Floor(p.X / Size), p.Y - Size * MathF.Floor(p.Y / Size));
 

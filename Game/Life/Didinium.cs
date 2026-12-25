@@ -24,6 +24,7 @@ namespace GameProject {
 
         public override string Name => "Didinium nasutum";
         public override float GoodView => _held != null ? 330f : 210f;
+        public override float Homing => 0.5f;
         public override float Weight => 4f;
         public override float Girth => _length * 0.27f;
         public override float HalfLength => _length * 0.5f;

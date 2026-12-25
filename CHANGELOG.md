@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Changed
 
+- Most of the swimmers gather around the biggest debris.
 - The skin of the creatures stretches, bunches up, and rolls with their body.
 - Rotifers, tardigrades, gastrotrichs, Hydra, and ostracods have smoother skin, with grain only in patches.
 - The folds on the rotifers are a little crooked.

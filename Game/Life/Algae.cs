@@ -504,6 +504,7 @@ namespace GameProject {
         }
 
         public override string Name => "Euglena gracilis";
+        public override float Homing => 0.25f;
         public override float Weight => 0.8f;
         public override void Outline(Contacts c) => c.Add(_body);
         public override void Touched(World w, in Touch t, float dt) {

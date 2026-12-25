@@ -106,6 +106,23 @@ namespace GameProject {
         public abstract void Update(World w, float dt);
         public abstract void Draw(Canvas c);
 
+        /// <summary>How fast it turns toward the busy patches, in radians per second. It's 0 for whatever lives everywhere.</summary>
+        public virtual float Homing => 0f;
+        /// <summary>Some of them stay out in the open water.</summary>
+        internal readonly bool Loner = Rng.Next() < 0.3f;
+        internal void Home(World w, float dt) {
+            if (Loner || Homing <= 0f || w.Patches.Count == 0) return;
+            float least = float.MaxValue, edge = 0f;
+            Vector2 way = default;
+            foreach (Clump c in w.Patches) {
+                Vector2 d = World.Delta(Position, c.Position);
+                float l = d.LengthSquared();
+                if (l >= least) continue;
+                (least, way, edge) = (l, d, c.Radius * 0.5f + 230f);
+            }
+            if (least > edge * edge) Heading += Math.Clamp(Toward(way), -1f, 1f) * Homing * dt;
+        }
+
         /// <summary>How hard it is to push. Nothing touches it when it's 0.</summary>
         public virtual float Weight => 0f;
         /// <summary>Whether it wants to swallow the other, which has to get close for that.</summary>

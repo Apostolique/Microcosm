@@ -22,6 +22,7 @@ namespace GameProject {
         }
         public override string Name => "Gastrotrich";
         public override float GoodView => 230f;
+        public override float Homing => 0.25f;
         public override float Weight => 3f;
         public override float Girth => _width;
         public override float Meat => 0.35f;

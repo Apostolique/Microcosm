@@ -26,6 +26,7 @@ namespace GameProject {
 
         public override string Name => "Lacrymaria olor";
         public override float GoodView => 330f;
+        public override float Homing => 0.3f;
         public override float Weight => 1.5f;
         public override float Girth => _size * 0.14f;
         public override float Meat => 0.3f;

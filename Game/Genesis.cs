@@ -22,6 +22,8 @@ namespace GameProject {
                 if (w.Patches.Count == patches) break;
                 if (w.Patches.TrueForAll(p => World.Delta(p.Position, o.Position).Length() > 700f)) w.Patches.Add((Clump)o);
             }
+            if (w.Patches.Count == 0) return;
+            foreach (Organism o in w.Organisms) if (o.Homing > 0f && !o.Loner) o.Position = Crowd.Around(w, Rng.Int(w.Patches.Count), 1.4f);
             for (int i = 0; i < w.Patches.Count; i++) {
                 w.Organisms.Add(new Web(w.Patches[i], 14 + Rng.Int(16)));
                 if (w.Sample == Sample.Sea) continue;

@@ -52,7 +52,7 @@ namespace GameProject {
             }
         }
         /// <summary>A spot near the middle of a patch most of the time. Patches are longer than they're wide.</summary>
-        static Vector2 Around(World w, int patch, float spread) {
+        internal static Vector2 Around(World w, int patch, float spread) {
             Clump c = w.Patches[patch];
             float a = patch * 2.1f, reach = (c.Radius * 0.5f + 110f) * spread;
             var u = new Vector2(MathF.Cos(a), MathF.Sin(a));
