@@ -224,17 +224,19 @@ namespace GameProject {
             for (int side = -1; side <= 1; side += 2) {
                 for (int k = 0; k < 2; k++) c.Blob(_body.On(c, 0.182f + 0.03f * k, 0.08f * side, 0.1f), 3.4f, 1.1f, f, Ink.Dark, 1.2f, 0.7f);
             }
-            Span<Vector3> tube = stackalloc Vector3[5];
+            Span<Vector3> tube = stackalloc Vector3[5], needle = stackalloc Vector3[12];
             float thrust = _bite * 0.012f * MathF.Max(MathF.Sin(_time * 9f), 0f);
             for (int side = -1; side <= 1; side += 2) {
                 for (int i = 0; i < tube.Length; i++) tube[i] = _body.On(c, 0.01f + 0.15f * i / 4f, 0.055f * side, 0f);
                 c.Thread(tube, 0.6f, 0.6f, Ink.Cytoplasm, 1.4f, 0.8f);
                 // The needles.
-                for (int i = 0; i < tube.Length; i++) {
-                    float k = i / 4f;
-                    tube[i] = _body.On(c, 0.03f - thrust + 0.115f * k, side * (0.07f + 0.36f * k * k), 0.1f);
+                for (int i = 0; i < needle.Length; i++) {
+                    float k = i / (needle.Length - 1f);
+                    needle[i] = _body.On(c, 0.03f - thrust + 0.115f * k, side * (0.07f + 0.27f * k * k), 0.1f);
                 }
-                c.Thread(tube, 0.5f, 1.7f, Ink.Golden, 2.2f, 1.1f);
+                c.Thread(needle, 0.3f, 0.85f, Ink.Cytoplasm, 1.7f, 1f, 0f, 1e6f, true);
+                // The muscle that holds each one.
+                c.Blob(needle[^1], 3.6f, 2.2f, f, _skin, 1.1f, 0.35f, 0f, 0.3f, 4, 0.2f);
                 c.Bead(_body.On(c, 0.098f, 0.6f * side, 0.15f), 2.3f, Ink.Dark, 0.9f, 1.7f);
             }
             c.Blob(_body.On(c, 0.008f, 0f, 0f) + new Vector3(_body.Forward[0] * 1.5f, 0f), 3.2f, 6.4f, _body.Forward[0], _skin, 1.4f, 0.4f, 0.4f);
@@ -291,7 +293,7 @@ namespace GameProject {
             }
         }
 
-        readonly Body _body = new(46);
+        readonly Body _body = new(96);
         readonly Gut _gut = new();
         readonly Vector4[] _cells = new Vector4[84];
         readonly Foot[] _feet = new Foot[Legs];
