@@ -21,6 +21,7 @@ namespace GameProject {
             _ppm = scope.PixelsPerUm(Math.Min(width, height));
             Detail = scope.PixelsPerUm(1080f);
             Camera = scope.Position;
+            Around(Camera, Vector2.Zero);
             _focus = scope.Focus;
             HalfView = new Vector2(width, height) * 0.5f / _ppm;
             _cone = scope.Cone;
@@ -28,13 +29,20 @@ namespace GameProject {
             _renderer.Amoebas.Clear();
         }
 
-        public bool Visible(Vector2 position, float radius, float z) {
-            Vector2 d = World.Delta(Camera, position);
+        public bool Visible(Vector2 position, float radius, float z) => Sees(World.Delta(Camera, position), radius, z);
+        /// <summary>Same as `Visible`, for something that's already relative to the camera.</summary>
+        public bool Sees(Vector2 d, float radius, float z) {
             float margin = radius + MathF.Min(MathF.Abs(z - _focus) * _cone, 30f / Detail);
             return MathF.Abs(d.X) < HalfView.X + margin && MathF.Abs(d.Y) < HalfView.Y + margin;
         }
+        /// <summary>Places what comes next around a center, so that something across the seam of the world stays whole.</summary>
+        /// <param name="at">Where the center goes, relative to the camera.</param>
+        public void Around(Vector2 center, Vector2 at) {
+            _center = center;
+            _at = at;
+        }
         public Vector3 At(Vector2 position, float z) {
-            Vector2 d = World.Delta(Camera, position);
+            Vector2 d = _at + World.Delta(_center, position);
             return new Vector3(d.X, d.Y, z - _focus);
         }
 
@@ -144,6 +152,7 @@ namespace GameProject {
         }
 
         readonly Renderer _renderer;
+        Vector2 _center, _at;
         float _ppm, _focus, _cone;
     }
 }

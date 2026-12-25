@@ -203,8 +203,19 @@ namespace GameProject {
         public void Draw(Canvas c) {
             Plankton.Draw(c);
             foreach (Organism o in Organisms) {
-                if (c.Visible(o.Center, o.Radius, o.Z)) o.Draw(c);
+                Vector2 center = o.Center, near = Delta(c.Camera, center);
+                // A wide view reaches almost all the way around, so it can see both ends of something across the seam.
+                var far = new Vector2(near.X > 0f ? near.X - Size : near.X + Size, near.Y > 0f ? near.Y - Size : near.Y + Size);
+                Draw(c, o, center, near);
+                Draw(c, o, center, new Vector2(far.X, near.Y));
+                Draw(c, o, center, new Vector2(near.X, far.Y));
+                Draw(c, o, center, far);
             }
+        }
+        static void Draw(Canvas c, Organism o, Vector2 center, Vector2 at) {
+            if (!c.Sees(at, o.Radius, o.Z)) return;
+            c.Around(center, at);
+            o.Draw(c);
         }
 
         readonly Vector2[] _grid = new Vector2[GridX * GridY];
