@@ -7,7 +7,10 @@ namespace GameProject {
     /// cells that slosh around inside of it are its reserves.
     /// </summary>
     public sealed class Tardigrade : Organism {
-        public Tardigrade(Vector2 position, float z) {
+        /// <param name="moss">The yellow kind, that hunts the rotifers it shares its moss with.</param>
+        public Tardigrade(Vector2 position, float z, bool moss = false) {
+            _moss = moss;
+            _skin = moss ? _yellow : _clear;
             Position = position;
             Z = z;
             Heading = Rng.Angle();
@@ -42,7 +45,24 @@ namespace GameProject {
         public override float Grip => 2.6f;
 
         static bool Prey(Organism o) => o is Chlamydomonas or Euglena;
-        public override bool Eats(Organism o) => Prey(o);
+        static bool Game(Organism o) => o is Rotifer { Orange: true };
+        public override bool Eats(Organism o) => Prey(o) || _moss && Game(o);
+        /// <summary>It holds a rotifer by the foot and sucks it dry.</summary>
+        internal override bool Take(World w, Organism prey, float dt) {
+            if (prey is not Rotifer) return base.Take(w, prey, dt);
+            prey.Caught += dt;
+            float k = 1f - MathF.Exp(-dt * 5f);
+            Vector2 f = _body.Forward[0], at = World.Home(_body.Spine[0] - f * 2f);
+            prey.Position = World.Home(prey.Position + World.Delta(prey.Position, at) * k);
+            prey.Z = MathHelper.Lerp(prey.Z, Z, k);
+            prey.Heading += MathHelper.WrapAngle(MathF.Atan2(f.Y, f.X) - prey.Heading) * k;
+            // What stays behind is an empty skin, which drifts apart.
+            prey.Melted = Math.Clamp((prey.Caught - 20f) / 4f, 0f, 1f);
+            prey.Carried();
+            if (prey.Caught < 24f) return false;
+            w.Say(Audio.Cue.Gulp, Mouth, Z, 1f);
+            return true;
+        }
         public override void Digest(Organism prey) {
             base.Digest(prey);
             _gut.Add(prey.Tint, prey.Bite * 1.3f, 0.3f, Rng.Range(-0.3f, 0.3f));
@@ -72,7 +92,9 @@ namespace GameProject {
             }
             Vector2 away = w.Avoid(Mouth, Z, 4f);
             bool eats = w.Time - FedAt < 0.3f;
-            float turn = away == Vector2.Zero || _timer % 6f > 3f ? _turn : Math.Clamp(Toward(away), -1f, 1f) * 0.5f;
+            if (_quarry != null && (_quarry.Gone || _quarry.Captor != null)) _quarry = null;
+            if (_quarry != null && !eats) _go = MathF.Max(_go, 24f);
+            float turn = _quarry != null ? Math.Clamp(Toward(World.Delta(Mouth, _quarry.Position)), -1f, 1f) : away == Vector2.Zero || _timer % 6f > 3f ? _turn : Math.Clamp(Toward(away), -1f, 1f) * 0.5f;
             _go = Microscope.Approach(_go, eats ? 0f : _pace, 1.5f, dt);
             _spin = Microscope.Approach(_spin, turn, 1.2f, dt);
             Heading += _spin * (0.3f + _go / 40f) * dt;
@@ -90,11 +112,16 @@ namespace GameProject {
                 _hunger = 0f;
                 Energy = MathF.Min(Energy + 0.01f * w.Plankton.Eat(Mouth, Z, 18f), 1.3f);
                 if (Energy < 1.1f && w.Nearest(Mouth, Z, 34f, 24f, Prey) is { } prey) prey.Captor = this;
+                _quarry = _moss && !eats && Energy < 0.8f ? w.Nearest(Mouth, Z, 240f, 40f, Game) : null;
+                if (_quarry != null && World.Delta(Mouth, _quarry.Position).Length() < 30f) {
+                    _quarry.Captor = this;
+                    _quarry = null;
+                }
             }
             _bite = Microscope.Approach(_bite, eats ? 1f : 0f, 8f, dt);
-            if (Energy > 1.05f && !w.InView(Position, 400f) && Rng.Chance(0.01f, dt) && w.Room<Tardigrade>(5)) {
+            if (Energy > 1.05f && !w.InView(Position, 400f) && Rng.Chance(0.01f, dt) && w.Room<Tardigrade>(_moss ? 7 : 5)) {
                 Energy *= 0.5f;
-                w.Add(new Tardigrade(World.Home(Position + Rng.Disc() * 80f), Z));
+                w.Add(new Tardigrade(World.Home(Position + Rng.Disc() * 80f), Z, _moss));
             }
         }
         public override void Carried() => Shape();
@@ -269,8 +296,10 @@ namespace GameProject {
         readonly Vector4[] _cells = new Vector4[84];
         readonly Foot[] _feet = new Foot[Legs];
         readonly float _length, _width, _seed;
-        readonly bool _eggs;
+        readonly bool _eggs, _moss;
+        readonly Ink _skin;
+        Organism _quarry;
         float _time, _timer, _pace = 32f, _go, _turn, _spin, _walked, _deep, _hunger, _bite;
-        static readonly Ink _skin = new(0.76f, 0.73f, 0.64f), _cell = new(0.8f, 0.68f, 0.42f);
+        static readonly Ink _clear = new(0.76f, 0.73f, 0.64f), _yellow = new(0.78f, 0.68f, 0.26f), _cell = new(0.8f, 0.68f, 0.42f);
     }
 }

@@ -1,5 +1,5 @@
 # Microcosm
-A drop of pond water or seawater under a microscope. It runs on its own, you can sit back and watch or take over the stage.
+A drop of water from a pond, the sea, or wet moss under a microscope. It runs on its own, you can sit back and watch or take over the stage.
 
 You can play it in the browser on [itch.io](https://apos.itch.io/microcosm).
 
@@ -10,11 +10,19 @@ Everything is drawn by code. There are no image, video, or sound files.
 In the pond:
 
 * Ciliates: Paramecium, Stentor, Vorticella, Loxodes, Coleps, Halteria.
-* Animals: Hydra (a green one and a brown one), water fleas, tardigrades, nematodes, and rotifers.
+* Animals: Hydra (a green one and a brown one), water fleas, tardigrades, nematodes, gastrotrichs, and rotifers.
 * Algae: Volvox, Spirogyra, Oscillatoria, Micrasterias, Chlamydomonas, Euglena, and two diatoms (Pinnularia and Navicula).
 * Fungi: Aspergillus and budding yeast.
 * Amoeba proteus, Arcella (in its shell), and Actinophrys.
 * A few thousand bacteria.
+
+In the moss:
+
+* Moss: torn off pieces with their stem and rhizoids, and loose leaves. They're one cell thick, so you can see every chloroplast.
+* Animals: small orange rotifers, the yellow tardigrades that hunt them, nematodes, and gastrotrichs.
+* Euglypha (an amoeba in a vase made of glass plates) and Arcella.
+* Algae: Chlamydomonas, Oscillatoria, Pinnularia, and Navicula.
+* Aspergillus and a few thousand bacteria.
 
 In the seawater:
 
@@ -34,11 +42,11 @@ Everything that moves spends energy and has to get it back:
 | --- | --- |
 | Bacteria | What the dead leave behind |
 | Chlamydomonas, Euglena, diatoms | Light |
-| Paramecium, Vorticella, Halteria, nematode | Bacteria |
+| Paramecium, Vorticella, Halteria, nematode, gastrotrich | Bacteria |
 | Stentor | Bacteria, Chlamydomonas, Euglena, Coleps, Halteria |
 | Loxodes, Amoeba | Chlamydomonas, Euglena, diatoms, Coleps, Halteria |
-| Rotifer, Arcella, water flea | Bacteria, Chlamydomonas |
-| Tardigrade | Bacteria, Chlamydomonas, Euglena |
+| Rotifer, Arcella, Euglypha, water flea | Bacteria, Chlamydomonas |
+| Tardigrade | Bacteria, Chlamydomonas, Euglena, and rotifers in the moss |
 | Actinophrys | Chlamydomonas, Euglena, Coleps, Halteria |
 | Coleps | Dying cells, Chlamydomonas |
 | Hydra | Water fleas, nematodes |
@@ -46,9 +54,9 @@ Everything that moves spends energy and has to get it back:
 | Noctiluca | Lingulodinium, diatoms |
 | Ostracod | Bacteria, Lingulodinium, diatoms, dying cells |
 
-A well fed cell divides. A starved Paramecium, Stentor, Loxodes, Coleps, Halteria, water flea, nematode, Noctiluca, or ostracod bursts open and spills what it had inside, then the bacteria grow on it and Coleps comes to clean up. What a hunter swallows stays visible in its body until it's digested. You can watch a Hydra catch a water flea with one of its arms, bring it to its mouth, and stretch around it.
+A well fed cell divides. A starved Paramecium, Stentor, Loxodes, Coleps, Halteria, water flea, nematode, gastrotrich, Noctiluca, or ostracod bursts open and spills what it had inside, then the bacteria grow on it and Coleps comes to clean up. What a hunter swallows stays visible in its body until it's digested. You can watch a Hydra catch a water flea with one of its arms, bring it to its mouth, and stretch around it. In the moss, a tardigrade grabs a rotifer by the foot and sucks it dry.
 
-It's simpler than the real thing though. Each species has a maximum, and when one gets too rare a few swim in from outside the view, so it never fully dies out. Volvox, Spirogyra, Oscillatoria, Micrasterias, the seaweed, and the fungi aren't part of the food chain.
+It's simpler than the real thing though. Each species has a maximum, and when one gets too rare a few swim in from outside the view, so it never fully dies out. Volvox, Spirogyra, Oscillatoria, Micrasterias, the seaweed, the moss, and the fungi aren't part of the food chain.
 
 ## Touch
 
@@ -69,7 +77,7 @@ In the browser it's off until you turn it on in the settings. The parts it's mad
 | `Shift` + scroll, `Q`, `E` | Focus up and down |
 | Click | Follow an organism |
 | `Tab` | Go to the next species |
-| `X` | Switch between the pond and the seawater |
+| `X` | Next sample (pond, seawater, moss) |
 | `1` `2` `3` `4` `5` | Brightfield, DIC, darkfield, fluorescence, phase contrast |
 | `Space` | Auto tour |
 | `V` | Look through the eyepiece |
@@ -89,7 +97,7 @@ The auto tour is on at the start. It looks for things worth watching, like a hun
 
 Vertical sync is on by default. If you see tearing on the desktop version, check that it's still on in the settings.
 
-The settings also let you pick the sample. The one you leave waits until you come back to it.
+The settings also let you pick the sample. The ones you leave wait until you come back to them.
 
 ## Build
 
@@ -129,7 +137,7 @@ Microcosm --bench --uncapped --view "1300,1300:dic:950"
 Microcosm --shots <folder> --view "Stentor:dic:400" --warp 3600 --census
 ```
 
-`--sample sea` starts with the seawater. A view is a species (or an `x,y` position), the optics, and how many micrometers fit in the height of the screen. `--warp` skips ahead in seconds, and `--census` prints how many of each species are alive along the way. In the browser they go in the address, like `?args=--view Volvox:dic:420`.
+`--sample sea` starts with the seawater, and `--sample moss` with the moss. A view is a species (or an `x,y` position), the optics, and how many micrometers fit in the height of the screen. `--warp` skips ahead in seconds, and `--census` prints how many of each species are alive along the way. In the browser they go in the address, like `?args=--view Volvox:dic:420`.
 
 ## Release
 

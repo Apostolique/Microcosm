@@ -325,6 +325,7 @@ namespace GameProject {
                 Paramecium or Loxodes or SmallCiliate => r < 0.6f ? Optics.Dic : r < 0.85f ? Optics.Darkfield : Optics.Brightfield,
                 Dinoflagellate => r < 0.62f ? Optics.Darkfield : r < 0.82f ? Optics.Dic : Optics.Brightfield,
                 Ostracod => r < 0.45f ? Optics.Darkfield : r < 0.75f ? Optics.Dic : Optics.Brightfield,
+                LooseLeaf or Moss => r < 0.45f ? Optics.Brightfield : r < 0.85f ? Optics.Dic : Optics.Fluorescence,
                 Yeast => r < 0.6f ? Optics.Dic : Optics.Fluorescence,
                 Mycelium => r < 0.45f ? Optics.Dic : r < 0.75f ? Optics.Brightfield : Optics.Fluorescence,
                 Stentor or Vorticella => r < 0.4f ? Optics.Darkfield : r < 0.7f ? Optics.Brightfield : Optics.Dic,

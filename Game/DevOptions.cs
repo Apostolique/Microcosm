@@ -10,7 +10,7 @@ namespace GameProject {
     /// species of a view to do something, like `dividing`. `--size &lt;w&gt;x&lt;h&gt;` sets the size of the shots,
     /// `--scale &lt;0.4 to 1&gt;` draws the pond with fewer pixels, like a slow GPU gets, and `--bench` prints how long frames take. `--uncapped` turns vsync off.
     /// `--census` prints who is alive every two minutes of `--warp`, and `--tour &lt;seconds&gt;` prints what the auto tour shows, then quits.
-    /// `--sample &lt;pond or sea&gt;` picks what's under the microscope.
+    /// `--sample &lt;pond, sea, or moss&gt;` picks what's under the microscope.
     /// `--listen &lt;file&gt;` saves what that sounds like.
     /// </summary>
     public sealed class DevOptions {

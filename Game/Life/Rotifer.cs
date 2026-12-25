@@ -7,12 +7,15 @@ namespace GameProject {
     /// two wheels of hair, or folds them away and creeps along like an inchworm.
     /// </summary>
     public sealed class Rotifer : Organism {
-        public Rotifer(Vector2 position, float z) {
+        /// <param name="orange">The small kind that lives in moss.</param>
+        public Rotifer(Vector2 position, float z, bool orange = false) {
             Position = position;
             Z = z;
             Heading = Rng.Angle();
-            _length = Rng.Range(250f, 330f);
-            _width = _length * 0.115f;
+            Orange = orange;
+            _length = orange ? Rng.Range(170f, 235f) : Rng.Range(250f, 330f);
+            _width = _length * (orange ? 0.128f : 0.115f);
+            _tint = orange ? _amber : _skin;
             Radius = _length * 1.3f;
             _seed = Rng.Next() * 20f;
             _timer = Rng.Range(8f, 30f);
@@ -25,7 +28,12 @@ namespace GameProject {
         }
 
         public override string Name => "Rotifer";
-        public override float GoodView => 420f;
+        public readonly bool Orange;
+        public override float GoodView => Orange ? 300f : 420f;
+        public override float Meat => 0.5f;
+        public override float Bite => 12f;
+        public override float Girth => _width;
+        public override Ink Tint => _orange;
         public override float Weight => 40f;
         public override void Outline(Contacts c) => c.Add(_body);
         public override void Touched(World w, in Touch t, float dt) {
@@ -93,10 +101,19 @@ namespace GameProject {
                     if (Energy < 1.2f && w.Nearest(Mouth, Z, 38f, 20f, Prey) is { } prey) prey.Captor = this;
                 }
             }
-            if (Energy > 1.15f && !w.InView(Position, 400f) && Rng.Chance(0.01f, dt) && w.Room<Rotifer>(6)) {
+            if (Energy > (Orange ? 0.9f : 1.15f) && !w.InView(Position, 400f) && Rng.Chance(Orange ? 0.03f : 0.01f, dt) && w.Room<Rotifer>(Orange ? 30 : 6)) {
                 Energy *= 0.5f;
-                w.Add(new Rotifer(World.Home(Position + Rng.Disc() * 80f), Z));
+                w.Add(new Rotifer(World.Home(Position + Rng.Disc() * 80f), Z, Orange));
             }
+        }
+
+        /// <summary>Something got hold of its foot. It pulls everything in, and gets thinner while it's being emptied.</summary>
+        public override void Carried() {
+            _time += 1f / 60f;
+            _dry = Math.Clamp((Caught - 5f) / 15f, 0f, 1f);
+            _reach = MathHelper.Lerp(_reach, 0.46f + 0.03f * MathF.Sin(Caught * 5f) * MathF.Exp(-Caught * 0.2f), 0.12f);
+            _open = 0f;
+            Shape();
         }
 
         static readonly (float S, float W)[] _outline = [(0f, 0.16f), (0.03f, 0.42f), (0.1f, 0.5f), (0.2f, 0.52f), (0.27f, 0.62f), (0.33f, 0.88f), (0.45f, 1f), (0.6f, 0.98f), (0.7f, 0.8f), (0.78f, 0.5f), (0.86f, 0.34f), (0.95f, 0.22f), (1f, 0.05f)];
@@ -119,7 +136,7 @@ namespace GameProject {
             float sway = 0.5f * MathF.Sin(_time * 0.33f + _seed) + 0.35f * MathF.Sin(_time * 0.17f + _seed * 2f);
             _body.Bend(Position, Heading + sway * 0.18f, length, sway * 0.55f, 0.04f, 1f, _time * 0.8f);
             _body.Anchor(Position);
-            _fat = _width * MathF.Pow(1f / _reach, 0.55f);
+            _fat = _width * MathF.Pow(1f / _reach, 0.55f) * (1f - 0.5f * _dry);
             for (int i = 0; i < _body.N; i++) {
                 float s = _body.At[i];
                 float wide = Outline(s) + 0.34f * _open * Bump(s, 0.045f, 0.04f);
@@ -131,7 +148,8 @@ namespace GameProject {
         }
 
         public override void Draw(Canvas c) {
-            _body.Skin(c, Kind.Ciliate, _skin, 0.16f, 0.42f, 6f, _seed);
+            _body.Skin(c, Kind.Ciliate, _tint, 0.16f, 0.42f, 6f, _seed);
+            float full = 1f - 0.85f * _dry;
 
             // Folds of the skin along the trunk.
             Span<Vector3> fold = stackalloc Vector3[7];
@@ -149,17 +167,23 @@ namespace GameProject {
             for (int i = 0; i < 9; i++) {
                 float s = 0.385f + i * 0.034f;
                 float r = _fat * (0.6f - 0.042f * i + 0.05f * MathF.Sin(i * 2.1f + _time * 0.8f));
-                c.Blob(_body.On(c, s, 0.1f * MathF.Sin(i * 1.7f + _seed), 0f), r * 1.15f, r, _body.ForwardAt(s), i % 3 == 0 ? Ink.Olive : _food, 1.6f, 1.15f, 0f, 0.8f, i, 0.6f);
+                c.Blob(_body.On(c, s, 0.1f * MathF.Sin(i * 1.7f + _seed), 0f), r * 1.15f, r, _body.ForwardAt(s), Orange ? i % 3 == 0 ? Ink.Golden : _orange : i % 3 == 0 ? Ink.Olive : _food, 1.6f, (Orange ? 0.8f : 1.15f) * full, 0f, 0.8f, i, 0.6f);
             }
-            c.Blob(_body.On(c, 0.735f, 0f, 0f), _fat * 0.34f, _fat * 0.24f, _body.ForwardAt(0.735f), Ink.Chlorophyll, 1.2f, 0.9f, 0f, 0.7f, 3, 0.5f);
+            c.Blob(_body.On(c, 0.735f, 0f, 0f), _fat * 0.34f, _fat * 0.24f, _body.ForwardAt(0.735f), Orange ? Ink.Golden : Ink.Chlorophyll, 1.2f, 0.9f * full, 0f, 0.7f, 3, 0.5f);
             for (int i = 0; i < _grains.Length; i++) {
                 Vector4 g = _grains[i];
                 float r = g.W;
                 bool food = i < 60;
                 if (r * c.Detail < 0.6f) continue;
-                c.Bead(_body.Within(c, g.X, g.Y * (food ? 0.5f : 0.85f), g.Z * 0.6f, ref r), r, food ? i % 3 == 0 ? Ink.Lime : Ink.Golden : Ink.Cytoplasm, 1f, 0.6f);
+                c.Bead(_body.Within(c, g.X, g.Y * (food ? 0.5f : 0.85f), g.Z * 0.6f, ref r), r, food ? i % 3 == 0 ? Orange ? _orange : Ink.Lime : Ink.Golden : Ink.Cytoplasm, 1f, 0.6f * full);
             }
             _gut.Draw(c, _body, 0.55f);
+
+            if (Orange) {
+                // The yolk that its eggs grow out of.
+                float yolk = _fat * 0.34f;
+                c.Blob(_body.On(c, 0.55f, 0.48f, 0.3f), yolk * 1.5f, yolk, _body.ForwardAt(0.55f), _orange, 1.8f, 0.55f * full, 0f, 0.6f, 5, 0.9f);
+            }
 
             // The jaws never stop chewing.
             float chew = _open * MathF.Max(MathF.Sin(_time * 8f), 0f);
@@ -211,12 +235,14 @@ namespace GameProject {
             }
         }
 
+        readonly Ink _tint;
+        float _dry;
         readonly Body _body = new(64, 1.15f);
         readonly Gut _gut = new();
         readonly Vector4[] _grains;
         readonly float _length, _width, _seed;
         Mode _mode;
         float _time, _timer, _step, _turn, _meal, _open, _fat, _reach = 1f;
-        static readonly Ink _skin = new(0.74f, 0.74f, 0.68f), _food = new(0.62f, 0.64f, 0.1f);
+        static readonly Ink _skin = new(0.74f, 0.74f, 0.68f), _food = new(0.62f, 0.64f, 0.1f), _amber = new(0.78f, 0.62f, 0.38f), _orange = new(0.84f, 0.36f, 0.04f);
     }
 }

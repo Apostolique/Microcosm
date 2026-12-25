@@ -326,6 +326,14 @@ namespace GameProject {
         public static Look For(Optics optics, Sample sample) {
             Look look = For(optics) with { Lift = Vector3.One };
             if (sample == Sample.Pond) return look;
+            if (sample == Sample.Moss) {
+                return optics switch {
+                    Optics.Brightfield => look with { Light = new Vector3(0.66f, 0.59f, 0.42f) },
+                    Optics.Dic => look with { Light = new Vector3(0.06f, 0.138f, 0.155f), Haze = 0.25f, Lift = new Vector3(2.1f, 1.65f, 1f) },
+                    Optics.Darkfield => look with { Light = new Vector3(0.0018f, 0.0075f, 0.009f) },
+                    _ => look,
+                };
+            }
             return optics switch {
                 Optics.Brightfield => look with { Light = new Vector3(0.74f, 0.69f, 0.60f) },
                 Optics.Dic => look with { Light = new Vector3(0.085f, 0.21f, 0.235f), Haze = 0.3f, Lift = new Vector3(2f, 1.25f, 1f) },

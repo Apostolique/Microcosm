@@ -5,7 +5,7 @@ using Microsoft.Xna.Framework;
 
 namespace GameProject {
     /// <summary>Where the drop comes from.</summary>
-    public enum Sample { Pond, Sea }
+    public enum Sample { Pond, Sea, Moss }
 
     /// <summary>A drop of water between two slides. It wraps around at its edges, so the stage can move forever.</summary>
     public sealed class World(Sample sample = Sample.Pond) {

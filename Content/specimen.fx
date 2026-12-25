@@ -386,6 +386,75 @@ float4 BladderPS(PixelInput p) : SV_TARGET {
     return Output(density * edge, path * edge, p.World.z);
 }
 
+// A sheet of long cells, one cell thick, full of round chloroplasts. UV as in CiliatePS. P.z: half width at its widest,
+// P.w: seed. Color.a: how much of it is alive.
+static const float2 CellSize = float2(27.0, 8.5);
+float3 LeafCell(float2 um, float seed) {
+    um += sin(um.yx * float2(0.11, 0.031) + seed) * float2(9.0, 1.3) + sin(um.yx * float2(0.31, 0.083) + seed * 2.0) * float2(6.0, 0.9) + sin(um.yx * float2(0.53, 0.147) + um.x * float2(0.013, 0.0) + seed * 3.0) * float2(3.5, 0.5);
+    // Hexagons, stretched along the leaf. xy: which one, z: how far its closest wall is.
+    float2 p = um.yx / CellSize.yx + 200.0;
+    const float2 r = float2(1.0, 1.7320508);
+    float2 a = p - r * floor(p / r) - r * 0.5;
+    float2 b = p - r * 0.5;
+    b = b - r * floor(b / r) - r * 0.5;
+    float2 q = dot(a, a) < dot(b, b) ? a : b;
+    float2 id = floor((p - q) * 2.0 + 0.5);
+    q = abs(q);
+    float side = (0.5 - q.x) * CellSize.y;
+    float slant = (0.5 - dot(q, float2(0.5, 0.8660254))) / length(float2(0.5, 0.8660254) / CellSize.yx);
+    return float3(id, min(side, slant));
+}
+float Hash2(float2 id) { return frac(sin(dot(id, float2(12.9898, 78.233))) * 4375.85); }
+// x: how much of a chloroplast is here, y: its dome. `turn` is the cosine and sine of the angle of the grid.
+float2 Plastids(float2 um, float2 turn, float seed, float px, float spacing) {
+    float2 grid = float2(um.x * turn.x - um.y * turn.y, um.x * turn.y + um.y * turn.x);
+    float2 id = floor(grid / spacing);
+    float rnd = Hash2(id + seed), other = Hash2(id * 1.7 + seed + 3.1);
+    float2 d = grid - (id + 0.5 + (float2(rnd, other) - 0.5) * 0.42) * spacing;
+    float2 back = float2(d.x * turn.x + d.y * turn.y, d.y * turn.x - d.x * turn.y);
+    // It has to fit inside of its cell.
+    float size = min(1.35 + 0.5 * other, LeafCell(um - back, seed).z - 0.35);
+    float r = length(d) / max(size, 0.2);
+    float here = saturate((1.0 - r) * max(size, 0.2) / px + 0.5) * step(0.6, size);
+    return float2(here * (0.75 + 0.45 * rnd), sqrt(saturate(1.0 - r * r)) * here);
+}
+float4 LeafPS(PixelInput p) : SV_TARGET {
+    float w = max(p.UV.w, 0.05);
+    float px = fwidth(p.UV.y) + 0.0001;
+    float seed = p.P.w;
+    // The rows of cells lean with the edge, so there are fewer of them near the tip.
+    float2 um = float2(p.UV.x, p.UV.y * p.P.z / (w * 0.35 + p.P.z * 0.65));
+    float3 cell = LeafCell(um, seed);
+    // The edge is made of the sides of cells, and each one bulges a little.
+    float bulge = abs(sin(p.UV.x * 0.085 + seed * 5.0 + sin(p.UV.x * 0.021) * 1.5));
+    float inward = w - 1.6 * (1.0 - bulge) * saturate(w * 0.1) - abs(p.UV.y);
+    float edge = saturate(inward / px + 0.5);
+    float wall = min(cell.z, max(inward, 0.0));
+    float seam = Stroke(wall, 0.42, px);
+    float rim = exp(-max(inward, 0.0) * 0.7);
+
+    float rnd = Hash2(cell.xy);
+    float4 n = Noise(um * 0.0035 + seed * 0.37);
+    float4 m = Noise(um * 0.031 + seed * 0.71);
+    // Dead cells come in patches. They're empty, and their walls turn brown.
+    float dead = smoothstep(0.0, 0.07, n.r + rnd * 0.2 - p.Color.a);
+    // It's curled up like a gutter, so light has more to go through along the sides.
+    float across = saturate(abs(p.UV.y) / w);
+    float curl = 0.8 + 0.75 * across * across * across + 0.35 * exp(-across * across * 60.0) + (n.b - 0.5) * 0.5;
+    float2 bodies = Plastids(um, float2(1.0, 0.0), seed, px, 3.5) + Plastids(um, float2(0.8, 0.6), seed + 5.0, px, 3.9) * 0.85;
+
+    // Too small to tell apart, they turn into an even green.
+    float fine = saturate(1.9 - px * 0.9);
+    float full = smoothstep(0.3, 1.6, wall);
+    float green = lerp(0.62 * full, bodies.x * 0.62, fine) + full * (0.12 + m.g * 0.12);
+    green *= (0.75 + rnd * 0.4) * (0.75 + n.g * 0.5) * (1.0 - dead) * curl;
+    float3 walls = lerp(float3(0.14, 0.13, 0.3), float3(0.2, 0.45, 1.05), dead);
+    float3 density = p.Color.rgb * p.P.y * green + walls * (seam * 0.5 * fine + rim * 0.22 + 0.06 * curl) + walls * dead * full * 0.25;
+    float path = (1.0 - rim) * 1.6 * p.P.x + curl * 1.2 + seam * 0.9 * (0.35 + 0.65 * fine) + rim * 0.3 + bodies.y * 0.9 * fine * (1.0 - dead);
+    // A thin edge bends less light than it would with a step.
+    return Output(density * edge, path * saturate(inward * 0.22), p.World.z);
+}
+
 // Light that the cells make themselves. It goes on top of what the lamp gives, so it skips the layers.
 float GlowStrength;
 float4 GlowPS(PixelInput p) : SV_TARGET {
@@ -406,4 +475,5 @@ TECHNIQUE(Desmid, DesmidPS)
 TECHNIQUE(Amoeba, AmoebaPS)
 TECHNIQUE(Cells, CellsPS)
 TECHNIQUE(Bladder, BladderPS)
+TECHNIQUE(Leaf, LeafPS)
 TECHNIQUE(Glow, GlowPS)

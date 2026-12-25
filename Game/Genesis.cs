@@ -7,6 +7,7 @@ namespace GameProject {
         public static World Create(Sample sample = Sample.Pond) {
             var w = new World(sample);
             if (sample == Sample.Sea) Sea(w);
+            else if (sample == Sample.Moss) Moss(w);
             else Pond(w);
             w.Plankton.Fill(w);
             return w;
@@ -27,6 +28,28 @@ namespace GameProject {
             for (int i = 0; i < 9; i++) w.Organisms.Add(new Pyrocystis(Anywhere(), Rng.Range(-20f, 20f)));
             for (int i = 0; i < 42; i++) w.Organisms.Add(new Lingulodinium(Anywhere(), Rng.Range(-28f, 28f)));
             for (int i = 0; i < 5; i++) w.Organisms.Add(new Ostracod(Anywhere(), Rng.Range(-8f, 8f), i < 3 ? 1f : 0.4f));
+        }
+        static void Moss(World w) {
+            for (int i = 0; i < 34; i++) {
+                float r = 18f + 85f * Rng.Next() * Rng.Next();
+                w.Organisms.Add(new Clump(Anywhere(), Rng.Range(-1f, 1f) * World.Depth * 0.85f, r));
+            }
+            for (int i = 0; i < 9; i++) w.Organisms.Add(new Bubble(Anywhere(), Rng.Range(4f, 24f), 16f + 70f * Rng.Next() * Rng.Next()));
+            for (int i = 0; i < 5; i++) w.Organisms.Add(new Moss(Anywhere(), Rng.Range(-14f, 6f)));
+            for (int i = 0; i < 9; i++) w.Organisms.Add(new LooseLeaf(Anywhere(), Rng.Range(-26f, 20f)));
+            for (int i = 0; i < 5; i++) {
+                Vector2 at = Anywhere();
+                for (int k = 0; k < 5; k++) w.Organisms.Add(new Rotifer(World.Home(at + Rng.Disc() * 260f), Rng.Range(-14f, 14f), true));
+            }
+            for (int i = 0; i < 5; i++) w.Organisms.Add(new Tardigrade(Anywhere(), Rng.Range(-12f, 12f), true));
+            for (int i = 0; i < 6; i++) w.Organisms.Add(new Nematode(Anywhere(), Rng.Range(-18f, 18f)));
+            for (int i = 0; i < 4; i++) w.Organisms.Add(new Gastrotrich(Anywhere(), Rng.Range(-18f, 18f)));
+            for (int i = 0; i < 11; i++) w.Organisms.Add(new Euglypha(Anywhere(), Rng.Range(-22f, 22f)));
+            for (int i = 0; i < 4; i++) w.Organisms.Add(new Arcella(Anywhere(), Rng.Range(-20f, 20f), Rng.Next()));
+            for (int i = 0; i < 24; i++) w.Organisms.Add(new Chlamydomonas(Anywhere(), Rng.Range(-30f, 30f)));
+            for (int i = 0; i < 20; i++) w.Organisms.Add(new Diatom(Anywhere(), Rng.Range(-34f, 34f)));
+            for (int i = 0; i < 6; i++) w.Organisms.Add(new Oscillatoria(Anywhere(), Rng.Range(-28f, 28f)));
+            w.Organisms.Add(new Mycelium(Anywhere(), Rng.Range(-14f, 14f)));
         }
         static void Pond(World w) {
             for (int i = 0; i < 58; i++) {
@@ -67,6 +90,7 @@ namespace GameProject {
             for (int i = 0; i < 4; i++) w.Organisms.Add(new Nematode(Anywhere(), Rng.Range(-18f, 18f)));
             for (int i = 0; i < 3; i++) w.Organisms.Add(new Tardigrade(Anywhere(), Rng.Range(-14f, 14f)));
             for (int i = 0; i < 4; i++) w.Organisms.Add(new WaterFlea(Anywhere(), Rng.Range(-8f, 8f), i == 0 ? 0.5f : 1f));
+            for (int i = 0; i < 4; i++) w.Organisms.Add(new Gastrotrich(Anywhere(), Rng.Range(-18f, 18f)));
             Root(w, true, w.Organisms);
             Root(w, false, w.Organisms);
         }
@@ -85,6 +109,17 @@ namespace GameProject {
                 else if (w.Count<Noctiluca>() < 4) w.Add(new Noctiluca(at, z * 0.4f, 0.7f));
                 return;
             }
+            if (w.Sample == Sample.Moss) {
+                if (w.Count<Chlamydomonas>() < 12) w.Add(new Chlamydomonas(at, z));
+                else if (w.Count<Rotifer>() < 16) w.Add(new Rotifer(at, z * 0.6f, true));
+                else if (w.CountDiatoms(false) < 8) w.Add(new Diatom(at, z, false));
+                else if (w.Count<Nematode>() < 3) w.Add(new Nematode(at, z));
+                else if (w.Count<Gastrotrich>() < 3) w.Add(new Gastrotrich(at, z));
+                else if (w.Count<Tardigrade>() < 4) w.Add(new Tardigrade(at, z * 0.5f, true));
+                else if (w.Count<Euglypha>() < 7) w.Add(new Euglypha(at, z));
+                else if (w.Count<Arcella>() < 3) w.Add(new Arcella(at, z, 0.3f));
+                return;
+            }
             if (w.Count<Paramecium>() < 4) w.Add(new Paramecium(at, z, 0.8f));
             else if (w.Count<Loxodes>() < 3) w.Add(new Loxodes(at, z));
             else if (w.CountSmall(true) < 3) w.Add(new SmallCiliate(at, z, true));
@@ -96,6 +131,7 @@ namespace GameProject {
             else if (w.Count<Arcella>() < 3) w.Add(new Arcella(at, z, 0.3f));
             else if (w.Count<Rotifer>() < 2) w.Add(new Rotifer(at, z));
             else if (w.Count<Nematode>() < 3) w.Add(new Nematode(at, z));
+            else if (w.Count<Gastrotrich>() < 3) w.Add(new Gastrotrich(at, z));
             else if (w.Count<Tardigrade>() < 2) w.Add(new Tardigrade(at, z));
             else if (w.Count<WaterFlea>() < 3) w.Add(new WaterFlea(at, z * 0.3f, 0.7f));
             else if (w.Count<Stentor>() < 3) Settle(w);

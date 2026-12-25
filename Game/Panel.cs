@@ -169,7 +169,7 @@ namespace GameProject {
 
         public void Draw(GameTime time) => _ui.Draw(time);
 
-        public static readonly string[] Samples = ["Pond", "Seawater"];
+        public static readonly string[] Samples = ["Pond", "Seawater", "Moss"];
         static readonly string[] _lights = ["Brightfield", "DIC", "Darkfield", "Fluorescence", "Phase contrast"];
         static readonly ICondition _never = new AnyCondition();
         readonly IMGUI _ui;
