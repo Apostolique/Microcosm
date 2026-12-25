@@ -19,6 +19,16 @@ namespace GameProject {
 
         public override string Name => "Loxodes magnus";
         public override float GoodView => 330f;
+        public override float Weight => 6f;
+        public override void Outline(Contacts c) => c.Add(_body);
+        public override void Touched(World w, in Touch t, float dt) {
+            base.Touched(w, t, dt);
+            _bend = Math.Clamp(_bend + t.Turn * (t.At > 0.5f ? 2f : -2f), -1.2f, 1.2f);
+            if (t.Ahead < 0.3f || t.Depth < 3f || _go <= 0f) return;
+            _go = -14f;
+            _timer = Rng.Range(1f, 2.4f);
+            _turn = Rng.Range(0.2f, 0.5f) * Away(t);
+        }
         public override Moment Moment(World w) => base.Moment(w) is { Interest: > 0f } m ? m : _hunting > 0f ? new Moment(0.65f, "hunting") : default;
 
         public override void Update(World w, float dt) {
@@ -65,6 +75,7 @@ namespace GameProject {
             Z = Microscope.Approach(Z, MathF.Sin(_time * 0.06f + _seed) * 16f, 0.2f, dt);
         }
         static bool Prey(Organism o) => o is Chlamydomonas or Euglena or Diatom { Long: false } or SmallCiliate;
+        public override bool Eats(Organism o) => Prey(o);
         public override Vector2 Mouth => World.Home(Position + Direction * _length * 0.44f);
         public override void Digest(Organism prey) {
             base.Digest(prey);
@@ -134,11 +145,29 @@ namespace GameProject {
         public bool Jumper => _jumper;
         public override string Name => _jumper ? "Halteria" : "Coleps hirtus";
         public override float GoodView => 130f;
+        public override float Weight => _jumper ? 0.5f : 1f;
+        public override void Outline(Contacts c) {
+            float wide = _length * (_jumper ? 0.42f : 0.23f);
+            for (int i = -1; i <= 1; i++) c.Add(Position + Direction * (i * (_length * 0.5f - wide)), wide, Z, wide, 0.5f - i * 0.4f);
+        }
+        public override void Touched(World w, in Touch t, float dt) {
+            base.Touched(w, t, dt);
+            if (_jumper) {
+                // Any touch sets it off.
+                if (_speed > 60f) return;
+                Heading = MathF.Atan2(t.Normal.Y, t.Normal.X) + Rng.Bell() * 0.7f;
+                _speed = Rng.Range(500f, 900f);
+                _timer = Rng.Range(0.8f, 5f);
+            } else if (!_latched && t.Ahead > 0.3f) {
+                Heading += Away(t) * 5f * dt;
+            }
+        }
         public override Moment Moment(World w) => _latched ? new Moment(0.3f, "feeding") : base.Moment(w);
         public override float Meat => 0.2f;
         public override float Bite => _length * 0.2f;
         public override Vector2 Mouth => World.Home(Position + Direction * _length * 0.5f);
         static bool Prey(Organism o) => o is Chlamydomonas or Remains;
+        public override bool Eats(Organism o) => Prey(o);
         protected override void Die(World w) {
             if (_drawn) w.Add(new Remains(this, _jumper ? "Halteria, dying" : "Coleps hirtus, dying", _body, _jumper ? Ink.Cytoplasm : _armor, 0.2f, 0.55f, 0.6f, Ink.Lime, Ink.Olive, 110));
         }

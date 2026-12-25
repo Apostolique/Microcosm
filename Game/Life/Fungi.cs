@@ -20,6 +20,10 @@ namespace GameProject {
         const int Most = 150;
         public override string Name => "Saccharomyces cerevisiae";
         public override float GoodView => 95f;
+        public override float Weight => 30f;
+        public override void Outline(Contacts c) {
+            foreach (Cell a in _cells) c.Add(Position + a.At, a.Size, Z, a.Size);
+        }
 
         sealed class Cell {
             public Vector2 At;

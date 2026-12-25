@@ -28,6 +28,13 @@ namespace GameProject {
 
         public override string Name => "Stentor coeruleus";
         public override float GoodView => 520f;
+        public override float Weight => 300f;
+        public override void Outline(Contacts c) => c.Add(_body);
+        public override void Touched(World w, in Touch t, float dt) {
+            // It stays attached. A real bump makes it snap shut, though it gets used to them.
+            if (_held || _shut > 0.05f || t.By.Weight < 0.9f || t.Depth < 3f || _wait < 0.1f || !Rng.Chance(0.6f, dt)) return;
+            _wait = 0f;
+        }
         public override Moment Moment(World w) {
             Moment m = base.Moment(w);
             if (m.Interest >= 0.5f) return m;
@@ -65,6 +72,7 @@ namespace GameProject {
         }
 
         static bool Prey(Organism o) => o is Chlamydomonas or Euglena or SmallCiliate;
+        public override bool Eats(Organism o) => Prey(o);
         public override Vector2 Mouth => World.Home(_body.Spine[0]);
         public override void Digest(Organism prey) {
             base.Digest(prey);
@@ -207,6 +215,18 @@ namespace GameProject {
 
         public override string Name => "Vorticella";
         public override float GoodView => 300f;
+        public override float Weight => 300f;
+        public override void Outline(Contacts c) {
+            for (int i = 0; i < _bells.Count; i++) {
+                Body b = _bells[i].Body;
+                c.Add(b.Spine[b.N / 3], b.Width[b.N / 4], Z + _bells[i].Z, b.Width[b.N / 4], (float)i / _bells.Count);
+            }
+        }
+        public override void Touched(World w, in Touch t, float dt) {
+            // The bell that got touched is gone before anything else can happen.
+            Bell b = _bells[Math.Clamp((int)MathF.Round(t.At * _bells.Count), 0, _bells.Count - 1)];
+            if (!b.Held && b.Shut < 0.1f && t.Depth > 1.5f) b.Wait = 0f;
+        }
         public override Vector2 Center => World.Home(Position + Direction * 95f);
 
         const int Links = 72;

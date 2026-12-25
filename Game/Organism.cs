@@ -67,6 +67,25 @@ namespace GameProject {
         public abstract void Update(World w, float dt);
         public abstract void Draw(Canvas c);
 
+        /// <summary>How hard it is to push. Nothing touches it when it's 0.</summary>
+        public virtual float Weight => 0f;
+        /// <summary>Whether it wants to swallow the other, which has to get close for that.</summary>
+        public virtual bool Eats(Organism o) => false;
+        /// <summary>Adds the discs that stand for its body.</summary>
+        public virtual void Outline(Contacts c) { }
+        /// <summary>Something bumped into it.</summary>
+        public virtual void Touched(World w, in Touch t, float dt) {
+            Position += t.Push;
+            Heading += t.Turn;
+            Z = Math.Clamp(Z + t.Lift, -World.Depth, World.Depth);
+        }
+        /// <summary>1 to turn left or -1 to turn right, whichever leads away from what it touched.</summary>
+        protected float Away(in Touch t) {
+            Vector2 f = Direction;
+            return f.X * t.Normal.Y >= f.Y * t.Normal.X ? 1f : -1f;
+        }
+
+        internal Vector2 Facing => Direction;
         protected Vector2 Direction => new(MathF.Cos(Heading), MathF.Sin(Heading));
         protected static float Bump(float x, float at, float width) => MathF.Exp(-(x - at) * (x - at) / (width * width));
     }

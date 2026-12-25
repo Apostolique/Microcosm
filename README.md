@@ -33,7 +33,11 @@ Everything that moves spends energy and has to get it back:
 
 A well fed cell divides. A starved Paramecium, Stentor, Loxodes, Coleps, or Halteria bursts open and spills what it had inside, then the bacteria grow on it and Coleps comes to clean up. What a hunter swallows stays visible in its body until it's digested.
 
-It's simpler than the real thing though. Each species has a maximum, and when one gets too rare a few swim in from outside the view, so it never fully dies out. Creatures also pass through each other. Volvox, Spirogyra, Oscillatoria, Micrasterias, and the fungi aren't part of the food chain.
+It's simpler than the real thing though. Each species has a maximum, and when one gets too rare a few swim in from outside the view, so it never fully dies out. Volvox, Spirogyra, Oscillatoria, Micrasterias, and the fungi aren't part of the food chain.
+
+## Touch
+
+Creatures bump into each other and into the algae. Paramecium backs up and tries another way, Halteria jumps, and Stentor and Vorticella snap shut. When one is above the other they slide past. Debris and Aspergillus don't stop anyone.
 
 ## Controls
 

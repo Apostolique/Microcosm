@@ -26,12 +26,22 @@ namespace GameProject {
 
         public override string Name => "Rotifer";
         public override float GoodView => 420f;
+        public override float Weight => 40f;
+        public override void Outline(Contacts c) => c.Add(_body);
+        public override void Touched(World w, in Touch t, float dt) {
+            // The foot holds on.
+            if (_mode == Mode.Creep) Heading += t.Turn;
+            if (_mode != Mode.Feed || t.By.Weight < 0.6f || t.Depth < 3f || t.At > 0.5f || !Rng.Chance(1.2f, dt)) return;
+            _mode = Mode.Hide;
+            _timer = Rng.Range(1.5f, 3.5f);
+        }
         public override Vector2 Center => World.Home(_body.Spine[_body.N / 2]);
         public override Vector2 Mouth => World.Home(_body.Spine[0]);
 
         enum Mode { Feed, Creep, Hide }
 
         static bool Prey(Organism o) => o is Chlamydomonas;
+        public override bool Eats(Organism o) => Prey(o);
         public override void Digest(Organism prey) {
             base.Digest(prey);
             _gut.Add(prey.Tint, prey.Bite * 1.4f, 0.3f, Rng.Range(-0.3f, 0.3f));

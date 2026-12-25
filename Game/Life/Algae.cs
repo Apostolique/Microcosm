@@ -27,6 +27,8 @@ namespace GameProject {
         }
 
         public override string Name => "Volvox aureus";
+        public override float Weight => 60f;
+        public override void Outline(Contacts c) => c.Add(Position, _size, Z, _size * 0.62f);
         public override float GoodView => _size * 2.9f;
 
         public override void Update(World w, float dt) {
@@ -111,6 +113,8 @@ namespace GameProject {
         }
 
         public override string Name => "Spirogyra";
+        public override float Weight => 400f;
+        public override void Outline(Contacts c) => c.Add(_body);
         public override float GoodView => 250f;
 
         public override void Update(World w, float dt) {
@@ -156,6 +160,25 @@ namespace GameProject {
 
         const int Nodes = 28;
         public override string Name => "Oscillatoria";
+        public override float Weight => 5f;
+        public override void Outline(Contacts c) {
+            for (int i = 0; i < Nodes; i++) c.Add(_chain[i], _width, Z + _tilt * (0.5f - i / (float)Nodes), _width, i / (Nodes - 1f));
+        }
+        public override void Touched(World w, in Touch t, float dt) {
+            // Only the part that was touched gives way, and the rest gets dragged along.
+            int at = (int)(t.At * (Nodes - 1));
+            for (int i = 0; i < Nodes; i++) {
+                float near = (i - at) / 4f;
+                _chain[i] += t.Push * MathF.Exp(-near * near);
+            }
+            Position = _chain[Nodes / 2];
+            Z += t.Lift;
+            int lead = _go > 0f ? 0 : Nodes - 1, inner = _go > 0f ? 1 : Nodes - 2;
+            if (_go != 0f && MathF.Abs(at - lead) < 4 && Vector2.Dot(_chain[lead] - _chain[inner], t.Normal) < -0.5f * _step) {
+                _go = -_go;
+                _timer = Rng.Range(9f, 28f);
+            }
+        }
         public override float GoodView => 210f;
         public override Vector2 Center => World.Home(_chain[Nodes / 5]);
 
@@ -221,6 +244,21 @@ namespace GameProject {
         public override float Bite => MathF.Min(_length * 0.14f, 9f);
         public override Ink Tint => Ink.Golden;
         public override string Name => _long ? "Pinnularia viridis" : "Navicula";
+        public override float Weight => _long ? 1.5f : 0.7f;
+        public override void Outline(Contacts c) {
+            int n = _long ? 4 : 2;
+            for (int i = -n; i <= n; i++) {
+                float s = (float)i / n;
+                c.Add(Position + Direction * (s * _length * 0.45f), _width * (_long ? 0.95f : 1f - 0.6f * s * s), Z, _width * 0.75f, 0.5f - s * 0.5f);
+            }
+        }
+        public override void Touched(World w, in Touch t, float dt) {
+            base.Touched(w, t, dt);
+            // It goes back the way it came.
+            if (t.Depth < 1f || Vector2.Dot(t.Normal, Direction) * _go > -MathF.Abs(_go) * 0.4f) return;
+            _go = -_go;
+            _timer = Rng.Range(3f, 9f);
+        }
         public override float GoodView => _length * 1.35f;
 
         public override void Update(World w, float dt) {
@@ -264,6 +302,8 @@ namespace GameProject {
         }
 
         public override string Name => "Micrasterias";
+        public override float Weight => 9f;
+        public override void Outline(Contacts c) => c.Add(Position, _size * 0.92f, Z, 7f);
         public override float GoodView => _size * 2.9f;
 
         public override void Update(World w, float dt) {
@@ -301,6 +341,15 @@ namespace GameProject {
         }
 
         public override string Name => "Chlamydomonas";
+        public override float Weight => 0.1f;
+        public override void Outline(Contacts c) => c.Add(Position, _size, Z, _size);
+        public override void Touched(World w, in Touch t, float dt) {
+            Position += t.Push;
+            Z += t.Lift;
+            if (Vector2.Dot(t.Normal, Direction) > -0.2f) return;
+            _turn = Away(t) * 3f;
+            _timer = Rng.Range(0.3f, 0.8f);
+        }
         public override float GoodView => 90f;
         public override float Meat => 0.07f;
         public override float Bite => _size * 0.75f;
@@ -369,6 +418,16 @@ namespace GameProject {
         }
 
         public override string Name => "Euglena gracilis";
+        public override float Weight => 0.8f;
+        public override void Outline(Contacts c) => c.Add(_body);
+        public override void Touched(World w, in Touch t, float dt) {
+            base.Touched(w, t, dt);
+            if (t.Ahead < 0.3f || _squirm) return;
+            _turn = Rng.Range(0.6f, 1.4f) * Away(t);
+            _timer = Rng.Range(1f, 3f);
+            // Some stop and squirm their way past instead.
+            if (Rng.Chance(0.5f, dt)) (_squirm, _timer) = (true, Rng.Range(4f, 8f));
+        }
         public override float GoodView => 110f;
         public override float Meat => 0.16f;
         public override float Bite => 6.5f;

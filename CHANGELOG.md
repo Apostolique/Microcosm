@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- Creatures bump into each other and react to it.
 - The captions say when something is hunting, feeding, dividing, or starving.
 
 ### Changed

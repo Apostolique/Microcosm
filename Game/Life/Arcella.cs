@@ -17,12 +17,15 @@ namespace GameProject {
 
         public override string Name => "Arcella";
         public override float GoodView => 170f;
+        public override float Weight => 12f;
+        public override void Outline(Contacts c) => c.Add(Position, _size, Z, _size * 0.45f);
 
         struct Finger {
             public float Angle, Phase, Length;
         }
 
         static bool Prey(Organism o) => o is Chlamydomonas;
+        public override bool Eats(Organism o) => Prey(o);
         public override void Digest(Organism prey) {
             base.Digest(prey);
             _gut.Add(prey.Tint, prey.Bite * 1.3f, 0f, 0f);

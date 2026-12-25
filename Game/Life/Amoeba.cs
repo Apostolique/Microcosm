@@ -27,6 +27,12 @@ namespace GameProject {
 
         public override string Name => "Amoeba proteus";
         public override float GoodView => 380f;
+        public override float Weight => 200f;
+        public override void Outline(Contacts c) {
+            foreach (Node n in _nodes) if (n.Size > 4f) c.Add(n.At, n.Size * 0.85f, Z, n.Size * 0.4f);
+        }
+        /// <summary>It pours itself around whatever is in the way.</summary>
+        public override void Touched(World w, in Touch t, float dt) { }
         public override Moment Moment(World w) => base.Moment(w) is { Interest: > 0f } m ? m : _hunt is { } to && to.LengthSquared() < 110f * 110f ? new Moment(0.55f, "hunting") : default;
         public override Vector2 Center => World.Home(_middle);
 
@@ -64,6 +70,7 @@ namespace GameProject {
         }
 
         static bool Prey(Organism o) => o is Chlamydomonas or Euglena or SmallCiliate or Diatom { Long: false };
+        public override bool Eats(Organism o) => Prey(o);
         public override Vector2 Mouth => World.Home(_nodes[_front].At);
         public override void Digest(Organism prey) {
             base.Digest(prey);

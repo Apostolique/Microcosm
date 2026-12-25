@@ -27,6 +27,18 @@ namespace GameProject {
 
         public override string Name => "Paramecium caudatum";
         public override float GoodView => 260f;
+        public override float Weight => 4f;
+        public override void Outline(Contacts c) => c.Add(_body);
+        public override void Touched(World w, in Touch t, float dt) {
+            base.Touched(w, t, dt);
+            // It's soft enough to fold around things.
+            _bend = Math.Clamp(_bend + t.Turn * (t.At > 0.5f ? 1.6f : -1.6f), -0.9f, 0.9f);
+            if (t.Ahead < 0.3f || t.Depth < 2.5f || _state is Mode.Back or Mode.Turn || _split > 0f) return;
+            // The avoiding reaction: back up, swing around, try again.
+            _state = Mode.Back;
+            _timer = Rng.Range(0.5f, 1.1f);
+            _turn = Rng.Range(1f, 2.4f) * Away(t);
+        }
         public override Moment Moment(World w) => _split > 0f ? new Moment(_split < 0.6f ? 0.9f : 0.45f, "dividing") : base.Moment(w);
 
         struct Food {
@@ -39,7 +51,6 @@ namespace GameProject {
             bool blocked = away != Vector2.Zero;
 
             if (_state != Mode.Back && blocked && Vector2.Dot(away, Direction) < -0.2f && _timer < 1.2f) {
-                // The avoiding reaction: back up, swing around, try again.
                 _state = Mode.Back;
                 _timer = Rng.Range(0.5f, 0.9f);
                 _turn = Rng.Range(1.2f, 2.6f) * (Rng.Next() < 0.5f ? -1f : 1f);

@@ -26,6 +26,8 @@ namespace GameProject {
 
         public override string Name => "Actinophrys sol";
         public override float GoodView => 230f;
+        public override float Weight => 12f;
+        public override void Outline(Contacts c) => c.Add(Position, _size, Z, _size);
         public override float Grip => 6f;
 
         struct Needle {
@@ -33,6 +35,7 @@ namespace GameProject {
         }
 
         static bool Prey(Organism o) => o is Chlamydomonas or Euglena or SmallCiliate;
+        public override bool Eats(Organism o) => Prey(o);
         public override void Digest(Organism prey) {
             base.Digest(prey);
             _gut.Add(prey.Tint, prey.Bite * 1.5f, 0f, 0f);

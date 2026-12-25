@@ -103,6 +103,7 @@ namespace GameProject {
                 if (o.Captor != null) Swallow(o, step);
                 else o.Update(this, step);
             }
+            _contacts.Step(this, dt, camera, halfView);
             if (_births.Count > 0) {
                 Organisms.AddRange(_births);
                 _births.Clear();
@@ -221,6 +222,7 @@ namespace GameProject {
 
         readonly Vector2[] _grid = new Vector2[GridX * GridY];
         Vector2 _gridCorner, _gridCell = Vector2.One;
+        readonly Contacts _contacts = new();
         int _tick;
         float _visit = 4f;
         Vector2 _camera, _halfView;
