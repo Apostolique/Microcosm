@@ -54,7 +54,7 @@ It's simpler than the real thing though. Each species has a maximum, and when on
 | `F11` | Fullscreen |
 | `Esc` | Quit (desktop only) |
 
-On a touch screen, one finger drags, a tap follows, and two fingers zoom. Touching the screen brings up buttons for the light, the next species, the focus, and the settings. With a mouse, a `Settings` button shows up in the corner when you move it.
+On a touch screen, one finger drags, a tap follows, and two fingers zoom. Touching the screen brings up buttons for the light, the next species, the focus, and the settings. `Tour` hides them again and starts the auto tour. With a mouse, a `Settings` button shows up in the corner when you move it.
 
 The auto tour is on at the start. It stops when you touch something and comes back after 75 seconds without input. You can turn that off in the settings.
 

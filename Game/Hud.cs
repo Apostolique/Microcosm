@@ -125,6 +125,7 @@ namespace GameProject {
             ("+ and -", "focus up and down"),
             ("Light", "change the light"),
             ("Next", "next species"),
+            ("Tour", "hide the buttons and watch"),
         ];
 
         readonly ShapeBatch _batch;

@@ -29,7 +29,7 @@ namespace GameProject {
             if (_toggle.Pressed()) IsOpen = !IsOpen;
 
             // The buttons are only there while something moves, like the controls of a video.
-            if (InputHelper.NewMouse.Position != InputHelper.OldMouse.Position || TouchPanel.GetState().Count > 0) _awake = 2.5f;
+            if (TouchPanel.GetState().Count > 0 || !screen.Touch && InputHelper.NewMouse.Position != InputHelper.OldMouse.Position) _awake = 2.5f;
             float dt = (float)time.ElapsedGameTime.TotalSeconds;
             _awake -= dt;
 
@@ -101,7 +101,7 @@ namespace GameProject {
         void Fingers(Screen screen, float dt, Microscope scope, Operator hands) {
             const float side = 24f, tall = 60f;
             float middle = _ui.Width * 0.5f, end = _ui.Width - side;
-            Dock.Put(middle - 175f, _ui.Height - side - tall, middle + 175f, _ui.Height - side);
+            Dock.Put(middle - 226f, _ui.Height - side - tall, middle + 226f, _ui.Height - side);
             Horizontal.Push().Spacing = 14f;
             if (Tapped(Button.Put("Light", 32))) {
                 scope.SetOptics((Optics)(((int)scope.NextOptics + 1) % _lights.Length));
@@ -109,6 +109,10 @@ namespace GameProject {
             }
             if (Tapped(Button.Put("Next", 32))) hands.Next();
             if (Tapped(Button.Put("Settings", 32))) IsOpen = true;
+            if (Tapped(Button.Put("Tour", 32))) {
+                hands.StartTour();
+                _awake = 0f;
+            }
             Horizontal.Pop();
 
             // The focus knob goes by the thumb of the right hand.

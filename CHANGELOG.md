@@ -6,7 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
-- Nothing yet!
+### Added
+
+- A `Tour` button for touch screens that hides the buttons and starts the auto tour.
+
+### Fixed
+
+- Organisms at the edge of the pond no longer stretch into lines across a wide view, or vanish while part of them still shows.
 
 ## [1.1.1] - 2026-12-24
 

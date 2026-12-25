@@ -28,6 +28,12 @@ namespace GameProject {
 
         const float IdleBeforeTour = 75f;
 
+        public void StartTour() {
+            Touring = true;
+            Paused = false;
+            _stop = _idle = 0f;
+        }
+
         /// <summary>For when the input is for something else, like the settings.</summary>
         public void Wait(float dt) {
             _blocked = true;
