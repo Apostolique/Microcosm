@@ -1,0 +1,69 @@
+name: Release to itch.io
+
+on:
+  push:
+    tags:
+    - 'v*'
+
+env:
+  ITCH_USER_NAME: apos
+  ITCH_GAME_NAME: microcosm
+  DESKTOP_PATH: Platforms/DesktopGL
+  WEB_PATH: Platforms/WebGL2
+
+jobs:
+  windows-linux-web:
+
+    runs-on: ubuntu-24.04
+
+    steps:
+    - uses: actions/checkout@v4
+    - name: Setup .NET Core
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '10.0.x'
+    # The web build compiles MonoGame's native runtime into its WebAssembly module. The
+    # runner image can carry a newer SDK than the project targets, and the workload's name
+    # depends on that pairing, so the project says what it needs.
+    - name: Install WebAssembly build tools
+      run: dotnet workload restore ${{ env.WEB_PATH }}/WebGL2.csproj
+    - name: Get version from tag
+      run: |
+        TAGVERSION=$(git describe --tags --abbrev=0)
+        echo "TAGVERSION=${TAGVERSION:1}" >> $GITHUB_ENV
+    - name: Build Windows
+      run: dotnet publish ${{ env.DESKTOP_PATH }} -r win-x64 -c Release --output artifacts/windows --self-contained -p:Version=${{ env.TAGVERSION }}
+    - name: Build Linux
+      run: dotnet publish ${{ env.DESKTOP_PATH }} -r linux-x64 -c Release --output artifacts/linux --self-contained -p:Version=${{ env.TAGVERSION }}
+    - name: Build Web
+      run: dotnet publish ${{ env.WEB_PATH }} -c Release --output artifacts/web -p:Version=${{ env.TAGVERSION }}
+    - name: Publish Windows build to itch.io
+      uses: yeslayla/butler-publish-itchio-action@483157ebeeeb440e2fdc9f162f3fcfc27028c0ef # v1.2.0
+      env:
+        BUTLER_CREDENTIALS: ${{ secrets.BUTLER_API_KEY }}
+        CHANNEL: windows
+        ITCH_GAME: ${{ env.ITCH_GAME_NAME }}
+        ITCH_USER: ${{ env.ITCH_USER_NAME }}
+        PACKAGE: artifacts/windows
+        VERSION: ${{ env.TAGVERSION }}
+    - name: Publish Linux build to itch.io
+      uses: yeslayla/butler-publish-itchio-action@483157ebeeeb440e2fdc9f162f3fcfc27028c0ef # v1.2.0
+      env:
+        BUTLER_CREDENTIALS: ${{ secrets.BUTLER_API_KEY }}
+        CHANNEL: linux
+        ITCH_GAME: ${{ env.ITCH_GAME_NAME }}
+        ITCH_USER: ${{ env.ITCH_USER_NAME }}
+        PACKAGE: artifacts/linux
+        VERSION: ${{ env.TAGVERSION }}
+    # itch.io marks a build playable in the browser when the channel name says
+    # html, and it serves the index.html sitting at the root of the package, so
+    # what goes up is the contents of wwwroot and nothing above it.
+    - name: Publish Web build to itch.io
+      uses: yeslayla/butler-publish-itchio-action@483157ebeeeb440e2fdc9f162f3fcfc27028c0ef # v1.2.0
+      env:
+        BUTLER_CREDENTIALS: ${{ secrets.BUTLER_API_KEY }}
+        CHANNEL: html5
+        ITCH_GAME: ${{ env.ITCH_GAME_NAME }}
+        ITCH_USER: ${{ env.ITCH_USER_NAME }}
+        PACKAGE: artifacts/web/wwwroot
+        VERSION: ${{ env.TAGVERSION }}

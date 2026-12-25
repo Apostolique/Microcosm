@@ -1,0 +1,306 @@
+using System;
+using System.Collections.Generic;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Content;
+using Microsoft.Xna.Framework.Graphics;
+
+namespace GameProject {
+    /// <summary>
+    /// Draws the sample the way the light sees it. Each focus layer goes through the same steps: density and optical path,
+    /// then what the optics make of them, then the blur for its distance, then into the light that reaches the camera.
+    /// </summary>
+    public sealed class Renderer : IDisposable {
+        const int Taps = 25;
+
+        public Renderer(GraphicsDevice gd, ContentManager content) {
+            _gd = gd;
+            Geometry = new Geometry(gd);
+            _specimen = content.Load<Effect>("specimen");
+            _optics = content.Load<Effect>("optics");
+            _noise = Noise.Create(gd);
+            _specimen.Parameters["NoiseTex"].SetValue(_noise);
+            _optics.Parameters["NoiseTex"].SetValue(_noise);
+
+            _screen = new VertexBuffer(gd, VertexPositionTexture.VertexDeclaration, 4, BufferUsage.WriteOnly);
+            _screen.SetData(new[] {
+                new VertexPositionTexture(new Vector3(-1f, 1f, 0f), new Vector2(0f, 0f)),
+                new VertexPositionTexture(new Vector3(1f, 1f, 0f), new Vector2(1f, 0f)),
+                new VertexPositionTexture(new Vector3(-1f, -1f, 0f), new Vector2(0f, 1f)),
+                new VertexPositionTexture(new Vector3(1f, -1f, 0f), new Vector2(1f, 1f)),
+            });
+
+            (_disc, _discMix) = DiscKernel();
+            _soft = SoftKernel();
+        }
+
+        public Geometry Geometry { get; }
+        public readonly List<AmoebaShape> Amoebas = [];
+
+        public struct AmoebaShape {
+            public int Vertex;
+            public Vector4[] Nodes;
+        }
+
+        public static float BlurScale(int height) => height / 1080f;
+
+        public void Draw(Microscope scope, RenderTarget2D output, int width, int height, float time) {
+            Resize(width, height);
+            float ppm = scope.PixelsPerUm(height);
+            float blurScale = BlurScale(height);
+            bool adds = scope.Optics is Optics.Darkfield or Optics.Fluorescence or Optics.Phase;
+
+            Geometry.Upload();
+            _gd.DepthStencilState = DepthStencilState.None;
+            _gd.RasterizerState = RasterizerState.CullNone;
+
+            Look look = Look.For(scope.Optics);
+            _specimen.Parameters["ViewScale"].SetValue(new Vector2(2f * ppm / width, -2f * ppm / height));
+            _specimen.Parameters["CocPerUm"].SetValue(scope.Cone * ppm);
+
+            Set("LightColor", look.Light);
+            Set("Haze", look.Haze);
+            Set("Aspect", new Vector2((float)width / height, 1f));
+            Set("Drift", scope.Position * 0.0004f + new Vector2(time * 0.0015f, 0f));
+            Pass("Background", _light, null, BlendState.Opaque);
+
+            BlendState combine = adds ? BlendState.Additive : Multiply;
+            string resolve = scope.Optics.ToString();
+            Set("Strength", look.Strength);
+
+            // Farthest first, though the order makes no difference to the result.
+            for (int layer = Geometry.LayerCount - 1; layer >= 0; layer--) {
+                bool empty = true;
+                for (int k = 0; k < Geometry.KindCount && empty; k++) empty = !Geometry.Has((Kind)k, layer);
+                if (empty) continue;
+
+                RenderTarget2D density = layer == 0 ? _density : _halfDensity;
+                DrawLayer(layer, density, blurScale);
+
+                Set("Texel", new Vector2(1f / density.Width, 1f / density.Height));
+                Set("UmPerPixel", height / (float)density.Height / ppm);
+                Set("Defocus", look.Becke * (layer == 1 ? -1.6f : layer == 2 ? 1.6f : 0.8f));
+
+                float halo = Math.Clamp(1.1f * ppm / blurScale, 2.5f, 9f) * blurScale;
+                Set("HaloRadius", new Vector2(halo / width, halo / height));
+                if (layer == 0) {
+                    Pass(resolve, _sharp, density, BlendState.Opaque);
+                    // Stronger objectives resolve more, though not enough to keep up with the magnification.
+                    float soft = (0.85f + 0.14f * ppm / blurScale) * blurScale;
+                    Set("DiscRadius", new Vector2(soft / width, soft / height));
+                    Pass("Soft", _light, _sharp, combine);
+                    continue;
+                }
+
+                Pass(resolve, _halfA, density, BlendState.Opaque);
+                if (layer <= 2) {
+                    float r = Geometry.Blur[1] * blurScale * 0.5f;
+                    Set("DiscRadius", new Vector2(r / width, r / height));
+                    Pass("Disc", _light, _halfA, combine);
+                } else {
+                    float r = Geometry.Blur[layer - 1] * blurScale * 0.25f;
+                    Convolve(_halfA, _halfB, _disc, _discMix, r * DiscEdge);
+                    Pass("Copy", _light, _halfB, combine);
+                }
+            }
+
+            // Glare inside the objective.
+            Pass("Copy", _halfB, _light, BlendState.Opaque);
+            Pass("Copy", _smallA, _halfB, BlendState.Opaque);
+            Convolve(_smallA, _smallB, _soft, new Vector4(1f, 0f, 0f, 0f), 34f * blurScale);
+
+            Set("SecondTex", _smallB);
+            Set("Texel", new Vector2(1f / width, 1f / height));
+            Set("Exposure", look.Exposure);
+            Set("Bloom", look.Bloom);
+            Set("Saturation", look.Saturation);
+            Set("Fringing", 0.006f);
+            Set("Sharpen", look.Sharpen);
+            Set("Lamp", scope.Lamp * scope.Lamp);
+            Set("Eyepiece", scope.Eyepiece ? 1f : 0f);
+            Set("GrainAmount", look.Grain);
+            int frame = (int)(time * 24f);
+            Set("GrainOffset", new Vector2(Hash(frame), Hash(frame + 977)));
+            Pass("Camera", output, _light, BlendState.Opaque);
+        }
+
+        static float Hash(int n) => MathF.Abs(MathF.Sin(n * 12.9898f) * 43758.547f) % 1f;
+
+        void DrawLayer(int layer, RenderTarget2D target, float blurScale) {
+            _gd.SetRenderTarget(target);
+            _gd.Clear(Color.Transparent);
+            _gd.BlendState = BlendAdd;
+            Geometry.Bind();
+            _specimen.Parameters["LayerRange"].SetValue(Geometry.LayerRange(layer, blurScale));
+            for (int k = 0; k < Geometry.KindCount; k++) {
+                var kind = (Kind)k;
+                if (!Geometry.Has(kind, layer)) continue;
+                EffectPass pass = _specimen.Techniques[k].Passes[0];
+                if (kind == Kind.Amoeba) {
+                    foreach (AmoebaShape a in Amoebas) {
+                        _specimen.Parameters["Nodes"].SetValue(a.Nodes);
+                        pass.Apply();
+                        Geometry.DrawOne(kind, layer, a.Vertex);
+                    }
+                } else {
+                    pass.Apply();
+                    Geometry.Draw(kind, layer);
+                }
+            }
+        }
+
+        /// <summary>Blurs with a separable complex kernel. The radius is how far the taps reach, in pixels of the source.</summary>
+        void Convolve(RenderTarget2D source, RenderTarget2D target, Vector4[] kernel, Vector4 mix, float radius) {
+            bool small = source == _smallA;
+            RenderTargetBinding[] middle = small ? _smallComplex : _halfComplex;
+            float step = radius / (Taps / 2);
+            Set("Kernel", kernel);
+            Set("KernelMix", mix);
+
+            Set("KernelStep", new Vector2(0f, step / source.Height));
+            Set("SourceTex", source);
+            _gd.SetRenderTargets(middle);
+            _gd.BlendState = BlendState.Opaque;
+            Screen("BokehFirst");
+
+            Set("KernelStep", new Vector2(step / source.Width, 0f));
+            Set("SourceTex", (Texture2D)middle[0].RenderTarget);
+            Set("SecondTex", (Texture2D)middle[1].RenderTarget);
+            Set("ThirdTex", (Texture2D)middle[2].RenderTarget);
+            _gd.SetRenderTarget(target);
+            Screen("BokehSecond");
+        }
+
+        void Pass(string technique, RenderTarget2D target, Texture2D source, BlendState blend) {
+            _gd.SetRenderTarget(target);
+            _gd.BlendState = blend;
+            if (source != null) Set("SourceTex", source);
+            Screen(technique);
+        }
+        void Screen(string technique) {
+            _gd.SetVertexBuffer(_screen);
+            _optics.Techniques[technique].Passes[0].Apply();
+            _gd.DrawPrimitives(PrimitiveType.TriangleStrip, 0, 2);
+        }
+
+        void Set(string name, float v) => _optics.Parameters[name].SetValue(v);
+        void Set(string name, Vector2 v) => _optics.Parameters[name].SetValue(v);
+        void Set(string name, Vector3 v) => _optics.Parameters[name].SetValue(v);
+        void Set(string name, Vector4 v) => _optics.Parameters[name].SetValue(v);
+        void Set(string name, Vector4[] v) => _optics.Parameters[name].SetValue(v);
+        void Set(string name, Texture2D v) => _optics.Parameters[name].SetValue(v);
+
+        // Two component fit from Olli Niemitalo's circularly symmetric convolution filters. Each row is a, b, A, B.
+        static readonly Vector4[] DiscFit = [
+            new(0.886528f, 5.268909f, 0.411259f, -0.548794f),
+            new(1.960518f, 1.558213f, 0.513282f, 4.561110f),
+        ];
+        /// <summary>The fit's disc ends at 1, while the kernel has to run past it to fade its ringing out.</summary>
+        const float DiscEdge = 1.2f;
+
+        static (Vector4[] Kernel, Vector4 Mix) DiscKernel() {
+            var k = new Vector4[Taps];
+            int n = Taps / 2;
+            for (int i = 0; i < Taps; i++) {
+                float x = (i - n) * DiscEdge / n;
+                float x2 = x * x;
+                float e0 = MathF.Exp(-DiscFit[0].X * x2), e1 = MathF.Exp(-DiscFit[1].X * x2);
+                k[i] = new Vector4(e0 * MathF.Cos(DiscFit[0].Y * x2), e0 * MathF.Sin(DiscFit[0].Y * x2), e1 * MathF.Cos(DiscFit[1].Y * x2), e1 * MathF.Sin(DiscFit[1].Y * x2));
+            }
+            var mix = new Vector4(DiscFit[0].Z, DiscFit[0].W, DiscFit[1].Z, DiscFit[1].W);
+
+            float total = 0f;
+            foreach (Vector4 a in k) {
+                foreach (Vector4 b in k) {
+                    total += mix.X * (a.X * b.X - a.Y * b.Y) + mix.Y * (a.X * b.Y + a.Y * b.X);
+                    total += mix.Z * (a.Z * b.Z - a.W * b.W) + mix.W * (a.Z * b.W + a.W * b.Z);
+                }
+            }
+            float scale = 1f / MathF.Sqrt(total);
+            for (int i = 0; i < Taps; i++) k[i] *= scale;
+            return (k, mix);
+        }
+        static Vector4[] SoftKernel() {
+            var k = new Vector4[Taps];
+            float total = 0f;
+            for (int i = 0; i < Taps; i++) {
+                float x = (i - Taps / 2) / (Taps / 2f);
+                k[i].X = MathF.Exp(-x * x * 4f);
+                total += k[i].X;
+            }
+            for (int i = 0; i < Taps; i++) k[i] /= total;
+            return k;
+        }
+
+        void Resize(int width, int height) {
+            if (_light != null && _light.Width == width && _light.Height == height) return;
+            DisposeTargets();
+            int hw = Math.Max(width / 2, 1), hh = Math.Max(height / 2, 1);
+            int sw = Math.Max(width / 8, 1), sh = Math.Max(height / 8, 1);
+            _light = Target(width, height, RenderTargetUsage.PreserveContents);
+            _density = Target(width, height);
+            _sharp = Target(width, height);
+            _halfDensity = Target(hw, hh);
+            _halfA = Target(hw, hh);
+            _halfB = Target(hw, hh);
+            _halfComplex = [Target(hw, hh), Target(hw, hh), Target(hw, hh)];
+            _smallA = Target(sw, sh);
+            _smallB = Target(sw, sh);
+            _smallComplex = [Target(sw, sh), Target(sw, sh), Target(sw, sh)];
+        }
+        RenderTarget2D Target(int w, int h, RenderTargetUsage usage = RenderTargetUsage.DiscardContents) {
+            var t = new RenderTarget2D(_gd, w, h, false, SurfaceFormat.HalfVector4, DepthFormat.None, 0, usage);
+            _targets.Add(t);
+            return t;
+        }
+        void DisposeTargets() {
+            foreach (RenderTarget2D t in _targets) t.Dispose();
+            _targets.Clear();
+        }
+        public void Dispose() {
+            DisposeTargets();
+            Geometry.Dispose();
+            _noise.Dispose();
+            _screen.Dispose();
+        }
+
+        static readonly BlendState BlendAdd = new() {
+            ColorSourceBlend = Blend.One, ColorDestinationBlend = Blend.One,
+            AlphaSourceBlend = Blend.One, AlphaDestinationBlend = Blend.One,
+        };
+        static readonly BlendState Multiply = new() {
+            ColorSourceBlend = Blend.DestinationColor, ColorDestinationBlend = Blend.Zero,
+            AlphaSourceBlend = Blend.One, AlphaDestinationBlend = Blend.Zero,
+        };
+
+        readonly GraphicsDevice _gd;
+        readonly Effect _specimen, _optics;
+        readonly Texture2D _noise;
+        readonly VertexBuffer _screen;
+        readonly Vector4[] _disc, _soft;
+        readonly Vector4 _discMix;
+        readonly List<RenderTarget2D> _targets = [];
+        RenderTarget2D _light, _density, _sharp, _halfDensity, _halfA, _halfB, _smallA, _smallB;
+        RenderTargetBinding[] _halfComplex, _smallComplex;
+    }
+
+    /// <summary>Lamp and camera settings for a kind of microscopy. Colors are linear.</summary>
+    public readonly struct Look {
+        public Vector3 Light { get; init; }
+        public float Haze { get; init; }
+        public float Strength { get; init; }
+        public float Becke { get; init; }
+        public float Exposure { get; init; }
+        public float Bloom { get; init; }
+        public float Saturation { get; init; }
+        public float Sharpen { get; init; }
+        public float Grain { get; init; }
+
+        public static Look For(Optics optics) => optics switch {
+            Optics.Brightfield => new Look { Light = new Vector3(0.60f, 0.585f, 0.79f), Haze = 0.05f, Strength = 0.85f, Becke = 0.8f, Exposure = 1f, Bloom = 0.0f, Saturation = 1.1f, Sharpen = 0.5f, Grain = 0.022f },
+            Optics.Dic => new Look { Light = new Vector3(0.105f, 0.262f, 0.36f), Haze = 0.14f, Strength = 1.7f, Becke = 0.2f, Exposure = 1f, Bloom = 0.03f, Saturation = 1.08f, Sharpen = 0.4f, Grain = 0.026f },
+            Optics.Darkfield => new Look { Light = new Vector3(0.0016f, 0.0034f, 0.005f), Haze = 1.2f, Strength = 0.9f, Becke = 0f, Exposure = 1.1f, Bloom = 0.12f, Saturation = 1.1f, Sharpen = 0.3f, Grain = 0.032f },
+            Optics.Phase => new Look { Light = new Vector3(0.030f, 0.056f, 0.29f), Haze = 0.16f, Strength = 0.9f, Becke = 0f, Exposure = 1f, Bloom = 0.05f, Saturation = 1.04f, Sharpen = 0.35f, Grain = 0.026f },
+            _ => new Look { Light = new Vector3(0.0022f, 0.003f, 0.0008f), Haze = 1.2f, Strength = 0.8f, Becke = 0f, Exposure = 1.1f, Bloom = 0.16f, Saturation = 1.05f, Sharpen = 0.15f, Grain = 0.045f },
+        };
+    }
+}

@@ -1,0 +1,220 @@
+using System;
+using System.Collections.Generic;
+using Microsoft.Xna.Framework;
+
+namespace GameProject {
+    /// <summary>A drop of pond water between two slides. It wraps around at its edges, so the stage can move forever.</summary>
+    public sealed class World {
+        /// <summary>Width and height, in micrometers.</summary>
+        public const float Size = 2600f;
+        /// <summary>The water goes from -Depth to Depth.</summary>
+        public const float Depth = 42f;
+
+        public readonly List<Organism> Organisms = [];
+        public readonly Plankton Plankton = new();
+        public float Time { get; private set; }
+
+        /// <summary>The shortest way from a to b.</summary>
+        public static Vector2 Delta(Vector2 a, Vector2 b) => new(Wrap(b.X - a.X), Wrap(b.Y - a.Y));
+        static float Wrap(float d) => d > Size * 0.5f ? (d > Size * 1.5f ? d - Size * MathF.Round(d / Size) : d - Size) : d < -Size * 0.5f ? (d < -Size * 1.5f ? d - Size * MathF.Round(d / Size) : d + Size) : d;
+
+        /// <summary>Something that pushes water: a jet along `Direction` that comes back around the sides.</summary>
+        struct Jet {
+            public Vector2 Position, Push;
+            public float Reach, Z;
+        }
+        /// <summary>Adds a push on the water for the next step, in micrometers per second.</summary>
+        public void Stir(Vector2 position, float z, Vector2 push, float reach) => _nextJets.Add(new Jet { Position = position, Z = z, Push = push, Reach = reach });
+
+        /// <summary>The slow drift of the whole drop.</summary>
+        Vector2 Tide(Vector2 p) {
+            float t = Time * 0.02f;
+            const float k = MathHelper.TwoPi / Size;
+            return new Vector2(
+                MathF.Sin(p.Y * k * 2f + t) + 0.6f * MathF.Sin(p.Y * k * 5f - t * 1.7f),
+                MathF.Sin(p.X * k * 2f - t * 1.3f) + 0.6f * MathF.Sin(p.X * k * 4f + t)) * 0.9f;
+        }
+
+        const int GridX = 44, GridY = 26;
+        /// <summary>The flow around the view, sampled on a coarse grid because thousands of specks read it.</summary>
+        void SampleFlow(Vector2 camera, Vector2 halfView) {
+            _gridCorner = camera - halfView * 1.12f;
+            _gridCell = new Vector2(halfView.X * 2.24f / (GridX - 1), halfView.Y * 2.24f / (GridY - 1));
+            for (int y = 0; y < GridY; y++) {
+                for (int x = 0; x < GridX; x++) _grid[y * GridX + x] = Tide(_gridCorner + new Vector2(x, y) * _gridCell);
+            }
+            foreach (Jet j in _jets) {
+                Vector2 at = Delta(camera, j.Position) + halfView * 1.12f;
+                float reach = j.Reach * 5f;
+                int x0 = Math.Max((int)((at.X - reach) / _gridCell.X), 0), x1 = Math.Min((int)((at.X + reach) / _gridCell.X) + 1, GridX - 1);
+                int y0 = Math.Max((int)((at.Y - reach) / _gridCell.Y), 0), y1 = Math.Min((int)((at.Y + reach) / _gridCell.Y) + 1, GridY - 1);
+                for (int y = y0; y <= y1; y++) {
+                    for (int x = x0; x <= x1; x++) _grid[y * GridX + x] += Pull(j, new Vector2(x, y) * _gridCell - at);
+                }
+            }
+        }
+        public Vector2 FlowInView(Vector2 fromCamera, Vector2 halfView) {
+            float fx = Math.Clamp((fromCamera.X + halfView.X * 1.12f) / _gridCell.X, 0f, GridX - 1.001f);
+            float fy = Math.Clamp((fromCamera.Y + halfView.Y * 1.12f) / _gridCell.Y, 0f, GridY - 1.001f);
+            int x = (int)fx, y = (int)fy;
+            fx -= x;
+            fy -= y;
+            int i = y * GridX + x;
+            return Vector2.Lerp(Vector2.Lerp(_grid[i], _grid[i + 1], fx), Vector2.Lerp(_grid[i + GridX], _grid[i + GridX + 1], fx), fy);
+        }
+        static Vector2 Pull(in Jet j, Vector2 d) {
+            float r2 = d.LengthSquared();
+            float reach = j.Reach * 5f;
+            if (r2 > reach * reach) return Vector2.Zero;
+            float r = MathF.Sqrt(r2);
+            float near = j.Reach / (r + j.Reach);
+            float fade = 1f - r / reach;
+            Vector2 dir = r > 0.01f ? d / r : Vector2.Zero;
+            return (j.Push * 0.5f + dir * (Vector2.Dot(dir, j.Push) * 0.9f)) * (near * fade * fade);
+        }
+
+        public Vector2 Flow(Vector2 p, float z) {
+            Vector2 v = Tide(p);
+            foreach (Jet j in _jets) {
+                v += Pull(j, Delta(j.Position, p)) / (1f + MathF.Abs(z - j.Z) * 0.04f);
+            }
+            return v;
+        }
+
+        public void Update(float dt, Vector2 camera, Vector2 halfView) {
+            Time += dt;
+            _camera = camera;
+            _halfView = halfView;
+            Nutrients *= MathF.Exp(-dt / 300f);
+            (_jets, _nextJets) = (_nextJets, _jets);
+            _nextJets.Clear();
+
+            _tick++;
+            SampleFlow(camera, Vector2.Max(halfView, new Vector2(20f)));
+            for (int i = 0; i < Organisms.Count; i++) {
+                Organism o = Organisms[i];
+                o.Owed += dt;
+                Vector2 d = Delta(camera, o.Center);
+                float margin = o.Radius + 80f;
+                bool near = MathF.Abs(d.X) < halfView.X + margin && MathF.Abs(d.Y) < halfView.Y + margin;
+                if (!near && (i + _tick) % 5 != 0) continue;
+                float step = MathF.Min(o.Owed, 0.25f);
+                o.Owed = 0f;
+                if (o.Captor != null) Swallow(o, step);
+                else o.Update(this, step);
+            }
+            if (_births.Count > 0) {
+                Organisms.AddRange(_births);
+                _births.Clear();
+            }
+            for (int i = Organisms.Count - 1; i >= 0; i--) {
+                Organism o = Organisms[i];
+                if (o.Gone) Organisms.RemoveAt(i);
+                else o.Position = Home(o.Position);
+            }
+            Plankton.Update(this, dt, camera, halfView);
+            _visit -= dt;
+            if (_visit < 0f) {
+                _visit = 4f;
+                Genesis.Visit(this);
+            }
+        }
+
+        static void Swallow(Organism prey, float dt) {
+            Organism by = prey.Captor;
+            if (by.Gone) {
+                prey.Captor = null;
+                return;
+            }
+            prey.Caught += dt;
+            float k = 1f - MathF.Exp(-dt * 5f / by.Grip);
+            prey.Position += Delta(prey.Position, by.Mouth) * k;
+            prey.Z = MathHelper.Lerp(prey.Z, by.CenterZ, k);
+            prey.Carried();
+            if (prey.Caught < by.Grip) return;
+            prey.Gone = true;
+            by.Digest(prey);
+        }
+
+        /// <summary>The closest one that a hunter wants, or null.</summary>
+        public Organism Nearest(Vector2 at, float z, float reach, float depth, Func<Organism, bool> wanted) {
+            Organism best = null;
+            float least = reach * reach;
+            foreach (Organism o in Organisms) {
+                if (o.Gone || o.Captor != null || MathF.Abs(o.Z - z) > depth || !wanted(o)) continue;
+                float d = Delta(at, o.Position).LengthSquared();
+                if (d < least) {
+                    least = d;
+                    best = o;
+                }
+            }
+            return best;
+        }
+        /// <summary>Whether someone is watching. Newcomers and cells that divide without a show wait until nobody is.</summary>
+        public bool InView(Vector2 p, float margin) {
+            Vector2 d = Delta(_camera, p);
+            return MathF.Abs(d.X) < _halfView.X + margin && MathF.Abs(d.Y) < _halfView.Y + margin;
+        }
+        /// <summary>Whether there's room for one more, which gets less likely as a species fills its place in the drop.</summary>
+        public bool Room<T>(int most) where T : Organism => Rng.Next() > (float)Count<T>() / most;
+
+        public string Census() {
+            var counts = new SortedDictionary<string, int>();
+            foreach (Organism o in Organisms) {
+                string name = o is SmallCiliate or Diatom ? o.Name.Split(' ')[0] : o.GetType().Name;
+                counts[name] = counts.GetValueOrDefault(name) + 1;
+            }
+            return $"{Time,5:0} s  Bacteria {Plankton.Alive}  " + string.Join("  ", System.Linq.Enumerable.Select(counts, k => $"{k.Key} {k.Value}"));
+        }
+        public static Vector2 Home(Vector2 p) => new(p.X - Size * MathF.Floor(p.X / Size), p.Y - Size * MathF.Floor(p.Y / Size));
+
+        public void Add(Organism o) => _births.Add(o);
+        public int Count<T>() where T : Organism {
+            int n = 0;
+            foreach (Organism o in Organisms) if (o is T) n++;
+            foreach (Organism o in _births) if (o is T) n++;
+            return n;
+        }
+
+        public int CountDiatoms(bool slender) {
+            int n = 0;
+            foreach (Organism o in Organisms) if (o is Diatom d && d.Long == slender) n++;
+            return n;
+        }
+        public int CountSmall(bool jumper) {
+            int n = 0;
+            foreach (Organism o in Organisms) if (o is SmallCiliate s && s.Jumper == jumper) n++;
+            return n;
+        }
+
+        /// <summary>Which way to turn to stay clear of debris, or zero.</summary>
+        public Vector2 Avoid(Vector2 p, float z, float radius) {
+            Vector2 away = Vector2.Zero;
+            foreach (Organism o in Organisms) {
+                if (o is not Clump c || MathF.Abs(c.Z - z) > c.Thickness + 14f) continue;
+                Vector2 d = Delta(c.Position, p);
+                float r = c.Radius * 0.62f + radius;
+                float l2 = d.LengthSquared();
+                if (l2 < r * r && l2 > 0.01f) away += d / MathF.Sqrt(l2);
+            }
+            return away;
+        }
+
+        public void Draw(Canvas c) {
+            Plankton.Draw(c);
+            foreach (Organism o in Organisms) {
+                if (c.Visible(o.Center, o.Radius, o.Z)) o.Draw(c);
+            }
+        }
+
+        readonly Vector2[] _grid = new Vector2[GridX * GridY];
+        Vector2 _gridCorner, _gridCell = Vector2.One;
+        int _tick;
+        float _visit = 4f;
+        Vector2 _camera, _halfView;
+        /// <summary>What the dead left behind for the bacteria, from 0 to 1. It gets used up.</summary>
+        public float Nutrients;
+        List<Jet> _jets = [], _nextJets = [];
+        readonly List<Organism> _births = [];
+    }
+}

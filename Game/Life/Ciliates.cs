@@ -1,0 +1,251 @@
+using System;
+using Microsoft.Xna.Framework;
+
+namespace GameProject {
+    /// <summary>A large flat golden ciliate with a hooked beak, that slides over debris looking for something to swallow.</summary>
+    public sealed class Loxodes : Organism {
+        public Loxodes(Vector2 position, float z) {
+            Position = position;
+            Z = z;
+            Heading = Rng.Angle();
+            _length = Rng.Range(210f, 290f);
+            Radius = _length * 0.6f;
+            _seed = Rng.Next() * 20f;
+            for (int i = 0; i < _spots.Length; i++) {
+                Vector2 d = Rng.Disc();
+                _spots[i] = new Vector4(0.5f + d.X * 0.4f, d.Y * 0.84f, Rng.Range(-0.8f, 0.8f), 0.5f + 2.2f * MathF.Pow(Rng.Next(), 4f));
+            }
+        }
+
+        public override string Name => "Loxodes magnus";
+        public override float GoodView => 330f;
+
+        public override void Update(World w, float dt) {
+            _time += dt;
+            _gut.Update(dt);
+            Live(w, dt, 270f);
+            _look -= dt;
+            if (_look < 0f) {
+                _look = 0.3f;
+                _prey = Energy < 1.1f ? w.Nearest(Position + Direction * _length * 0.3f, Z, 130f, 20f, Prey) : null;
+                if (_prey != null && World.Delta(Mouth, _prey.Position).Length() < 20f) {
+                    _prey.Captor = this;
+                    _prey = null;
+                }
+                if (Energy > 1.05f && !w.InView(Position, 250f) && Rng.Next() < 0.02f && w.Room<Loxodes>(9)) {
+                    Energy *= 0.5f;
+                    w.Add(new Loxodes(World.Home(Position - Direction * _length), Z) { Heading = Heading, Energy = Energy });
+                }
+            }
+            _timer -= dt;
+            if (_timer < 0f) {
+                bool back = _go > 0f && Rng.Next() < 0.3f;
+                _go = back ? -14f : Rng.Range(16f, 34f);
+                _timer = back ? Rng.Range(1f, 2.4f) : Rng.Range(4f, 11f);
+                _turn = Rng.Range(-0.32f, 0.32f);
+            }
+            _speed = Microscope.Approach(_speed, _go, 1.6f, dt);
+            _bend = Microscope.Approach(_bend, _turn * 2.2f + MathF.Sin(_time * 0.7f) * 0.18f, 0.9f, dt);
+            Vector2 away = w.Avoid(Position, Z, 20f);
+            if (away != Vector2.Zero) Heading += Math.Clamp(Cross(Direction, away), -1f, 1f) * dt * 0.7f;
+            if (_prey != null && !_prey.Gone && _go > 0f) {
+                float turn = Toward(World.Delta(Mouth, _prey.Position));
+                Heading += Math.Clamp(turn, -0.8f, 0.8f) * dt;
+                _go = 34f;
+            } else {
+                Heading += _turn * dt;
+            }
+            Vector2 v = Direction * _speed;
+            Position += v * dt;
+            w.Stir(Position, Z, v, 32f);
+            Z = Microscope.Approach(Z, MathF.Sin(_time * 0.06f + _seed) * 16f, 0.2f, dt);
+        }
+        static bool Prey(Organism o) => o is Chlamydomonas or Euglena or Diatom { Long: false } or SmallCiliate;
+        public override Vector2 Mouth => World.Home(Position + Direction * _length * 0.44f);
+        public override void Digest(Organism prey) {
+            base.Digest(prey);
+            _gut.Add(prey.Tint, prey.Bite * 1.5f, 0.14f, Rng.Range(-0.4f, 0.4f));
+        }
+        protected override void Die(World w) => w.Add(new Remains(this, "Loxodes magnus, dying", _body, _skin, 0.12f, 1.05f, 0.45f, _skin, Ink.Rust, 800));
+        static float Cross(Vector2 a, Vector2 b) => a.X * b.Y - a.Y * b.X;
+
+        public override void Draw(Canvas c) {
+            _body.Bend(Position, Heading, _length, _bend, 0.05f, 1f, _time * 1.1f);
+            float wide = _length * 0.135f;
+            for (int i = 0; i < _body.N; i++) {
+                float s = _body.At[i];
+                float leaf = MathF.Pow(MathF.Max(MathF.Sin(MathF.PI * MathF.Pow(s, 0.84f)), 0f), 0.5f) * (1f - 0.3f * MathF.Pow(s, 3f)) * (0.72f + 0.28f * MathF.Min(s * 3.5f, 1f));
+                float beak = 1f - 0.34f * Bump(s, 0.11f, 0.09f);
+                _body.Width[i] = MathF.Max(wide * leaf * beak, 0.05f);
+                _body.Spine[i] += _body.Side[i] * (wide * 0.55f * Bump(s, 0f, 0.13f));
+                // The front lifts off the glass and goes out of focus.
+                _body.Depth[i] = Z + 13f * MathF.Pow(1f - s, 3f) * (0.5f + 0.5f * MathF.Sin(_time * 0.5f)) + 3f * MathF.Sin(s * 5f + _time);
+            }
+            _body.Flatness = 0.3f;
+            _body.Skin(c, Kind.Ciliate, _skin, 0.12f, 1.05f, 15f, _seed, 0.45f);
+            _body.Cilia(c, Ink.Golden, 5.5f, 1.6f, 28f, 8f, 3f, 0.5f, 0.12f);
+            c.Blob(_body.On(c, 0.12f, 0.45f, 0.2f), 20f, 3f, _body.ForwardAt(0.12f), Ink.Brown, 1.2f, 0.9f, 0.3f, 0.6f, 3);
+            for (int i = 0; i < _spots.Length; i++) {
+                Vector4 g = _spots[i];
+                if (g.W * c.Detail < 1.1f) continue;
+                c.Bead(_body.On(c, g.X, g.Y, g.Z), g.W, i % 7 == 0 ? Ink.Rust : i % 4 == 0 ? Ink.Olive : _skin, 0.9f, 0.5f);
+            }
+            for (int i = 0; i < 6; i++) {
+                float s = 0.24f + i * 0.105f;
+                Vector3 p = _body.On(c, s, -0.62f + 0.12f * MathF.Sin(i * 2f), 0.4f);
+                c.Bead(p, 4.4f, Ink.Water, -1.1f, 0f);
+                c.Bead(p, 4.4f, Ink.Golden, 0.2f, 0.25f, 1f);
+                c.Bead(p, 1.5f, Ink.Cytoplasm, 1.1f, 0.5f);
+            }
+            for (int i = 0; i < 4; i++) {
+                Vector3 p = _body.On(c, 0.34f + i * 0.13f, 0.3f * MathF.Sin(i * 1.7f + _seed), 0f);
+                if (i == 1) c.Bead(p, 9.5f, Ink.Rust, 2.2f, 1.1f, 0.12f, 0.45f, 5);
+                else c.Bead(p, 6f + i, Ink.Golden, 1.7f, 0.45f, 0f, 0.6f, i);
+            }
+            _gut.Draw(c, _body, 0.72f);
+        }
+
+        readonly Body _body = new(34);
+        readonly Vector4[] _spots = new Vector4[210];
+        readonly float _length, _seed;
+        float _time, _timer, _go = 20f, _speed, _turn, _bend, _look;
+        Organism _prey;
+        readonly Gut _gut = new();
+        static readonly Ink _skin = new(0.74f, 0.62f, 0.28f);
+    }
+
+    /// <summary>Small ciliates that dart around: `Coleps` in its barrel of plates, and `Halteria`, which jumps.</summary>
+    public sealed class SmallCiliate : Organism {
+        public SmallCiliate(Vector2 position, float z, bool jumper) {
+            Position = position;
+            Z = z;
+            Heading = Rng.Angle();
+            _jumper = jumper;
+            _length = jumper ? Rng.Range(24f, 32f) : Rng.Range(46f, 60f);
+            Radius = _length;
+            _seed = Rng.Next() * 20f;
+            _timer = Rng.Range(0f, 3f);
+        }
+
+        public bool Jumper => _jumper;
+        public override string Name => _jumper ? "Halteria" : "Coleps hirtus";
+        public override float GoodView => 130f;
+        public override float Meat => 0.2f;
+        public override float Bite => _length * 0.2f;
+        public override Vector2 Mouth => World.Home(Position + Direction * _length * 0.5f);
+        static bool Prey(Organism o) => o is Chlamydomonas or Remains;
+        protected override void Die(World w) {
+            if (_drawn) w.Add(new Remains(this, _jumper ? "Halteria, dying" : "Coleps hirtus, dying", _body, _jumper ? Ink.Cytoplasm : _armor, 0.2f, 0.55f, 0.6f, Ink.Lime, Ink.Olive, 110));
+        }
+        /// <summary>A dying cell can be smelled from far away. Anything else has to be close.</summary>
+        Organism Smell(World w) => w.Nearest(Position, Z, 850f, 90f, o => o is Remains { Fresh: true }) ?? w.Nearest(Position, Z, 420f, 45f, Prey);
+        /// <summary>`Halteria` lives on bacteria. `Coleps` cleans up the dead, in packs when there's a lot to clean.</summary>
+        void Feed(World w) {
+            if (_jumper) {
+                Energy = MathF.Min(Energy + 0.06f * w.Plankton.Eat(World.Home(Position), Z, 19f), 1.3f);
+            } else {
+                _prey = Energy < 1.2f ? Smell(w) : null;
+                if (_prey is Chlamydomonas && World.Delta(Position, _prey.Position).Length() > 110f) _prey = null;
+                if (_prey is Remains r) {
+                    if (_latched ? r.Nibble(_spot) : r.Nibble(Mouth, 16f)) Energy += 0.05f;
+                    _deep = r.Z;
+                } else if (_prey != null && World.Delta(Mouth, _prey.Position).Length() < 11f) {
+                    _prey.Captor = this;
+                    _prey = null;
+                }
+            }
+            if (Energy > 1f && !w.InView(Position, 100f) && Rng.Next() < 0.02f && Rng.Next() > w.CountSmall(_jumper) / 14f) {
+                Energy *= 0.5f;
+                w.Add(new SmallCiliate(World.Home(Position - Direction * _length), Z, _jumper) { Heading = Heading, Energy = Energy });
+            }
+        }
+
+        public override void Update(World w, float dt) {
+            Live(w, dt, _jumper ? 240f : 620f);
+            _look -= dt;
+            if (_look < 0f) {
+                _look = 0.3f;
+                Feed(w);
+            }
+            _timer -= dt;
+            if (_jumper) {
+                if (_timer < 0f) {
+                    _timer = Rng.Range(0.8f, 5f);
+                    Heading += Rng.Bell() * 2.5f;
+                    _speed = Rng.Range(500f, 900f);
+                }
+                _speed = Microscope.Approach(_speed, 5f, 7f, dt);
+                _roll += dt * 2f;
+            } else {
+                if (_timer < 0f) {
+                    _timer = Rng.Range(1f, 5f);
+                    _turn = Rng.Bell() * 1.6f;
+                }
+                _speed = Microscope.Approach(_speed, _prey is Remains { Fresh: true } ? 120f : 48f, 2f, dt);
+                _latched = false;
+                if (_prey is Remains dying && dying.Hold(_spot, _flank, out Vector2 skin, out Vector2 inward)) {
+                    // Mouth first against the skin, next to everyone else.
+                    Vector2 d = World.Delta(Position, World.Home(skin - inward * _length * 0.44f));
+                    _latched = d.Length() < 26f;
+                    if (_latched) {
+                        Position += d * (1f - MathF.Exp(-3f * dt));
+                        Heading += Toward(inward) * (1f - MathF.Exp(-5f * dt)) + MathF.Sin(_roll * 4f) * 0.5f * dt;
+                        _speed = 0f;
+                    } else {
+                        Heading += Math.Clamp(Toward(d) * 3f, -4f, 4f) * dt;
+                    }
+                } else if (_prey != null && !_prey.Gone) {
+                    Vector2 d = World.Delta(Position, _prey is Remains ? _prey.Center : _prey.Position);
+                    // Around a carcass they keep circling back instead of parking on it.
+                    if (d.Length() > 30f) Heading += Math.Clamp(Toward(d) * 2.5f, -3.5f, 3.5f) * dt;
+                    else Heading += _turn * 1.5f * dt;
+                } else {
+                    Heading += _turn * dt;
+                }
+                _roll += dt * 3f;
+            }
+            Vector2 away = w.Avoid(Position, Z, 8f);
+            if (away != Vector2.Zero && !_jumper) Heading += MathF.Sign(Direction.X * away.Y - Direction.Y * away.X + 0.01f) * dt * 2.4f;
+            Vector2 v = Direction * _speed;
+            Position += (v + w.Flow(Position, Z) * 0.5f) * dt;
+            Z = _prey is Remains ? Microscope.Approach(Z, _deep, 1f, dt) : Microscope.Approach(Z, MathF.Sin(w.Time * 0.13f + _seed) * 28f, 0.3f, dt);
+            if (_speed > 20f) w.Stir(Position, Z, v * 0.4f, 12f);
+        }
+
+        public override void Draw(Canvas c) {
+            float wide = _length * (_jumper ? 0.44f : 0.235f);
+            float shift = MathF.Cos(_roll), lift = MathF.Sin(_roll);
+            _body.Bend(Position, Heading, _length, 0f);
+            for (int i = 0; i < _body.N; i++) {
+                float s = _body.At[i];
+                float a = MathF.Max(MathF.Sin(MathF.PI * s), 0f);
+                _body.Width[i] = MathF.Max(wide * MathF.Pow(a, _jumper ? 0.55f : 0.36f), 0.05f);
+                _body.Depth[i] = Z;
+            }
+            _drawn = true;
+            _body.Skin(c, Kind.Ciliate, _jumper ? Ink.Cytoplasm : _armor, 0.2f, 0.55f, _jumper ? 5f : 10f, _roll, _jumper ? 0.1f : 1f);
+            if (_jumper) {
+                _body.Cilia(c, Ink.Cytoplasm, 11f, 2.2f, 16f, 22f, 3f, 1.2f, 0.22f, 0f, 0.3f);
+                _body.Cilia(c, Ink.Cytoplasm, 15f, 9f, 60f, 0.8f, 0.3f, 1f, 0.13f, 0.35f, 0.75f);
+            } else {
+                _body.Cilia(c, Ink.Cytoplasm, 6.5f, 2.6f, 15f, 16f, 4f, 0.9f, 0.14f);
+                for (int i = 1; i < 5; i++) c.Blob(_body.On(c, i * 0.2f, 0f, 0f), wide * 0.93f, 0.8f, _body.Side[_body.N / 2], _armor, 0.5f, 0.5f);
+            }
+            for (int i = 0; i < 9; i++) {
+                float h = Rng.Hash(i * 23 + (int)(_seed * 50f)), g = Rng.Hash(i * 41 + 9);
+                float t = (g - 0.5f) * 1.2f, u = (h - 0.5f) * 1.2f;
+                float r = 1f + 2.6f * g;
+                c.Bead(_body.Within(c, 0.2f + 0.6f * h, t * shift - u * lift, t * lift + u * shift, ref r), r, i % 3 == 0 ? Ink.Lime : i % 3 == 1 ? Ink.Olive : Ink.Cytoplasm, 1f, 0.6f, 0f, 0.5f, i);
+            }
+        }
+
+        readonly Body _body = new(36);
+        readonly bool _jumper;
+        readonly float _length, _seed;
+        float _timer, _turn, _speed, _roll, _look, _deep;
+        bool _drawn, _latched;
+        readonly float _spot = Rng.Range(0.08f, 0.85f), _flank = Rng.Next() < 0.5f ? -0.92f : 0.92f;
+        Organism _prey;
+        static readonly Ink _armor = new(0.62f, 0.56f, 0.4f);
+    }
+}

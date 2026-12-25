@@ -1,0 +1,149 @@
+using System;
+using Microsoft.Xna.Framework;
+
+namespace GameProject {
+    /// <summary>What the organisms draw with. Positions are in micrometers, relative to the center of the view, with the depth relative to the focal plane.</summary>
+    public sealed class Canvas {
+        public Canvas(Renderer renderer) {
+            _renderer = renderer;
+            G = renderer.Geometry;
+        }
+
+        public readonly Geometry G;
+        public float Time;
+        /// <summary>Pixels per micrometer, on a 1080p screen, so details drop out at the same zoom whatever the resolution.</summary>
+        public float Detail;
+        public Vector2 Camera;
+        public Vector2 HalfView;
+
+        public void Begin(Microscope scope, int width, int height, float time) {
+            Time = time;
+            _ppm = scope.PixelsPerUm(height);
+            Detail = scope.PixelsPerUm(1080f);
+            Camera = scope.Position;
+            _focus = scope.Focus;
+            HalfView = new Vector2(width, height) * 0.5f / _ppm;
+            _cone = scope.Cone;
+            G.Clear(_cone * _ppm, Renderer.BlurScale(height));
+            _renderer.Amoebas.Clear();
+        }
+
+        public bool Visible(Vector2 position, float radius, float z) {
+            Vector2 d = World.Delta(Camera, position);
+            float margin = radius + MathF.Min(MathF.Abs(z - _focus) * _cone, 30f / Detail);
+            return MathF.Abs(d.X) < HalfView.X + margin && MathF.Abs(d.Y) < HalfView.Y + margin;
+        }
+        public Vector3 At(Vector2 position, float z) {
+            Vector2 d = World.Delta(Camera, position);
+            return new Vector3(d.X, d.Y, z - _focus);
+        }
+
+        /// <summary>An ellipse with its long radius `rx` along `axis`.</summary>
+        /// <param name="path">Optical path through the middle. Negative for watery insides like vacuoles.</param>
+        /// <param name="rim">0 for a solid bead, 1 for a hollow shell.</param>
+        /// <param name="mottle">How grainy it is, from 0 to 0.99.</param>
+        /// <param name="hard">0 fades out toward the edge.</param>
+        public void Blob(Vector3 at, float rx, float ry, Vector2 axis, in Ink ink, float path, float density, float rim = 0f, float mottle = 0f, int seed = 0, float hard = 1f) {
+            float smallest = 0.55f / _ppm;
+            if (ry < smallest) {
+                float fade = ry / smallest;
+                path *= fade;
+                density *= fade;
+                ry = smallest;
+                if (rx < smallest) {
+                    fade = rx / smallest;
+                    path *= fade;
+                    density *= fade;
+                    rx = smallest;
+                }
+                if (MathF.Abs(path) + density < 0.012f) return;
+            }
+            float grow = 1f + 1f / (_ppm * MathF.Min(rx, ry));
+            if (MathF.Abs(at.X) - rx * grow > HalfView.X + 30f / Detail || MathF.Abs(at.Y) - rx * grow > HalfView.Y + 30f / Detail) return;
+            Vector2 u = axis * rx * grow, v = new Vector2(-axis.Y, axis.X) * ry * grow;
+            Color color = ink.WithAlpha(hard);
+            var p = new Vector4(path, density * ink.Strength, rim, seed + mottle);
+            int mask = G.LayersOf(at.Z, at.Z);
+            G.Quad(Kind.Blob, mask,
+                new SpecimenVertex(new Vector3(at.X - u.X - v.X, at.Y - u.Y - v.Y, at.Z), new Vector4(-grow, -grow, 0f, 0f), color, p),
+                new SpecimenVertex(new Vector3(at.X + u.X - v.X, at.Y + u.Y - v.Y, at.Z), new Vector4(grow, -grow, 0f, 0f), color, p),
+                new SpecimenVertex(new Vector3(at.X - u.X + v.X, at.Y - u.Y + v.Y, at.Z), new Vector4(-grow, grow, 0f, 0f), color, p),
+                new SpecimenVertex(new Vector3(at.X + u.X + v.X, at.Y + u.Y + v.Y, at.Z), new Vector4(grow, grow, 0f, 0f), color, p));
+        }
+        public void Bead(Vector3 at, float r, in Ink ink, float path, float density, float rim = 0f, float mottle = 0f, int seed = 0, float hard = 1f) =>
+            Blob(at, r, r, Vector2.UnitX, ink, path, density, rim, mottle, seed, hard);
+
+        /// <summary>A square whose shader works in its own coordinates, going from -1 to 1.</summary>
+        public int Plate(Kind kind, Vector3 at, float size, Vector2 axis, in Ink ink, Vector4 p, float tilt = 0f, float unit = 1f) {
+            Vector2 u = axis * size, v = new Vector2(-axis.Y, axis.X) * size;
+            Color color = ink.WithAlpha(1f);
+            p.Y *= ink.Strength;
+            int first = G.VertexCount;
+            G.Quad(kind,
+                new SpecimenVertex(new Vector3(at.X - u.X - v.X, at.Y - u.Y - v.Y, at.Z - tilt), new Vector4(-unit, -unit, size, 0f), color, p),
+                new SpecimenVertex(new Vector3(at.X + u.X - v.X, at.Y + u.Y - v.Y, at.Z + tilt), new Vector4(unit, -unit, size, 0f), color, p),
+                new SpecimenVertex(new Vector3(at.X - u.X + v.X, at.Y - u.Y + v.Y, at.Z - tilt), new Vector4(-unit, unit, size, 0f), color, p),
+                new SpecimenVertex(new Vector3(at.X + u.X + v.X, at.Y + u.Y + v.Y, at.Z + tilt), new Vector4(unit, unit, size, 0f), color, p));
+            return first;
+        }
+
+        public void Amoeba(Vector3 at, float size, in Ink ink, Vector4 p, Vector4[] nodes) {
+            int vertex = Plate(Kind.Amoeba, at, size, Vector2.UnitX, ink, p, 0f, size);
+            _renderer.Amoebas.Add(new Renderer.AmoebaShape { Vertex = vertex, Nodes = nodes });
+        }
+
+        /// <summary>One straight piece of a tube. The arc lengths keep the pattern continuous from one piece to the next.</summary>
+        public void Tube(Kind kind, Vector3 a, Vector3 b, Vector2 normalA, Vector2 normalB, float widthA, float widthB, float arcA, float arcB, float alongA, float alongB, Color color, Vector4 p) {
+            float pad = 1.2f / _ppm;
+            float wa = widthA + pad, wb = widthB + pad;
+            G.Quad(kind,
+                new SpecimenVertex(new Vector3(a.X - normalA.X * wa, a.Y - normalA.Y * wa, a.Z), new Vector4(arcA, -wa, alongA, widthA), color, p),
+                new SpecimenVertex(new Vector3(b.X - normalB.X * wb, b.Y - normalB.Y * wb, b.Z), new Vector4(arcB, -wb, alongB, widthB), color, p),
+                new SpecimenVertex(new Vector3(a.X + normalA.X * wa, a.Y + normalA.Y * wa, a.Z), new Vector4(arcA, wa, alongA, widthA), color, p),
+                new SpecimenVertex(new Vector3(b.X + normalB.X * wb, b.Y + normalB.Y * wb, b.Z), new Vector4(arcB, wb, alongB, widthB), color, p));
+        }
+
+        /// <summary>A thin thread through some points, like a flagellum.</summary>
+        public void Thread(ReadOnlySpan<Vector3> points, float width, float tipWidth, in Ink ink, float path, float density, float grain = 0f, float walls = 1e6f, bool capped = false) {
+            Color color = ink.WithAlpha(grain);
+            var p = new Vector4(path, density * ink.Strength, walls, 0.25f);
+            float arc = 0f;
+            Vector2 last = Normal(points[0], points[1]);
+            for (int i = 0; i < points.Length - 1; i++) {
+                Vector2 next = i + 2 < points.Length ? Normal(points[i], points[i + 2]) : Normal(points[i], points[i + 1]);
+                float length = Vector2.Distance(new Vector2(points[i].X, points[i].Y), new Vector2(points[i + 1].X, points[i + 1].Y));
+                float t0 = (float)i / (points.Length - 1), t1 = (float)(i + 1) / (points.Length - 1);
+                Tube(Kind.Filament, points[i], points[i + 1], last, next, MathHelper.Lerp(width, tipWidth, t0), MathHelper.Lerp(width, tipWidth, t1), arc, arc + length, t0, t1, color, p);
+                arc += length;
+                last = next;
+            }
+            if (capped) {
+                Vector2 n0 = Normal(points[0], points[1]);
+                Cap(points[0], new Vector2(-n0.Y, n0.X), width, ink, path, density, grain, walls);
+                Cap(points[^1], new Vector2(last.Y, -last.X), tipWidth, ink, path, density, grain, walls);
+            }
+        }
+        /// <summary>A round end for a tube, facing `dir`.</summary>
+        public void Cap(Vector3 at, Vector2 dir, float width, in Ink ink, float path, float density, float grain = 0.9f, float walls = 1e6f) {
+            var side = new Vector2(-dir.Y, dir.X);
+            Color color = ink.WithAlpha(grain);
+            var p = new Vector4(path, density * ink.Strength, walls, 0.25f);
+            float x0 = 0f, w0 = width;
+            for (int i = 1; i <= 4; i++) {
+                float a = i / 4f * MathHelper.PiOver2;
+                float x1 = MathF.Sin(a) * width, w1 = MathF.Max(MathF.Cos(a) * width, 0.02f);
+                Tube(Kind.Filament, at + new Vector3(dir * x0, 0f), at + new Vector3(dir * x1, 0f), side, side, w0, w1, x0, x1, 0f, 1f, color, p);
+                x0 = x1;
+                w0 = w1;
+            }
+        }
+        static Vector2 Normal(Vector3 a, Vector3 b) {
+            float x = b.X - a.X, y = b.Y - a.Y;
+            float l = MathF.Sqrt(x * x + y * y);
+            return l > 1e-5f ? new Vector2(-y / l, x / l) : Vector2.UnitY;
+        }
+
+        readonly Renderer _renderer;
+        float _ppm, _focus, _cone;
+    }
+}

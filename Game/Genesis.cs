@@ -1,0 +1,85 @@
+using System;
+using Microsoft.Xna.Framework;
+
+namespace GameProject {
+    /// <summary>Puts the first inhabitants in the drop.</summary>
+    public static class Genesis {
+        public static World Create() {
+            var w = new World();
+            for (int i = 0; i < 58; i++) {
+                float r = 22f + 105f * Rng.Next() * Rng.Next();
+                w.Organisms.Add(new Clump(Anywhere(), Rng.Range(-1f, 1f) * World.Depth * 0.85f, r));
+            }
+            for (int i = 0; i < 4; i++) w.Organisms.Add(new Bubble(Anywhere(), Rng.Range(4f, 24f), Rng.Range(16f, 46f)));
+
+            for (int i = 0; i < 5; i++) {
+                (Vector2 at, float z, float facing) = OnDebris(w);
+                w.Organisms.Add(new Stentor(at, z, facing));
+            }
+            for (int i = 0; i < 6; i++) {
+                (Vector2 at, float z, float facing) = OnDebris(w);
+                w.Organisms.Add(new Vorticella(at, z, facing));
+            }
+            for (int i = 0; i < 3; i++) {
+                Vector2 at = Anywhere();
+                float heading = Rng.Angle();
+                int threads = 1 + Rng.Int(4);
+                for (int k = 0; k < threads; k++) w.Organisms.Add(new Spirogyra(World.Home(at + Rng.Disc() * 170f), Rng.Range(-26f, 26f), heading + Rng.Bell() * 0.5f));
+            }
+            for (int i = 0; i < 9; i++) w.Organisms.Add(new Paramecium(Anywhere(), Rng.Range(-20f, 20f), Rng.Range(0.85f, 1.15f)));
+            for (int i = 0; i < 4; i++) w.Organisms.Add(new Loxodes(Anywhere(), Rng.Range(-14f, 14f)));
+            for (int i = 0; i < 13; i++) w.Organisms.Add(new SmallCiliate(Anywhere(), Rng.Range(-28f, 28f), i % 3 == 0));
+            for (int i = 0; i < 2; i++) w.Organisms.Add(new Amoeba(Anywhere(), Rng.Range(-20f, 0f)));
+            for (int i = 0; i < 4; i++) w.Organisms.Add(new Volvox(Anywhere(), Rng.Range(-12f, 12f)));
+            for (int i = 0; i < 12; i++) w.Organisms.Add(new Euglena(Anywhere(), Rng.Range(-24f, 24f)));
+            for (int i = 0; i < 26; i++) w.Organisms.Add(new Chlamydomonas(Anywhere(), Rng.Range(-30f, 30f)));
+            for (int i = 0; i < 8; i++) w.Organisms.Add(new Oscillatoria(Anywhere(), Rng.Range(-28f, 28f)));
+            for (int i = 0; i < 30; i++) w.Organisms.Add(new Diatom(Anywhere(), Rng.Range(-34f, 34f)));
+            for (int i = 0; i < 5; i++) w.Organisms.Add(new Desmid(Anywhere(), Rng.Range(-14f, 14f)));
+            for (int i = 0; i < 5; i++) w.Organisms.Add(new Yeast(Anywhere(), Rng.Range(-20f, 20f), 12 + Rng.Int(80)));
+            for (int i = 0; i < 2; i++) w.Organisms.Add(new Mycelium(Anywhere(), Rng.Range(-14f, 14f)));
+            for (int i = 0; i < 4; i++) w.Organisms.Add(new Heliozoan(Anywhere(), Rng.Range(-18f, 18f)));
+            for (int i = 0; i < 5; i++) w.Organisms.Add(new Arcella(Anywhere(), Rng.Range(-20f, 20f), Rng.Next()));
+            for (int i = 0; i < 3; i++) w.Organisms.Add(new Rotifer(Anywhere(), Rng.Range(-16f, 16f)));
+            w.Plankton.Fill(w);
+            return w;
+        }
+        /// <summary>A few always find their way in from the rest of the pond, so a species that dies out comes back.</summary>
+        public static void Visit(World w) {
+            Vector2 at = Anywhere();
+            if (w.InView(at, 350f)) return;
+            float z = Rng.Range(-24f, 24f);
+            if (w.Count<Paramecium>() < 4) w.Add(new Paramecium(at, z, 0.8f));
+            else if (w.Count<Loxodes>() < 3) w.Add(new Loxodes(at, z));
+            else if (w.CountSmall(true) < 3) w.Add(new SmallCiliate(at, z, true));
+            else if (w.CountSmall(false) < 7) w.Add(new SmallCiliate(at, z, false));
+            else if (w.Count<Chlamydomonas>() < 10) w.Add(new Chlamydomonas(at, z));
+            else if (w.Count<Euglena>() < 6) w.Add(new Euglena(at, z));
+            else if (w.CountDiatoms(false) < 8) w.Add(new Diatom(at, z, false));
+            else if (w.Count<Heliozoan>() < 2) w.Add(new Heliozoan(at, z));
+            else if (w.Count<Arcella>() < 3) w.Add(new Arcella(at, z, 0.3f));
+            else if (w.Count<Rotifer>() < 2) w.Add(new Rotifer(at, z));
+            else if (w.Count<Stentor>() < 3) Settle(w);
+        }
+        /// <summary>A young trumpet swims off and attaches itself somewhere else.</summary>
+        public static void Settle(World w) {
+            for (int tries = 0; tries < 8; tries++) {
+                (Vector2 at, float z, float facing) = OnDebris(w);
+                if (w.InView(at, 500f)) continue;
+                w.Add(new Stentor(at, z, facing) { Energy = 0.6f });
+                return;
+            }
+        }
+
+        /// <summary>A spot on the edge of a clump, with the direction that faces away from it.</summary>
+        static (Vector2 At, float Z, float Heading) OnDebris(World w) {
+            // The clumps come first in the list and never leave.
+            int clumps = 0;
+            while (clumps < w.Organisms.Count && w.Organisms[clumps] is Clump) clumps++;
+            var c = (Clump)w.Organisms[Rng.Int(clumps)];
+            float a = Rng.Angle();
+            return (World.Home(c.Position + new Vector2(MathF.Cos(a), MathF.Sin(a)) * c.Radius * 0.5f), c.Z, a);
+        }
+        static Vector2 Anywhere() => new Vector2(Rng.Next(), Rng.Next()) * World.Size;
+    }
+}

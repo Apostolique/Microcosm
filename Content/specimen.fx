@@ -1,0 +1,323 @@
+// Everything in the sample is drawn here into one additive half float target:
+//   rgb: optical density per color channel, so stacked objects multiply their transmittance.
+//   a:   optical path (thickness times refractive index difference), in micrometers.
+// `optics.fx` turns that into what a given microscope shows.
+
+#if OPENGL
+#define VS_SHADERMODEL vs_3_0
+#define PS_SHADERMODEL ps_3_0
+#else
+#define VS_SHADERMODEL vs_4_0
+#define PS_SHADERMODEL ps_4_0
+#endif
+
+float2 ViewScale;   // Micrometers to clip space.
+float4 LayerRange;  // Blur diameters in pixels: previous, own and next layer. w: side (-1, 1, or 0 for both).
+float CocPerUm;     // Blur diameter in pixels for each micrometer out of focus.
+float4 Nodes[14];   // Amoeba: center xy, radius, unused.
+
+texture NoiseTex;
+sampler NoiseSampler = sampler_state {
+    Texture = <NoiseTex>;
+    MinFilter = Linear; MagFilter = Linear; MipFilter = Linear;
+    AddressU = Wrap; AddressV = Wrap;
+};
+
+struct VertexInput {
+    float3 Position : POSITION0; // xy: micrometers from the camera. z: micrometers from the focal plane.
+    float4 UV : TEXCOORD0;
+    float4 Color : COLOR0;       // rgb: absorption.
+    float4 P : TEXCOORD1;        // x: optical path strength, y: absorption strength.
+};
+struct PixelInput {
+    float4 Position : SV_Position0;
+    float4 UV : TEXCOORD0;
+    float4 Color : COLOR0;
+    float4 P : TEXCOORD1;
+    float3 World : TEXCOORD2;
+};
+
+PixelInput SpecimenVS(VertexInput v) {
+    PixelInput o;
+    o.Position = float4(v.Position.xy * ViewScale, 0.0, 1.0);
+    o.UV = v.UV;
+    o.Color = v.Color;
+    o.P = v.P;
+    o.World = v.Position;
+    return o;
+}
+
+// Smoothed min of fbm (r), fine fbm (g), cell bumps (b), white noise (a).
+float4 Noise(float2 uv) { return tex2D(NoiseSampler, uv); }
+
+// How much of this pixel belongs to the layer being drawn. The weights add up to 1 over the layers.
+float LayerWeight(float dz) {
+    float b = abs(dz) * CocPerUm;
+    float w = b < LayerRange.y
+        ? smoothstep(LayerRange.x, LayerRange.y, b)
+        : 1.0 - smoothstep(LayerRange.y, LayerRange.z, b);
+    if (LayerRange.w * dz < 0.0) w = 0.0;
+    return w;
+}
+float4 Output(float3 density, float path, float dz) {
+    return float4(density, path) * LayerWeight(dz);
+}
+// A line of a given half width at distance d. It keeps its total weight when it's thinner than a pixel.
+float Stroke(float d, float halfWidth, float px) {
+    float w = max(halfWidth, 0.6 * px);
+    return saturate((w - abs(d)) / px + 0.5) * halfWidth / w;
+}
+
+// UV.xy: disc coordinates. P.z: 0 is a solid bead, 1 a hollow shell. P.w: mottling, with the seed in its integer part.
+// Color.a: 1 has a hard edge, 0 fades out like a gaussian.
+float4 BlobPS(PixelInput p) : SV_TARGET {
+    float r = length(p.UV.xy);
+    float aa = fwidth(r) + 0.0001;
+    float edge = saturate((1.0 - r) / aa + 0.5);
+    float h = sqrt(saturate(1.0 - r * r));
+    float shell = exp(-(r - 0.88) * (r - 0.88) * 130.0) + h * 0.12;
+    float body = lerp(h, shell, p.P.z) * edge;
+    float gauss = max(exp(-r * r * 4.0) - 0.0183, 0.0);
+    float t = lerp(gauss, body, p.Color.a);
+    float amount = frac(p.P.w);
+    float4 n = Noise(p.UV.xy * 0.13 + p.P.w * 0.371);
+    float mottle = max(1.0 + amount * ((n.g * 1.2 + n.b * 0.8) * 1.6 - 1.6), 0.06);
+    return Output(p.Color.rgb * p.P.y * t * mottle, p.P.x * t * lerp(1.0, mottle, 0.5), p.World.z);
+}
+
+// UV: x arc length, y signed distance from the spine, z 0 to 1 along the body, w half width. All in micrometers except z.
+// P.z: rows of cilia around the body, P.w: roll. Color.a: how strong the rows are.
+float4 CiliatePS(PixelInput p) : SV_TARGET {
+    float w = max(p.UV.w, 0.05);
+    float t = clamp(p.UV.y / w, -1.0, 1.0);
+    float px = fwidth(p.UV.y) + 0.0001;
+    float h = sqrt(saturate(1.0 - t * t));
+    float angle = asin(t * 0.999);
+    float around = angle + p.P.w;
+    float edge = saturate((w - abs(p.UV.y)) / px + 0.5);
+
+    // The roll slides the texture by a fixed amount. Scaled by the width, it would shear more with every turn.
+    float2 surface = float2(p.UV.x, angle * w + p.P.w * 14.0);
+    float4 coarse = Noise(surface * 0.011 + 0.13);
+    float4 fine = Noise(surface * 0.034);
+    float4 grain = Noise(float2(p.UV.x, p.UV.y) * 0.061 + 0.4);
+
+    float rowPhase = around * p.P.z + fine.r * 1.2;
+    float rowFade = saturate(1.6 - fwidth(rowPhase) * 0.55);
+    float rows = cos(rowPhase) * rowFade * p.Color.a;
+    float beads = cos(p.UV.x * 3.4) * rowFade * p.Color.a * saturate(1.0 - fwidth(p.UV.x * 3.4) * 0.4);
+
+    float skin = exp(-(w - abs(p.UV.y)) * 0.9) * step(0.5, w);
+    float density = h * (0.45 + coarse.r * 0.75 + (grain.g - 0.5) * 0.7) * (1.0 + rows * 0.45 + rows * beads * 0.25);
+    density += skin * 0.5 + (1.0 - h) * 0.25;
+
+    float path = w * h * p.P.x * (0.92 + coarse.r * 0.16)
+        + (fine.b * 0.5 + grain.b * 0.4 + grain.g * 0.5) * saturate(h * 1.5) * 0.55
+        + rows * h * 0.16 + rows * beads * h * 0.1 + skin * 0.4;
+    float dz = p.World.z;
+    return Output(p.Color.rgb * p.P.y * density * edge, path * edge, dz);
+}
+
+// UV: x arc length, y 0 at the root to 1 at the tip, z hair spacing, w hair length.
+// P.x: wave phase, y: opacity, z: how far the tips swing, w: hair half width.
+float Hairs(float2 at, float shift, float spacing, float halfWidth, float px, float y) {
+    float cell = at.x / spacing + shift;
+    float id = floor(cell);
+    float rnd = frac(sin(id * 12.9898 + shift * 7.0) * 43758.5453);
+    float d = (cell - id - 0.5 + (rnd - 0.5) * 0.5) * spacing;
+    float tip = 0.72 + 0.28 * rnd;
+    return Stroke(d, halfWidth * (1.15 - y * 0.6), px) * saturate((tip - y) * 9.0);
+}
+float4 FringePS(PixelInput p) : SV_TARGET {
+    float y = p.UV.y;
+    float swing = p.P.z;
+    float px = fwidth(p.UV.x) + fwidth(y) * p.UV.w * 0.35 + 0.0001;
+    float a1 = p.UV.x - (sin(p.P.x + y * 1.4) * 0.8 + 0.5) * swing * y * y;
+    float a2 = p.UV.x - (sin(p.P.x + 1.1 + y * 1.4) * 0.8 + 0.4) * swing * y * y;
+    float hair = Hairs(float2(a1, y), 0.0, p.UV.z, p.P.w, px, y)
+        + Hairs(float2(a2, y), 0.43, p.UV.z * 1.31, p.P.w, px, y);
+    // Hair that's too fine to see still darkens the edge a little.
+    float root = saturate(1.0 - y) * min(p.P.w / p.UV.z, 0.12);
+    float s = (hair + root) * p.P.y;
+    return Output(p.Color.rgb * s * 0.55, s * 0.3, p.World.z);
+}
+
+// UV as in CiliatePS. P.z: distance between cross walls, P.w: seed. Color.a: how grainy the inside is.
+float4 FilamentPS(PixelInput p) : SV_TARGET {
+    float w = max(p.UV.w, 0.05);
+    float t = clamp(p.UV.y / w, -1.0, 1.0);
+    float px = fwidth(p.UV.y) + 0.0001;
+    float h = sqrt(saturate(1.0 - t * t));
+    float edge = saturate((w - abs(p.UV.y)) / px + 0.5);
+    float along = p.UV.x / p.P.z + p.P.w;
+    float cellPx = fwidth(p.UV.x) + 0.0001;
+    float d = (frac(along) - 0.5) * p.P.z;
+    float cross = Stroke(p.P.z * 0.5 - abs(d), 0.18 + w * 0.02, cellPx);
+    float4 n = Noise(float2(p.UV.x, p.UV.y) * 0.045 + p.P.w * 0.37);
+    float4 m = Noise(float2(p.UV.x, p.UV.y) * 0.013 + p.P.w * 0.71);
+    float cell = frac(sin(floor(along) * 91.17 + floor(p.P.w)) * 4375.85);
+    float inside = lerp(1.0, 0.35 + n.b * 0.9 + n.g * 0.7, p.Color.a);
+    float wall = exp(-(w - abs(p.UV.y)) * 2.6) * saturate(w);
+    float density = (h * inside * (0.8 + cell * 0.25) + wall * 0.8 + cross * h * 0.8) * edge;
+    float path = (w * h * p.P.x + wall * 0.35 + cross * 0.3 + (n.b + m.r) * p.Color.a * h * 0.5) * edge;
+    return Output(p.Color.rgb * p.P.y * density, path, p.World.z);
+}
+
+// UV as in CiliatePS. The chloroplasts are ribbons winding around the inside of the tube. P.z: length of a cell, P.w: seed.
+float Ribbon(float around, float s, float t, float seed, out float knob) {
+    // The front half of the turn runs one way across the tube and the back half runs the other way.
+    float a = s * around + seed + 0.34 * sin(s * 0.047 + seed * 3.0) + 0.2 * sin(s * 0.113 + seed * 7.0);
+    float x = sin(a) * 0.84;
+    float ragged = Noise(float2(s * 0.012, seed)).r;
+    float thick = 0.13 + 0.03 * sin(s * 0.19 + seed * 5.0) + ragged * 0.07;
+    float slope = abs(cos(a)) * 0.9 + 0.35;
+    float d = abs(t - x) / slope;
+    knob = saturate(1.0 - length(float2(d * 6.0, (frac(s * 0.085 + seed) - 0.5) * 4.5)));
+    return smoothstep(thick, thick * 0.4, d) * (0.62 + 0.38 * (cos(a) > 0.0 ? 1.0 : 0.0));
+}
+float4 SpirogyraPS(PixelInput p) : SV_TARGET {
+    float w = max(p.UV.w, 0.05);
+    float t = clamp(p.UV.y / w, -1.0, 1.0);
+    float px = fwidth(p.UV.y) + 0.0001;
+    float h = sqrt(saturate(1.0 - t * t));
+    float edge = saturate((w - abs(p.UV.y)) / px + 0.5);
+    float along = p.UV.x / p.P.z + p.P.w;
+    float d = (0.5 - abs(frac(along) - 0.5)) * p.P.z;
+    float cell = floor(along);
+    float turn = frac(sin(cell * 78.23 + 4.1) * 4375.85);
+    float pitch = 0.098 + 0.04 * turn;
+    float start = p.P.w + turn * 6.0;
+    float cross = Stroke(d, 0.55, fwidth(p.UV.x) + 0.0001);
+    float inCell = smoothstep(1.5, 6.0, d);
+    float k1, k2, k3;
+    float green = Ribbon(pitch, p.UV.x, t, start, k1);
+    green += Ribbon(pitch, p.UV.x, t, start + 1.9 + turn * 0.4, k2);
+    green += Ribbon(pitch, p.UV.x, t, start + 4.1, k3);
+    float knob = k1 + k2 + k3;
+    float4 n = Noise(float2(p.UV.x, p.UV.y) * 0.05);
+    green *= inCell * (0.7 + n.g * 0.6);
+    float wall = exp(-(w - abs(p.UV.y)) * 1.1);
+    float3 density = p.Color.rgb * p.P.y * (green + knob * inCell * 1.1) + float3(0.16, 0.12, 0.12) * (wall + cross) + 0.02 * h;
+    float path = w * h * p.P.x + wall * 0.9 + cross * 0.8 + green * 0.9 + knob * inCell * 1.3;
+    return Output(density * edge, path * edge, p.World.z);
+}
+
+// UV as in CiliatePS. A glass shell with a slit down the middle and fine ribs, holding two golden plates. P.z: rib spacing.
+float4 DiatomPS(PixelInput p) : SV_TARGET {
+    float w = max(p.UV.w, 0.05);
+    float t = clamp(p.UV.y / w, -1.0, 1.0);
+    float at = abs(t);
+    float px = fwidth(p.UV.y) + 0.0001;
+    float edge = saturate((w - abs(p.UV.y)) / px + 0.5);
+    float h = sqrt(saturate(1.0 - t * t * t * t));
+    float inward = w - abs(p.UV.y);
+    float wall = exp(-inward * inward * 1.4);
+    float u = p.UV.z * 2.0 - 1.0;
+
+    float ribPhase = (p.UV.x + at * at * 1.6 * clamp(u * 9.0, -1.0, 1.0)) * 6.2832 / p.P.z;
+    float ribs = cos(ribPhase) * saturate(1.4 - fwidth(ribPhase) * 0.5) * smoothstep(0.16, 0.3, at) * smoothstep(1.0, 0.85, at);
+    float slit = Stroke(p.UV.y, 0.16, px) * smoothstep(0.05, 0.1, abs(u)) * smoothstep(0.96, 0.9, abs(u));
+    float4 n = Noise(float2(p.UV.x, p.UV.y) * 0.035 + p.P.w);
+    float plate = smoothstep(0.1, 0.24, at + n.r * 0.12 - 0.05) * smoothstep(0.93, 0.8, at) * smoothstep(0.86, 0.72, abs(u) + n.g * 0.1);
+    float3 density = p.Color.rgb * p.P.y * plate * (0.75 + n.g * 0.5) + float3(0.1, 0.09, 0.08) * (wall * 1.6 + slit + 0.12 + ribs * 0.35);
+    float path = w * h * p.P.x + wall * 1.1 + ribs * 0.16 - slit * 0.4 + plate * 0.5;
+    return Output(density * edge, path * edge, p.World.z);
+}
+
+// Loose organic debris. UV.xy: -1 to 1, z: size, P.w: seed, P.z: how much of the disc is filled.
+float4 ClumpPS(PixelInput p) : SV_TARGET {
+    float r = length(p.UV.xy);
+    float2 at = p.UV.xy * p.UV.z;
+    float4 a = Noise(at * 0.0055 + p.P.w * 0.377);
+    float4 b = Noise(at * 0.017 + p.P.w * 0.613);
+    float4 c = Noise(at * 0.053 + p.P.w);
+    float shape = a.r * 1.1 + (b.r - 0.5) * 0.6 + (c.g - 0.5) * 0.3 - r * r * 0.75 + p.P.z - 0.5;
+    float fill = smoothstep(0.0, 0.16, shape) * smoothstep(0.98, 0.82, r);
+    float grains = c.b * 0.7 + b.b * 0.5 + c.g * 0.6;
+    float thick = fill * (0.35 + saturate(shape * 1.6)) ;
+    float rust = smoothstep(0.52, 0.72, b.r + a.g * 0.25 - 0.1);
+    float dark = smoothstep(0.62, 0.8, a.g * 0.6 + b.g * 0.55);
+    float3 tint = lerp(p.Color.rgb * 0.35, p.Color.rgb * 1.5, rust) + float3(0.8, 0.9, 1.0) * dark * 1.3 + 0.05;
+    float3 density = tint * thick * (0.35 + grains * 0.8) * p.P.y;
+    float path = (grains * 1.9 + shape * 1.5) * fill * p.P.x;
+    return Output(density, path, p.World.z);
+}
+
+// Micrasterias: two mirrored halves, each cut into five lobes. UV.xy: -1 to 1, z: size.
+float Notch(float a, float at, float width, float depth) {
+    float d = (a - at) / width;
+    return depth * exp(-d * d);
+}
+float DesmidRadius(float a) {
+    // `a` is the angle from the pole of a half, so it's the same on both sides.
+    float r = 0.95 - 0.05 * a;
+    r -= Notch(a, 0.36, 0.055, 0.56) + Notch(a, 0.93, 0.05, 0.46);
+    r -= Notch(a, 0.64, 0.035, 0.26) + Notch(a, 1.22, 0.035, 0.24);
+    r -= Notch(a, 0.0, 0.06, 0.09) + Notch(a, 0.5, 0.022, 0.1) + Notch(a, 0.78, 0.022, 0.1) + Notch(a, 1.08, 0.022, 0.1) + Notch(a, 1.36, 0.022, 0.09);
+    return r;
+}
+float4 DesmidPS(PixelInput p) : SV_TARGET {
+    float2 q = p.UV.xy;
+    float size = p.UV.z;
+    // The halves are never perfect mirror images.
+    q += (Noise(q * 0.045 + p.P.w).rg - 0.5) * 0.05 * saturate(length(q) * 2.0);
+    float r = length(q);
+    float px = fwidth(q.x) + fwidth(q.y) + 0.0001;
+    float a = atan2(abs(q.x), abs(q.y) + 0.0001);
+    float sinus = 0.012 + 0.05 * abs(q.x) * abs(q.x);
+    float gap = lerp(abs(q.y) - sinus, 0.05, smoothstep(0.17, 0.12, abs(q.x)));
+    // A smooth minimum rounds the corners where the outline meets the gap between the halves.
+    float outline = (DesmidRadius(a) - r) * 0.55;
+    float blend = max(0.09 - abs(outline - gap), 0.0);
+    float d = min(outline, gap) - blend * blend * 2.8;
+    float edge = saturate(d / px + 0.5);
+    float4 n = Noise(q * size * 0.02 + p.P.w);
+    float4 m = Noise(q * size * 0.055 + p.P.w);
+    float fill = smoothstep(0.015, 0.05, d - n.g * 0.03 + 0.012);
+    float ridge = exp(-abs(q.x) * 14.0) * smoothstep(0.75, 0.3, r) + 0.5 * exp(-abs(a - 0.64) * 12.0) * smoothstep(0.7, 0.4, r) * r;
+    float isthmus = smoothstep(0.1, 0.03, abs(q.y));
+    float wall = exp(-d * d * 5000.0) * edge;
+    float green = fill * (0.1 + m.g * 0.5 + n.r * 0.85 + ridge * 0.9) * (1.0 - isthmus * 0.75);
+    float3 density = p.Color.rgb * p.P.y * green + float3(0.2, 0.14, 0.15) * wall + 0.02 * edge;
+    float path = (sqrt(saturate(d * 2.6)) * 9.0 * p.P.x + m.b * fill * 0.9 + wall * 1.1) * edge;
+    return Output(density, path, p.World.z);
+}
+
+// UV.xy: position in the same space as Nodes, in micrometers.
+float4 AmoebaPS(PixelInput p) : SV_TARGET {
+    float2 q = p.UV.xy;
+    float4 warp = Noise(q * 0.004 + p.P.w);
+    // Sines keep the outline round at any zoom, where a texture would show the corners between its pixels.
+    q += sin(q.yx * 0.043 + float2(1.7, 0.4) + p.P.z * 9.0) * 3.4 + sin(q.yx * 0.101 + float2(0.3, 2.6)) * 1.1;
+    float sum = 0.0;
+    for (int i = 0; i < 14; i++) {
+        float d = length(q - Nodes[i].xy) - Nodes[i].z;
+        sum += exp(-d * 0.085) * step(0.5, Nodes[i].z);
+    }
+    float d = -log(sum + 0.000001) / 0.085;
+    float px = fwidth(p.UV.x) + fwidth(p.UV.y) + 0.0001;
+    float edge = saturate(-d / px + 0.5);
+    float inside = max(-d, 0.0);
+    float h = sqrt(saturate(1.0 - exp(-inside * 0.07)));
+    float endo = smoothstep(3.0, 11.0, inside + warp.r * 6.0 - 3.0);
+    // Turned against each other, so that the repeats never line up into a grid.
+    float4 a = Noise(float2(dot(p.UV.xy, float2(0.0119, 0.0051)), dot(p.UV.xy, float2(-0.0051, 0.0119))) + p.P.z);
+    float4 b = Noise(float2(dot(p.UV.xy, float2(0.0204, -0.0263)), dot(p.UV.xy, float2(0.0263, 0.0204))) - p.P.z * 0.6);
+    float grain = a.b * 0.6 + b.b * 0.7 + b.g * 0.7;
+    float skin = exp(-inside * 0.7);
+    float3 density = p.Color.rgb * p.P.y * (endo * (0.16 + grain * 0.3) + skin * 0.9 + h * 0.2);
+    float path = h * 16.0 * p.P.x + endo * grain * 0.5 + skin * 0.35;
+    return Output(density * edge, path * edge, p.World.z + (1.0 - h) * 0.5);
+}
+
+#define TECHNIQUE(name, ps) technique name { pass { VertexShader = compile VS_SHADERMODEL SpecimenVS(); PixelShader = compile PS_SHADERMODEL ps(); } }
+
+TECHNIQUE(Blob, BlobPS)
+TECHNIQUE(Ciliate, CiliatePS)
+TECHNIQUE(Fringe, FringePS)
+TECHNIQUE(Filament, FilamentPS)
+TECHNIQUE(Spirogyra, SpirogyraPS)
+TECHNIQUE(Diatom, DiatomPS)
+TECHNIQUE(Clump, ClumpPS)
+TECHNIQUE(Desmid, DesmidPS)
+TECHNIQUE(Amoeba, AmoebaPS)

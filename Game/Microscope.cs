@@ -1,0 +1,61 @@
+using System;
+using Microsoft.Xna.Framework;
+
+namespace GameProject {
+    public enum Optics { Brightfield, Dic, Darkfield, Fluorescence, Phase }
+
+    /// <summary>Where the stage is, how far the objective is from the sample, and how the sample is lit.</summary>
+    public sealed class Microscope {
+        public const float MinView = 56f;
+        public const float MaxView = 1000f;
+
+        /// <summary>Center of the view, in micrometers.</summary>
+        public Vector2 Position;
+        /// <summary>Depth of the focal plane, in micrometers.</summary>
+        public float Focus;
+        public float TargetFocus;
+        /// <summary>Height of the view, in micrometers.</summary>
+        public float View = 420f;
+        public float TargetView = 420f;
+        public Optics Optics { get; private set; } = Optics.Dic;
+        /// <summary>How open the light path is. It closes while the optics change.</summary>
+        public float Lamp { get; private set; }
+        public bool Eyepiece;
+
+        public float PixelsPerUm(float screenHeight) => screenHeight / View;
+        /// <summary>A 1080p frame that covers 557 micrometers from top to bottom counts as 100x.</summary>
+        public float Magnification => 100f * 557f / View;
+        /// <summary>Blur diameter in micrometers for each micrometer out of focus. Stronger objectives take in a wider cone of light.</summary>
+        public float Cone {
+            get {
+                float na = MathHelper.Lerp(0.2f, 0.62f, MathHelper.Clamp(MathF.Log2(Magnification / 60f) / 4f, 0f, 1f));
+                return 2f * na / MathF.Sqrt(1.77f - na * na);
+            }
+        }
+
+        public void SetOptics(Optics optics, bool instant = false) {
+            _next = optics;
+            if (instant) {
+                Optics = optics;
+                Lamp = 1f;
+            }
+        }
+        public Optics NextOptics => _next;
+
+        public void Update(float dt) {
+            View = MathF.Exp(Approach(MathF.Log(View), MathF.Log(TargetView), 6f, dt));
+            Focus = Approach(Focus, TargetFocus, 5f, dt);
+
+            if (_next != Optics) {
+                Lamp = MathF.Max(Lamp - dt * 4f, 0f);
+                if (Lamp == 0f) Optics = _next;
+            } else {
+                Lamp = MathF.Min(Lamp + dt * 1.8f, 1f);
+            }
+        }
+
+        public static float Approach(float value, float target, float speed, float dt) => MathHelper.Lerp(value, target, 1f - MathF.Exp(-speed * dt));
+
+        Optics _next = Optics.Dic;
+    }
+}

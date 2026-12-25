@@ -1,0 +1,27 @@
+<Project>
+
+  <!-- Builds the content in obj, then the game's output only gets what's newer. Files that the game wrote there stay. -->
+  <Target Name="BuildContent" BeforeTargets="BeforeCompile" AfterTargets="ResolveProjectReferences" Condition="'$(DesignTimeBuild)' != 'true'">
+    <MSBuild Projects="$(MSBuildThisFileDirectory)ContentBuilder.csproj" Targets="Restore" Properties="IsRestoring=true" RemoveProperties="$(ContentBuilderIgnored)" />
+    <MSBuild Projects="$(MSBuildThisFileDirectory)ContentBuilder.csproj" Targets="Build" RemoveProperties="$(ContentBuilderIgnored)">
+      <Output TaskParameter="TargetOutputs" ItemName="ContentBuilderAssembly" />
+    </MSBuild>
+
+    <PropertyGroup>
+      <ContentBuilderOutput>$(MSBuildProjectDirectory)/obj/Content</ContentBuilderOutput>
+    </PropertyGroup>
+    <Exec Command="dotnet &quot;@(ContentBuilderAssembly)&quot; build -p $(MonoGamePlatform) --compress $(ContentCompress) -s &quot;$(MSBuildThisFileDirectory)../../Content&quot; -o &quot;$(ContentBuilderOutput)&quot; -i &quot;$(ContentBuilderOutput)/cache&quot;" WorkingDirectory="$(MSBuildThisFileDirectory)" CustomErrorRegularExpression="\[E\] .+" CustomWarningRegularExpression="\[W\] .+" />
+
+    <ItemGroup>
+      <BuiltContent Include="$(ContentBuilderOutput)/Content/**/*" />
+      <Content Include="@(BuiltContent)" Link="$(ContentLinkRoot)Content/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
+  <PropertyGroup>
+    <ContentCompress Condition="'$(ContentCompress)' == ''">true</ContentCompress>
+    <!-- These are for the game, not for the tool. -->
+    <ContentBuilderIgnored>Configuration;TargetFramework;RuntimeIdentifier;RuntimeIdentifiers;SelfContained;OutDir;OutputPath;PublishDir;PublishTrimmed;_IsPublishing</ContentBuilderIgnored>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,304 @@
+using System;
+using System.Collections.Generic;
+using Apos.Input;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Input;
+using Microsoft.Xna.Framework.Input.Touch;
+
+namespace GameProject {
+    /// <summary>Whoever is at the microscope: the player's hands, or the tour when nobody touches anything.</summary>
+    public sealed class Operator {
+        public Operator(Microscope scope, World world, Hud hud) {
+            _scope = scope;
+            _world = world;
+            _hud = hud;
+        }
+
+        public bool Touring { get; private set; } = true;
+        /// <summary>Whether the tour starts by itself and comes back when nobody touches anything.</summary>
+        public bool TourWhenIdle {
+            get => _tourWhenIdle;
+            set {
+                if (value != _tourWhenIdle) Touring = value;
+                _tourWhenIdle = value;
+            }
+        }
+        public bool Paused { get; private set; }
+        public Organism Subject { get; private set; }
+
+        const float IdleBeforeTour = 75f;
+
+        /// <summary>For when the input is for something else, like the settings.</summary>
+        public void Wait(float dt) {
+            _blocked = true;
+            _held = _touched = false;
+            _dragged = true;
+            _apart = _idle = 0f;
+            _glide = Vector2.Zero;
+            if (Touring) Tour(dt);
+            Track(dt);
+        }
+
+        public void Update(float dt, int width, int height) {
+            if (_blocked) {
+                // Whatever is still down was meant for the settings.
+                if (_grab.Held() || TouchPanel.GetState().Count > 0) {
+                    Wait(dt);
+                    return;
+                }
+                _blocked = false;
+            }
+            float umPerPixel = _scope.View / height;
+            _fingers.Clear();
+            foreach (TouchLocation t in TouchPanel.GetState()) {
+                if (t.State is TouchLocationState.Pressed or TouchLocationState.Moved) _fingers.Add(t.Position);
+            }
+            bool wasHeld = _held;
+            _held = _grab.Held() || _fingers.Count > 0;
+            // A finger that lifts leaves no position behind, so the tap ends where it was last seen.
+            Vector2 mouse = _fingers.Count > 0 ? _fingers[0] : _touched ? _lastMouse : new Vector2(InputHelper.NewMouse.X, InputHelper.NewMouse.Y);
+            _touched = _fingers.Count > 0;
+            Vector2 fromCenter = (mouse - new Vector2(width, height) * 0.5f) * umPerPixel;
+            bool touched = false;
+
+            int scroll = MouseCondition.Scrolled() ? MouseCondition.ScrollDelta : 0;
+            if (scroll != 0) {
+                float steps = Math.Clamp(scroll / 120f, -4f, 4f);
+                touched = true;
+                if (_shift.Held()) {
+                    MoveFocus(steps * 1.6f * MathF.Max(_scope.View / 300f, 0.35f));
+                } else {
+                    float before = _scope.TargetView;
+                    _scope.TargetView = Math.Clamp(before * MathF.Pow(0.87f, steps), Microscope.MinView, Microscope.MaxView);
+                    _zoomAt = fromCenter / _scope.View;
+                }
+            }
+
+            bool pinching = Pinch(width, height, umPerPixel);
+            touched |= pinching;
+
+            if (pinching) {
+                // The finger that stays down last shouldn't drag or tap.
+                _dragged = _pinched = true;
+            } else if (_held && !wasHeld) {
+                _pressedAt = _lastMouse = mouse;
+                _dragged = _pinched = false;
+            }
+            if (pinching) {
+                _glide = Vector2.Zero;
+            } else if (_held) {
+                if (Vector2.DistanceSquared(mouse, _pressedAt) > 36f && !_dragged) {
+                    _dragged = true;
+                    Subject = null;
+                }
+                if (_dragged && !_pinched) {
+                    Vector2 d = (_lastMouse - mouse) * umPerPixel;
+                    _scope.Position += d;
+                    if (dt > 0f) _glide = Vector2.Lerp(_glide, d / dt, 0.35f);
+                    touched = true;
+                }
+                _lastMouse = mouse;
+            } else if (wasHeld && !_dragged) {
+                touched = true;
+                Follow(Pick(_scope.Position + fromCenter));
+            } else {
+                _scope.Position += _glide * dt;
+                _glide *= MathF.Exp(-4.5f * dt);
+            }
+
+            var push = new Vector2((_right.Held() ? 1f : 0f) - (_left.Held() ? 1f : 0f), (_down.Held() ? 1f : 0f) - (_up.Held() ? 1f : 0f));
+            if (push != Vector2.Zero) {
+                _glide = Vector2.Lerp(_glide, push * _scope.View * 0.9f, 1f - MathF.Exp(-6f * dt));
+                Subject = null;
+                touched = true;
+            }
+            float focus = (_closer.Held() ? 1f : 0f) - (_farther.Held() ? 1f : 0f);
+            if (focus != 0f) {
+                MoveFocus(focus * dt * 16f * MathF.Max(_scope.View / 300f, 0.35f));
+                touched = true;
+            }
+
+            for (int i = 0; i < _optics.Length; i++) {
+                if (!_optics[i].Pressed()) continue;
+                _scope.SetOptics((Optics)i);
+                touched = true;
+            }
+            if (_nextSpecies.Pressed()) {
+                Follow(NextSpecies());
+                touched = true;
+            }
+            if (_help.Pressed()) _hud.Help = !_hud.Help;
+            if (_captions.Pressed()) _hud.Visible = !_hud.Visible;
+            if (_eyepiece.Pressed()) _scope.Eyepiece = !_scope.Eyepiece;
+            if (_pause.Pressed()) {
+                Paused = !Paused;
+                _hud.Notice(Paused ? "Paused" : "Running");
+            }
+
+            if (touched) {
+                _idle = 0f;
+                Touring = false;
+            }
+            _idle += dt;
+            if (_tour.Pressed()) {
+                Touring = !Touring;
+                _stop = 0f;
+                _hud.Notice(Touring ? "Auto tour" : "Tour stopped");
+            }
+            if (_tourWhenIdle && !Touring && _idle > IdleBeforeTour) {
+                Touring = true;
+                _stop = 0f;
+            }
+
+            if (Touring) Tour(dt);
+            Track(dt);
+        }
+
+        /// <summary>Two fingers move and zoom together.</summary>
+        bool Pinch(int width, int height, float umPerPixel) {
+            if (_fingers.Count < 2) {
+                _apart = 0f;
+                return false;
+            }
+            Vector2 middle = (_fingers[0] + _fingers[1]) * 0.5f;
+            float apart = MathF.Max(Vector2.Distance(_fingers[0], _fingers[1]), 20f);
+            if (_apart > 0f) {
+                Subject = null;
+                _scope.Position -= (middle - _between) * umPerPixel;
+                _scope.TargetView = Math.Clamp(_scope.TargetView * _apart / apart, Microscope.MinView, Microscope.MaxView);
+                _zoomAt = (middle - new Vector2(width, height) * 0.5f) / height;
+            }
+            _apart = apart;
+            _between = middle;
+            return true;
+        }
+
+        public void TakeOver() => Touring = false;
+
+        void MoveFocus(float by) {
+            _focusOffset += by;
+            if (Subject == null) _scope.TargetFocus = Math.Clamp(_scope.TargetFocus + by, -World.Depth - 10f, World.Depth + 10f);
+        }
+
+        public void Follow(Organism o, bool there = false) {
+            Subject = o;
+            _focusOffset = 0f;
+            _glide = Vector2.Zero;
+            if (o == null) return;
+            // Close subjects are reached by moving the stage. Jumping across the drop would only smear.
+            _chase = there ? 1f : 0f;
+        }
+
+        public void Track(float dt) {
+            if (Subject != null && Subject.Gone) Subject = null;
+
+            // Zooming keeps what's under the cursor in place.
+            float change = _scope.TargetView - _scope.View;
+            if (Subject == null && !Touring && MathF.Abs(change) > 0.01f) {
+                float next = MathF.Exp(Microscope.Approach(MathF.Log(_scope.View), MathF.Log(_scope.TargetView), 6f, dt));
+                _scope.Position += _zoomAt * (_scope.View - next);
+            }
+
+            if (Subject != null) {
+                _chase = MathF.Min(_chase + dt * 1.2f, 1f);
+                Vector2 d = World.Delta(_scope.Position, Subject.Center);
+                _scope.Position += d * (1f - MathF.Exp(-dt * (0.4f + 3.2f * _chase)));
+                _scope.TargetFocus = Subject.CenterZ + _focusOffset;
+            }
+            _scope.Position = World.Home(_scope.Position);
+        }
+
+        /// <summary>Visits something new every now and then, like an episode would: find it, look at it, sometimes switch the light.</summary>
+        void Tour(float dt) {
+            _stop -= dt;
+            _shot -= dt;
+            if (_stop <= 0f || Subject == null) {
+                Follow(NextSpecies());
+                _stop = Rng.Range(17f, 26f);
+                _shot = Rng.Range(6f, 10f);
+                if (Subject == null) return;
+                _zoom = Rng.Range(1f, 1.45f);
+                if (Rng.Next() < 0.62f) _scope.SetOptics(Favorite(Subject));
+            }
+            if (_shot <= 0f) {
+                // A closer or a wider look at the same thing.
+                _shot = Rng.Range(7f, 11f);
+                _zoom = _zoom > 1.05f ? Rng.Range(0.6f, 0.85f) : Rng.Range(1.2f, 1.9f);
+            }
+            _scope.TargetView = Math.Clamp(Subject.GoodView * _zoom, Microscope.MinView, Microscope.MaxView);
+            // Nobody holds the focus knob perfectly still.
+            _drift += dt;
+            _focusOffset = MathF.Sin(_drift * 0.7f) * 1.6f + MathF.Sin(_drift * 0.31f) * 2.2f * MathF.Min(_scope.View / 250f, 1f);
+        }
+        static Optics Favorite(Organism o) {
+            if (Rng.Next() < 0.2f) return Optics.Phase;
+            float r = Rng.Next();
+            return o switch {
+                Paramecium or Loxodes or SmallCiliate => r < 0.6f ? Optics.Dic : r < 0.85f ? Optics.Darkfield : Optics.Brightfield,
+                Yeast => r < 0.6f ? Optics.Dic : Optics.Fluorescence,
+                Mycelium => r < 0.45f ? Optics.Dic : r < 0.75f ? Optics.Brightfield : Optics.Fluorescence,
+                Stentor or Vorticella => r < 0.4f ? Optics.Darkfield : r < 0.7f ? Optics.Brightfield : Optics.Dic,
+                _ => r < 0.4f ? Optics.Brightfield : r < 0.65f ? Optics.Dic : r < 0.88f ? Optics.Darkfield : Optics.Fluorescence,
+            };
+        }
+
+        Organism NextSpecies() {
+            // The closest one of a species that wasn't visited lately.
+            Organism best = null;
+            float least = float.MaxValue;
+            foreach (Organism o in _world.Organisms) {
+                if (o.Name == null || o.Radius < 20f && _visited.Count < 2) continue;
+                Type type = o.GetType();
+                if (_visited.Contains(type)) continue;
+                float d = World.Delta(_scope.Position, o.Center).Length() * Rng.Range(0.6f, 1.4f);
+                if (d < least) {
+                    least = d;
+                    best = o;
+                }
+            }
+            if (best == null) return null;
+            _visited.Enqueue(best.GetType());
+            if (_visited.Count > 9) _visited.Dequeue();
+            return best;
+        }
+        Organism Pick(Vector2 at) {
+            Organism best = null;
+            float least = 1f;
+            foreach (Organism o in _world.Organisms) {
+                if (o.Name == null) continue;
+                float reach = MathF.Min(o.GoodView * 0.33f, 90f) + _scope.View * 0.02f;
+                float d = World.Delta(at, o.Center).Length() / reach + MathF.Abs(o.CenterZ - _scope.Focus) * 0.008f;
+                if (d < least) {
+                    least = d;
+                    best = o;
+                }
+            }
+            return best;
+        }
+
+        readonly Microscope _scope;
+        readonly World _world;
+        readonly Hud _hud;
+        readonly Queue<Type> _visited = new();
+        Vector2 _lastMouse, _pressedAt, _glide, _zoomAt, _between;
+        readonly List<Vector2> _fingers = new();
+        bool _tourWhenIdle = true, _blocked, _dragged = true, _pinched, _held, _touched;
+        float _idle, _stop, _shot, _zoom = 1.2f, _focusOffset, _chase, _drift, _apart;
+
+        readonly ICondition _grab = new AnyCondition(new MouseCondition(MouseButton.LeftButton), new MouseCondition(MouseButton.MiddleButton));
+        readonly ICondition _shift = new AnyCondition(new KeyboardCondition(Keys.LeftShift), new KeyboardCondition(Keys.RightShift), new KeyboardCondition(Keys.LeftControl), new MouseCondition(MouseButton.RightButton));
+        readonly ICondition _left = new AnyCondition(new KeyboardCondition(Keys.A), new KeyboardCondition(Keys.Left));
+        readonly ICondition _right = new AnyCondition(new KeyboardCondition(Keys.D), new KeyboardCondition(Keys.Right));
+        readonly ICondition _up = new AnyCondition(new KeyboardCondition(Keys.W), new KeyboardCondition(Keys.Up));
+        readonly ICondition _down = new AnyCondition(new KeyboardCondition(Keys.S), new KeyboardCondition(Keys.Down));
+        readonly ICondition _closer = new KeyboardCondition(Keys.E);
+        readonly ICondition _farther = new KeyboardCondition(Keys.Q);
+        readonly ICondition _nextSpecies = new KeyboardCondition(Keys.Tab);
+        readonly ICondition _tour = new KeyboardCondition(Keys.Space);
+        readonly ICondition _help = new AnyCondition(new KeyboardCondition(Keys.H), new KeyboardCondition(Keys.F1));
+        readonly ICondition _captions = new KeyboardCondition(Keys.C);
+        readonly ICondition _eyepiece = new KeyboardCondition(Keys.V);
+        readonly ICondition _pause = new KeyboardCondition(Keys.P);
+        readonly ICondition[] _optics = [new KeyboardCondition(Keys.D1), new KeyboardCondition(Keys.D2), new KeyboardCondition(Keys.D3), new KeyboardCondition(Keys.D4), new KeyboardCondition(Keys.D5)];
+    }
+}

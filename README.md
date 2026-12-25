@@ -1,2 +1,105 @@
 # Microcosm
-Observe the microcosm life.
+A drop of pond water under a microscope. It runs on its own, you can sit back and watch or take over the stage.
+
+You can play it in the browser on [itch.io](https://apos.itch.io/microcosm).
+
+Everything is drawn by code. There are no image or video files.
+
+## Life
+
+* Ciliates: Paramecium, Stentor, Vorticella, Loxodes, Coleps, Halteria.
+* Rotifers.
+* Algae: Volvox, Spirogyra, Oscillatoria, Micrasterias, Chlamydomonas, Euglena, and two diatoms (Pinnularia and Navicula).
+* Fungi: Aspergillus and budding yeast.
+* Amoeba proteus, Arcella (in its shell), and Actinophrys.
+* A few thousand bacteria.
+
+The bodies have the right size in micrometers, so the scale bar and the magnification can be trusted.
+
+## Food chain
+
+Everything that moves spends energy and has to get it back:
+
+| Who | Lives on |
+| --- | --- |
+| Bacteria | What the dead leave behind |
+| Chlamydomonas, Euglena, diatoms | Light |
+| Paramecium, Vorticella, Halteria | Bacteria |
+| Stentor | Bacteria, Chlamydomonas, Euglena, Coleps, Halteria |
+| Loxodes, Amoeba | Chlamydomonas, Euglena, diatoms, Coleps, Halteria |
+| Rotifer, Arcella | Bacteria, Chlamydomonas |
+| Actinophrys | Chlamydomonas, Euglena, Coleps, Halteria |
+| Coleps | Dying cells, Chlamydomonas |
+
+A well fed cell divides. A starved Paramecium, Stentor, Loxodes, Coleps, or Halteria bursts open and spills what it had inside, then the bacteria grow on it and Coleps comes to clean up. What a hunter swallows stays visible in its body until it's digested.
+
+It's simpler than the real thing though. Each species has a maximum, and when one gets too rare a few swim in from outside the view, so it never fully dies out. Creatures also pass through each other. Volvox, Spirogyra, Oscillatoria, Micrasterias, and the fungi aren't part of the food chain.
+
+## Controls
+
+| Input | What it does |
+| --- | --- |
+| Drag, `WASD`, arrows | Move the stage |
+| Scroll | Zoom |
+| `Shift` + scroll, `Q`, `E` | Focus up and down |
+| Click | Follow an organism |
+| `Tab` | Go to the next species |
+| `1` `2` `3` `4` `5` | Brightfield, DIC, darkfield, fluorescence, phase contrast |
+| `Space` | Auto tour |
+| `V` | Look through the eyepiece |
+| `P` | Pause |
+| `C` | Hide the captions |
+| `O` | Settings |
+| `H` | Help |
+| `F11` | Fullscreen |
+| `Esc` | Quit (desktop only) |
+
+On a touch screen, one finger drags, a tap follows, and two fingers zoom. A `Settings` button shows up in the corner when you move the mouse or touch the screen. You can change the light and the captions there without a keyboard. Focusing, pausing, and going to the next species still need one.
+
+The auto tour is on at the start. It stops when you touch something and comes back after 75 seconds without input. You can turn that off in the settings.
+
+Vertical sync is on by default. If you see tearing on the desktop version, check that it's still on in the settings.
+
+## Build
+
+You need the .NET 10 SDK.
+
+```
+dotnet run --project Platforms/DesktopGL
+dotnet run --project Platforms/WindowsDX
+```
+
+The browser version needs the `wasm-tools` workload (`dotnet workload install wasm-tools`):
+
+```
+dotnet publish Platforms/WebGL2 -c Release -o artifacts/web
+```
+
+You can then zip what's inside `artifacts/web/wwwroot` and upload it to itch.io as an HTML game. Delete `artifacts/web` before publishing again, since the files from the last build stay in there. The Debug configuration builds faster while the game runs slower, since it's interpreted.
+
+## How it's drawn
+
+Light goes through a specimen, so nothing here has a surface to shade. Every shape adds two things to a floating point buffer: how much light it absorbs per color channel, and how much it slows the light down. A last pass turns that into an image. Brightfield uses the absorption, DIC uses the slope of the delay, phase contrast compares the delay with what's around it, darkfield and fluorescence turn both into light on a black background.
+
+Shapes are split over five focus layers by their distance to the focal plane. Each layer has a fixed blur, and a shape between two layers fades from one to the other. The two widest blurs use the complex number trick to get a round disc out of a horizontal and a vertical pass.
+
+## Checking the look
+
+These switches render without playing:
+
+```
+Microcosm --shots <folder> --view "Paramecium:dic:240;Stentor:darkfield:600" --warp 20
+Microcosm --shots <folder> --view "Volvox:darkfield:420" --film 5
+Microcosm --bench --uncapped --view "1300,1300:dic:950"
+Microcosm --shots <folder> --view "Stentor:dic:400" --warp 3600 --census
+```
+
+A view is a species (or an `x,y` position), the optics, and how many micrometers fit in the height of the screen. `--warp` skips ahead in seconds, and `--census` prints how many of each species are alive along the way. In the browser they go in the address, like `?args=--view Volvox:dic:420`.
+
+## Release
+
+Pushing a tag like `v1.0.0` builds the Windows, Linux, and browser versions and uploads them to itch.io. It needs an itch.io API key in a repository secret named `BUTLER_API_KEY`.
+
+## Credits
+
+The captions use [Lato](https://www.latofonts.com) by Łukasz Dziedzic, under the SIL Open Font License 1.1.

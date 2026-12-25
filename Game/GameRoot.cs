@@ -1,0 +1,310 @@
+using System;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
+using Apos.Gui;
+using Apos.Input;
+using Apos.Shapes;
+
+namespace GameProject {
+    public class GameRoot : Game {
+        public GameRoot(DevOptions options = null) {
+            _options = options ?? new DevOptions();
+            _graphics = new GraphicsDeviceManager(this) {
+                GraphicsProfile = GraphicsProfile.HiDef
+            };
+            IsMouseVisible = true;
+            // It's made to be watched next to something else, and the default sleeps 20 ms every frame without the focus.
+            InactiveSleepTime = TimeSpan.Zero;
+            Content.RootDirectory = "Content";
+
+            _settings = Store.Load("Settings.json", SettingsContext.Default.Settings);
+        }
+
+        protected override void Initialize() {
+            Window.AllowUserResizing = true;
+            Window.Title = "Microcosm";
+
+            IsFixedTimeStep = _settings.IsFixedTimeStep;
+            _graphics.SynchronizeWithVerticalRetrace = _settings.IsVSync && !_options.Uncapped;
+
+            _settings.IsFullscreen = _settings.IsFullscreen || _settings.IsBorderless;
+
+            RestoreWindow();
+            if (_settings.IsFullscreen) {
+                ApplyFullscreenChange(false);
+            }
+
+            base.Initialize();
+        }
+
+        protected override void LoadContent() {
+            _renderer = new Renderer(GraphicsDevice, Content);
+            _canvas = new Canvas(_renderer);
+            Rng.Seed(_options.Seed);
+            _world = Genesis.Create();
+            _batch = new ShapeBatch(GraphicsDevice);
+            using (Stream ttf = TitleContainer.OpenStream("Content/Lato-Bold.ttf")) {
+                var font = new ShapeFont(ttf);
+                _hud = new Hud(_batch, font) { Visible = _options.Hud };
+                _panel = new Panel(this, font);
+            }
+            _operator = new Operator(_scope, _world, _hud);
+            float next = 0f;
+            for (float t = 0f; t < _options.Warp; t += 1f / 30f) {
+                _world.Update(1f / 30f, _scope.Position, Vector2.Zero);
+                if (!_options.Census || t < next) continue;
+                Console.WriteLine(_world.Census());
+                next += 120f;
+            }
+            if (_options.ShotFolder != null) {
+                TakeShots();
+                Exit();
+            } else if (_options.Views.Length > 0) {
+                Look(_options.Views[0]);
+                _operator.TakeOver();
+            }
+
+            if (!_options.Checking) {
+                _hud.Visible = _settings.Captions;
+                _scope.Eyepiece = _settings.Eyepiece;
+                _operator.TourWhenIdle = _settings.AutoTour;
+            }
+        }
+
+        protected override void UnloadContent() {
+            if (!_settings.IsFullscreen) {
+                SaveWindow();
+            }
+
+            Save();
+
+            base.UnloadContent();
+        }
+
+        protected override void Update(GameTime gameTime) {
+            GuiHelper.UpdateSetup(gameTime);
+
+            bool wasOpen = _panel.IsOpen, wasSynced = _settings.IsVSync;
+            if (_panel.Update(gameTime, GraphicsDevice.Viewport.Height, _scope, _hud, _settings, Exit)) {
+                _operator.TourWhenIdle = _settings.AutoTour;
+                if (_settings.IsVSync != wasSynced) {
+                    _graphics.SynchronizeWithVerticalRetrace = _settings.IsVSync;
+                    _graphics.ApplyChanges();
+                }
+                Save();
+            }
+
+#if !BROWSER
+            if (!wasOpen && _quit.Pressed())
+                Exit();
+            if (_toggleFullscreen.Pressed()) {
+                ToggleFullscreen();
+            }
+            if (_toggleBorderless.Pressed() || _panel.FullscreenClicked) {
+                _panel.FullscreenClicked = false;
+                ToggleBorderless();
+            }
+#endif
+
+            float dt = MathF.Min((float)gameTime.ElapsedGameTime.TotalSeconds, 0.05f);
+            if (_panel.Busy) _operator.Wait(dt);
+            else _operator.Update(dt, GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height);
+            _scope.Update(dt);
+            long start = Stopwatch.GetTimestamp();
+            if (!_operator.Paused) _world.Update(dt, _scope.Position, HalfView);
+            _simulating += Stopwatch.GetTimestamp() - start;
+            _hud.Update(dt, _operator.Subject?.Name);
+
+            GuiHelper.UpdateCleanup();
+            base.Update(gameTime);
+        }
+
+        protected override void Draw(GameTime gameTime) {
+            Render(null, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight);
+            _panel.Draw(gameTime);
+
+            base.Draw(gameTime);
+        }
+
+        Vector2 HalfView => new Vector2(_scope.View * GraphicsDevice.Viewport.AspectRatio, _scope.View) * 0.5f;
+
+        void Render(RenderTarget2D target, int width, int height) {
+            long start = Stopwatch.GetTimestamp();
+            _canvas.Begin(_scope, width, height, _world.Time);
+            _world.Draw(_canvas);
+            long built = Stopwatch.GetTimestamp();
+            _renderer.Draw(_scope, target, width, height, _world.Time);
+            _hud.Draw(_scope, width, height, _operator.Touring);
+            _building += built - start;
+            _submitting += Stopwatch.GetTimestamp() - built;
+            if (_options.Bench) Report();
+        }
+
+        void Film(RenderTarget2D target, string folder) {
+            Directory.CreateDirectory(folder);
+            const float dt = 1f / 60f;
+            var half = new Vector2((float)target.Width / target.Height, 1f) * (_scope.View * 0.5f);
+            for (int f = 0; f < _options.Film * 60f; f++) {
+                _operator.Track(dt);
+                _scope.Update(dt);
+                _world.Update(dt, _scope.Position, half);
+                Render(target, target.Width, target.Height);
+                GraphicsDevice.SetRenderTarget(null);
+                using FileStream file = File.Create(Path.Combine(folder, $"f{f:0000}.jpg"));
+                target.SaveAsJpeg(file, target.Width, target.Height);
+            }
+        }
+
+        void Report() {
+            _frames++;
+            long now = Stopwatch.GetTimestamp();
+            if (now - _reported < Stopwatch.Frequency * 3) return;
+            double ms = 1000.0 / Stopwatch.Frequency / _frames;
+            Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{_frames * (double)Stopwatch.Frequency / (now - _reported):0} fps, simulate {_simulating * ms:0.00} ms, build {_building * ms:0.00} ms, submit {_submitting * ms:0.00} ms, {_renderer.Geometry.VertexCount / 4} quads"));
+            _reported = now;
+            _frames = 0;
+            _simulating = _building = _submitting = 0;
+        }
+
+        void Look(string view) {
+            string[] v = view.Split(':');
+            Organism subject = _world.Organisms.Find(o => o.Name != null && o.Name.Contains(v[0], StringComparison.OrdinalIgnoreCase));
+            _scope.SetOptics(Enum.Parse<Optics>(v[1], true), true);
+            _scope.View = _scope.TargetView = float.Parse(v[2], CultureInfo.InvariantCulture);
+            float offset = v.Length > 3 ? float.Parse(v[3], CultureInfo.InvariantCulture) : 0f;
+            if (subject != null) {
+                _scope.Position = subject.Center;
+                _scope.Focus = _scope.TargetFocus = subject.CenterZ + offset;
+            } else if (v[0].Contains(',')) {
+                string[] xy = v[0].Split(',');
+                _scope.Position = new Vector2(float.Parse(xy[0], CultureInfo.InvariantCulture), float.Parse(xy[1], CultureInfo.InvariantCulture));
+                _scope.Focus = _scope.TargetFocus = offset;
+            } else {
+                Console.WriteLine($"Nothing called {v[0]}");
+            }
+            _hud.Hint = 0f;
+            for (int k = 0; k < 9; k++) _hud.Update(0.4f, subject?.Name);
+            _operator.TakeOver();
+            _operator.Follow(subject, true);
+        }
+
+        void TakeShots() {
+            Directory.CreateDirectory(_options.ShotFolder);
+            using var target = new RenderTarget2D(GraphicsDevice, _options.Width, _options.Height);
+            for (int i = 0; i < _options.Views.Length; i++) {
+                string[] v = _options.Views[i].Split(':');
+                Look(_options.Views[i]);
+                if (_options.Film > 0f) {
+                    Film(target, Path.Combine(_options.ShotFolder, $"{i:00}-{v[0]}-{v[1]}".Replace(',', '_')));
+                    continue;
+                }
+                Render(target, target.Width, target.Height);
+                GraphicsDevice.SetRenderTarget(null);
+                using FileStream file = File.Create(Path.Combine(_options.ShotFolder, $"{i:00}-{v[0]}-{v[1]}.png".Replace(',', '_')));
+                target.SaveAsPng(file, target.Width, target.Height);
+                Console.WriteLine($"{file.Name}: {_renderer.Geometry.VertexCount / 4} quads");
+            }
+        }
+
+        private void ToggleFullscreen() {
+            bool oldIsFullscreen = _settings.IsFullscreen;
+
+            if (_settings.IsBorderless) {
+                _settings.IsBorderless = false;
+            } else {
+                _settings.IsFullscreen = !_settings.IsFullscreen;
+            }
+
+            ApplyFullscreenChange(oldIsFullscreen);
+        }
+        private void ToggleBorderless() {
+            bool oldIsFullscreen = _settings.IsFullscreen;
+
+            _settings.IsBorderless = !_settings.IsBorderless;
+            _settings.IsFullscreen = _settings.IsBorderless;
+
+            ApplyFullscreenChange(oldIsFullscreen);
+        }
+
+        void Save() {
+            // A run that only checks something shouldn't change what the player picked.
+            if (_options.Checking) return;
+            _settings.Captions = _hud.Visible;
+            _settings.Eyepiece = _scope.Eyepiece;
+            Store.Save("Settings.json", _settings, SettingsContext.Default.Settings);
+        }
+
+        private void ApplyFullscreenChange(bool oldIsFullscreen) {
+            if (_settings.IsFullscreen) {
+                if (oldIsFullscreen) {
+                    ApplyHardwareMode();
+                } else {
+                    SetFullscreen();
+                }
+            } else {
+                UnsetFullscreen();
+            }
+        }
+        private void ApplyHardwareMode() {
+            _graphics.HardwareModeSwitch = !_settings.IsBorderless;
+            _graphics.ApplyChanges();
+        }
+        private void SetFullscreen() {
+            SaveWindow();
+
+            _graphics.PreferredBackBufferWidth = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode.Width;
+            _graphics.PreferredBackBufferHeight = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode.Height;
+            _graphics.HardwareModeSwitch = !_settings.IsBorderless;
+
+            _graphics.IsFullScreen = true;
+            _graphics.ApplyChanges();
+        }
+        private void UnsetFullscreen() {
+            _graphics.IsFullScreen = false;
+            RestoreWindow();
+        }
+        private void SaveWindow() {
+            _settings.X = Window.ClientBounds.X;
+            _settings.Y = Window.ClientBounds.Y;
+            _settings.Width = Window.ClientBounds.Width;
+            _settings.Height = Window.ClientBounds.Height;
+        }
+        private void RestoreWindow() {
+            Window.Position = new Point(_settings.X, _settings.Y);
+            _graphics.PreferredBackBufferWidth = _settings.Width;
+            _graphics.PreferredBackBufferHeight = _settings.Height;
+            _graphics.ApplyChanges();
+        }
+
+        readonly GraphicsDeviceManager _graphics;
+        readonly DevOptions _options;
+        readonly Microscope _scope = new();
+        Renderer _renderer;
+        Canvas _canvas;
+        World _world;
+        ShapeBatch _batch;
+        Hud _hud;
+        Panel _panel;
+        Operator _operator;
+        long _simulating, _building, _submitting, _reported;
+        int _frames;
+
+        readonly Settings _settings;
+
+        ICondition _quit =
+            new AnyCondition(
+                new KeyboardCondition(Keys.Escape),
+                new GamePadCondition(GamePadButton.Back, 0)
+            );
+        ICondition _toggleFullscreen =
+            new AllCondition(
+                new KeyboardCondition(Keys.LeftAlt),
+                new KeyboardCondition(Keys.Enter)
+            );
+        ICondition _toggleBorderless = new KeyboardCondition(Keys.F11);
+    }
+}

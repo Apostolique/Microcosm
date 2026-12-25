@@ -1,0 +1,146 @@
+using System;
+using Microsoft.Xna.Framework;
+
+namespace GameProject {
+    /// <summary>
+    /// A soft tube along a bent spine, from the front (0) to the back (1). The nodes are packed closer together near both ends
+    /// so that the ends can be round.
+    /// </summary>
+    public sealed class Body {
+        /// <summary>A front above 1 packs even more of the nodes toward the front.</summary>
+        public Body(int nodes = 30, float front = 1f) {
+            N = nodes;
+            Front = front;
+            Spine = new Vector2[N];
+            Forward = new Vector2[N];
+            Side = new Vector2[N];
+            Width = new float[N];
+            Arc = new float[N];
+            At = new float[N];
+            Depth = new float[N];
+            for (int i = 0; i < N; i++) At[i] = 0.5f - 0.5f * MathF.Cos(MathF.PI * MathF.Pow(i / (N - 1f), front));
+        }
+
+        public readonly int N;
+        public readonly float Front;
+        public readonly float[] At, Width, Arc, Depth;
+        public readonly Vector2[] Spine, Forward, Side;
+        public float Length;
+
+        /// <summary>Lays the spine down around a center. The bend is the total turn in radians, and the wave travels toward the back.</summary>
+        public void Bend(Vector2 center, float heading, float length, float bend, float wave = 0f, float waves = 1f, float phase = 0f) {
+            Length = length;
+            Vector2 p = Vector2.Zero, sum = Vector2.Zero;
+            for (int i = 0; i < N; i++) {
+                float s = At[i];
+                float angle = heading + bend * (s - 0.5f) + wave * MathF.Sin(s * waves * MathHelper.TwoPi - phase) * (0.35f + 0.65f * s);
+                var f = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
+                if (i > 0) {
+                    float ds = (s - At[i - 1]) * length;
+                    p -= (f + Forward[i - 1]) * 0.5f * ds;
+                }
+                Forward[i] = f;
+                Side[i] = new Vector2(-f.Y, f.X);
+                Spine[i] = p;
+                Arc[i] = s * length;
+                if (i > 0) sum += (p + Spine[i - 1]) * 0.5f * (s - At[i - 1]);
+            }
+            Vector2 shift = center - sum;
+            for (int i = 0; i < N; i++) Spine[i] += shift;
+        }
+
+        /// <summary>Moves the whole spine so that its back end sits on a point.</summary>
+        public void Anchor(Vector2 p) {
+            Vector2 d = p - Spine[N - 1];
+            for (int i = 0; i < N; i++) Spine[i] += d;
+        }
+        public Vector3 On(Canvas c, float s, float t, float up) {
+            Vector3 p = Map(s, t, up);
+            return c.At(new Vector2(p.X, p.Y), p.Z);
+        }
+
+        float Index(float s) => MathF.Pow(MathF.Acos(Math.Clamp(1f - 2f * s, -1f, 1f)) / MathF.PI, 1f / Front) * (N - 1);
+        /// <summary>Finds the point at `s` along the body and `t` across it, from -1 to 1. `up` goes from the bottom to the top of the body, also -1 to 1.</summary>
+        public Vector3 Map(float s, float t, float up) {
+            float f = Index(s);
+            int i = Math.Clamp((int)f, 0, N - 2);
+            f -= i;
+            float w = MathHelper.Lerp(Width[i], Width[i + 1], f);
+            float x = MathHelper.Lerp(Spine[i].X, Spine[i + 1].X, f) + Side[i].X * w * t;
+            float y = MathHelper.Lerp(Spine[i].Y, Spine[i + 1].Y, f) + Side[i].Y * w * t;
+            return new Vector3(x, y, MathHelper.Lerp(Depth[i], Depth[i + 1], f) + up * w * Flatness);
+        }
+        public float WidthAt(float s) {
+            float f = Index(s);
+            int i = Math.Clamp((int)f, 0, N - 2);
+            return MathHelper.Lerp(Width[i], Width[i + 1], f - i);
+        }
+        /// <summary>Same as `On`, for something with a radius that has to stay under the skin. The radius shrinks where the body is too thin for it.</summary>
+        public Vector3 Within(Canvas c, float s, float t, float up, ref float r) {
+            float w = WidthAt(s);
+            r = MathF.Min(r, w * 0.8f);
+            float room = MathF.Max(0.96f - r / MathF.Max(w, 0.01f), 0f), l = MathF.Sqrt(t * t + up * up);
+            float k = l > room ? room / l : 1f;
+            return On(c, s, t * k, up * k);
+        }
+        public Vector2 ForwardAt(float s) => Forward[Math.Clamp((int)(Index(s)), 0, N - 1)];
+        /// <summary>Thickness compared to the width.</summary>
+        public float Flatness = 0.75f;
+
+        public void Skin(Canvas c, Kind kind, in Ink ink, float path, float density, float detail, float roll, float pattern = 0f) {
+            Color color = ink.WithAlpha(pattern);
+            var p = new Vector4(path, density * ink.Strength, detail, roll);
+            Vector3 a = c.At(Spine[0], Depth[0]);
+            for (int i = 0; i < N - 1; i++) {
+                // Steps come from the spine rather than the camera, so a body across the seam of the world stays whole.
+                Vector3 b = a + new Vector3(Spine[i + 1] - Spine[i], Depth[i + 1] - Depth[i]);
+                c.Tube(kind, a, b, Side[i], Side[i + 1], Width[i], Width[i + 1], Arc[i], Arc[i + 1], At[i], At[i + 1], color, p);
+                a = b;
+            }
+        }
+
+        /// <summary>Hair all around the outline, between two points along the body.</summary>
+        public void Cilia(Canvas c, in Ink ink, float hair, float spacing, float waveLength, float speed, float swing, float opacity, float halfWidth = 0.11f, float from = 0f, float to = 1f, float lift = 0f) {
+            Color color = ink.WithAlpha(1f);
+            var o = new Vector3(c.At(Spine[0], 0f).X - Spine[0].X, c.At(Spine[0], 0f).Y - Spine[0].Y, 0f);
+            float depth0 = c.At(Spine[0], 0f).Z;
+            for (int side = -1; side <= 1; side += 2) {
+                float arc = 0f;
+                Vector2 lastRoot = default, lastNormal = default;
+                bool started = false;
+                float lastOpacity = 0f;
+                for (int i = 0; i < N; i++) {
+                    if (At[i] < from || At[i] > to) continue;
+                    Vector2 root = Spine[i] + Side[i] * (Width[i] * 0.97f * side);
+                    int prev = Math.Max(i - 1, 0), next = Math.Min(i + 1, N - 1);
+                    Vector2 along = Spine[next] + Side[next] * (Width[next] * side) - Spine[prev] - Side[prev] * (Width[prev] * side);
+                    Vector2 normal = new Vector2(along.Y, -along.X) * side;
+                    if (normal.LengthSquared() > 1e-8f) normal.Normalize();
+                    if (Vector2.Dot(normal, Side[i] * side) < -0.2f) normal = -normal;
+                    // Hair that leans past the end of the strip would be cut off, so it fades out before that.
+                    bool open = (from > 0f && (i == 0 || At[i - 1] < from)) || (to < 1f && (i == N - 1 || At[i + 1] > to));
+                    float strength = open ? 0f : opacity * ink.Strength;
+                    if (started) {
+                        float step = Vector2.Distance(root, lastRoot);
+                        float z = Depth[i] + depth0 + lift;
+                        float phase0 = arc / waveLength * MathHelper.TwoPi - c.Time * speed, phase1 = (arc + step) / waveLength * MathHelper.TwoPi - c.Time * speed;
+                        Hair(c, color, o, lastRoot, root, lastNormal, normal, z, arc, arc + step, phase0, phase1, hair, spacing, swing, lastOpacity, strength, halfWidth);
+                        arc += step;
+                    }
+                    started = true;
+                    lastRoot = root;
+                    lastNormal = normal;
+                    lastOpacity = strength;
+                }
+            }
+        }
+        public static void Hair(Canvas c, Color color, Vector3 o, Vector2 a, Vector2 b, Vector2 na, Vector2 nb, float z, float arcA, float arcB, float phaseA, float phaseB, float hair, float spacing, float swing, float opacityA, float opacityB, float halfWidth) {
+            Vector2 at = a + na * hair, bt = b + nb * hair;
+            c.G.Quad(Kind.Fringe,
+                new SpecimenVertex(new Vector3(o.X + a.X, o.Y + a.Y, z), new Vector4(arcA, 0f, spacing, hair), color, new Vector4(phaseA, opacityA, swing, halfWidth)),
+                new SpecimenVertex(new Vector3(o.X + b.X, o.Y + b.Y, z), new Vector4(arcB, 0f, spacing, hair), color, new Vector4(phaseB, opacityB, swing, halfWidth)),
+                new SpecimenVertex(new Vector3(o.X + at.X, o.Y + at.Y, z), new Vector4(arcA, 1f, spacing, hair), color, new Vector4(phaseA, opacityA, swing, halfWidth)),
+                new SpecimenVertex(new Vector3(o.X + bt.X, o.Y + bt.Y, z), new Vector4(arcB, 1f, spacing, hair), color, new Vector4(phaseB, opacityB, swing, halfWidth)));
+        }
+    }
+}
