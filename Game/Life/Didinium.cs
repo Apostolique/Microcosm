@@ -11,7 +11,8 @@ namespace GameProject {
             Position = position;
             Z = z;
             Heading = Rng.Angle();
-            _length = Rng.Range(108f, 132f);
+            _size = Rng.Range(108f, 132f);
+            _shape = Outline;
             _seed = Rng.Next() * 20f;
             _roll = Rng.Angle();
             _timer = Rng.Range(1f, 4f);
@@ -26,7 +27,7 @@ namespace GameProject {
         public override float GoodView => _held != null ? 330f : 210f;
         public override float Homing => 0.5f;
         public override float Weight => 4f;
-        public override float Girth => _length * 0.27f;
+        public override float Girth => _size * _fission.Wide * 0.27f;
         public override float HalfLength => _length * 0.5f;
         public override float Grip => 9f;
         public override Vector2 Mouth => World.Home(_body.Spine[0]);
@@ -41,7 +42,7 @@ namespace GameProject {
 
         static bool Prey(Organism o) => o is Paramecium { Dividing: false };
         public override bool Eats(Organism o) => Prey(o);
-        public override Moment Moment(World w) => _held != null ? new Moment(0.95f, _held.Caught < Wrestle ? "catching" : "swallowing") : _hunting > 0f ? new Moment(0.6f, "hunting") : _full > 0.5f ? new Moment(0.4f, "digesting") : base.Moment(w);
+        public override Moment Moment(World w) => _held != null ? new Moment(0.95f, _held.Caught < Wrestle ? "catching" : "swallowing") : _fission.Going ? _fission.Moment : _hunting > 0f ? new Moment(0.6f, "hunting") : _full > 0.5f ? new Moment(0.4f, "digesting") : base.Moment(w);
 
         const float Wrestle = 8f, Gulp = 20f;
 
@@ -96,7 +97,7 @@ namespace GameProject {
             _hunting -= dt;
             if (_look < 0f) {
                 _look = 0.2f;
-                bool hungry = _held == null && _full < 0.3f && Energy < 1.15f;
+                bool hungry = _held == null && !_fission.Going && _full < 0.3f && Energy < 1.15f;
                 _quarry = hungry ? w.Nearest(Mouth, Z, 230f, 40f, Prey) : null;
                 if (_quarry != null) {
                     float d = World.Delta(Mouth, _quarry.Position).Length();
@@ -106,10 +107,13 @@ namespace GameProject {
                         _quarry = null;
                     }
                 }
-                if (Energy > 1.05f && _full < 0.2f && !w.InView(Position, 250f) && Rng.Next() < 0.03f && w.Room<Didinium>(6)) {
-                    Energy *= 0.5f;
-                    w.Add(new Didinium(World.Home(Position - Direction * _length), Z) { Heading = Heading + MathF.PI, Energy = Energy });
-                }
+                if (Energy > 0.75f && _full is > 0f and < 0.2f && _held == null && _fission.Ready && Rng.Next() < 0.03f && w.Room<Didinium>(6)) _fission.Start();
+            }
+            if (_fission.Update(dt)) {
+                Energy *= 0.5f;
+                w.Say(Cue.Divide, Position, Z);
+                w.Add(new Didinium(World.Home(Position - Direction * _length * 0.5f), Z) { Heading = Heading, Energy = Energy, _fission = new(Fission.Born), _size = _size, _seed = _seed, _grains = _grains, _time = _time, _roll = _roll, _full = _full });
+                Position += Direction * _length * 0.5f;
             }
             _timer -= dt;
             _back -= dt;
@@ -119,7 +123,7 @@ namespace GameProject {
                 _pace = Rng.Range(80f, 170f);
                 if (_held != null) _spin = Rng.Next() < 0.3f ? -_spin : _spin;
             }
-            float go = _pace * (1f - 0.55f * _full);
+            float go = _pace * (1f - 0.55f * _full) * _fission.Pace;
             if (_held != null) {
                 // They whirl around each other until the prey gives up.
                 float fight = 1f - 0.75f * Down;
@@ -159,24 +163,28 @@ namespace GameProject {
         void Shape() {
             float swell = Ease(_full), length = _length * (1f + 0.1f * swell);
             Radius = length * 0.6f + 20f;
-            _body.Girth = _length * 0.27f;
-            float wide = _body.Girth * (1f + 0.5f * swell), open = Ease(_gape);
+            _body.Girth = Girth;
+            float wide = _body.Girth * (1f + 0.5f * swell);
             _body.Bend(Position, Heading, length, 0.12f * MathF.Sin(_time * 0.9f + _seed));
             for (int i = 0; i < _body.N; i++) {
-                float s = _body.At[i];
-                float snout = 0.05f + 0.19f * MathF.Pow(MathF.Min(s / 0.17f, 1f), 1.25f);
-                float shoulder = Math.Clamp((s - 0.15f) / 0.13f, 0f, 1f);
-                shoulder = MathF.Sqrt(shoulder * (2f - shoulder));
-                float shut = MathHelper.Lerp(snout, 0.94f, shoulder), lips = 0.66f + 0.28f * MathF.Sqrt(MathF.Min(s / 0.22f, 1f));
-                float barrel = 1f - (0.14f - 0.2f * swell) * MathF.Pow((s - 0.6f) / 0.4f, 2f), end = Math.Clamp((s - 0.76f) / 0.24f, 0f, 1f);
-                shut *= barrel * MathF.Sqrt(1f - end * end);
-                lips *= barrel * MathF.Sqrt(1f - end * end);
-                // A full one is round.
-                float u = 2f * Math.Clamp((s - 0.09f) / 0.91f, 0f, 1f) - 1f;
-                shut = MathHelper.Lerp(shut, MathF.Max(MathF.Sqrt(1f - u * u), snout * (1f - s)), 0.85f * swell);
-                _body.Width[i] = MathF.Max(wide * MathHelper.Lerp(shut, lips, open), 0.05f);
+                _body.Width[i] = MathF.Max(wide * _fission.Waist(_body.At[i], _shape), 0.05f);
                 _body.Depth[i] = Z;
             }
+        }
+        /// <summary>How wide it is along its body, next to its widest point.</summary>
+        float Outline(float s) {
+            float swell = Ease(_full), open = Ease(_gape);
+            float snout = 0.05f + 0.19f * MathF.Pow(MathF.Min(s / 0.17f, 1f), 1.25f);
+            float shoulder = Math.Clamp((s - 0.15f) / 0.13f, 0f, 1f);
+            shoulder = MathF.Sqrt(shoulder * (2f - shoulder));
+            float shut = MathHelper.Lerp(snout, 0.94f, shoulder), lips = 0.66f + 0.28f * MathF.Sqrt(MathF.Min(s / 0.22f, 1f));
+            float barrel = 1f - (0.14f - 0.2f * swell) * MathF.Pow((s - 0.6f) / 0.4f, 2f), end = Math.Clamp((s - 0.76f) / 0.24f, 0f, 1f);
+            shut *= barrel * MathF.Sqrt(1f - end * end);
+            lips *= barrel * MathF.Sqrt(1f - end * end);
+            // A full one is round.
+            float u = 2f * Math.Clamp((s - 0.09f) / 0.91f, 0f, 1f) - 1f;
+            shut = MathHelper.Lerp(shut, MathF.Max(MathF.Sqrt(1f - u * u), snout * (1f - s)), 0.85f * swell);
+            return MathHelper.Lerp(shut, lips, open);
         }
 
         public override void Draw(Canvas c) {
@@ -189,9 +197,16 @@ namespace GameProject {
                 c.Fade = fade;
             }
             _body.Skin(c, Kind.Ciliate, _skin, 0.2f, 0.85f, 16f, _roll + _seed, 0.12f);
+            for (int half = 0; half < _fission.Halves; half++) {
+                float fade = _fission.Enter(c, _body, half);
+                Inside(c, shift, lift, open, hair);
+                Fission.Leave(c, _body, fade);
+            }
+        }
+        void Inside(Canvas c, float shift, float lift, float open, float hair) {
             for (int i = 0; i < 4; i++) {
                 float s = 0.36f + 0.145f * i, r = _body.WidthAt(s) * 0.86f;
-                c.Blob(_body.On(c, s, 0f, 0f), _body.Length * 0.15f, r, _body.ForwardAt(s), i == 1 || i == 2 ? Ink.Golden : _grain, 0.5f, 0.34f, 0f, 0.9f, i * 9 + 4, 0.5f);
+                c.Blob(_body.On(c, s, 0f, 0f), _body.Length * _body.Span * 0.15f, r, _body.ForwardAt(s), i == 1 || i == 2 ? Ink.Golden : _grain, 0.5f, 0.34f, 0f, 0.9f, i * 9 + 4, 0.5f);
             }
             // Two belts of hair move it, and nothing else does.
             Belt(c, 0.245f, 9.5f, hair, shift, lift);
@@ -259,9 +274,13 @@ namespace GameProject {
             }
         }
 
-        readonly Body _body = new(44);
-        readonly Vector4[] _grains = new Vector4[330];
-        readonly float _length, _seed;
+        readonly Body _body = new(45);
+        readonly Func<float, float> _shape;
+        Vector4[] _grains = new Vector4[330];
+        Fission _fission = new();
+        /// <summary>How long it is once it's grown.</summary>
+        float _size, _seed;
+        float _length => _size * _fission.Long;
         Organism _quarry, _held;
         /// <summary>What it swallowed, while its shape can still be seen.</summary>
         Paramecium _meal;

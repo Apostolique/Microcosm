@@ -13,7 +13,7 @@ namespace GameProject {
             Position = position;
             Z = z;
             Heading = Rng.Angle();
-            _length = Rng.Range(125f, 165f);
+            _size = Rng.Range(125f, 165f);
             _seed = Rng.Next() * 20f;
             _roll = Rng.Angle();
             _timer = Rng.Range(1f, 6f);
@@ -45,7 +45,7 @@ namespace GameProject {
         public override Moment Moment(World w) {
             foreach (Guest g in _guests) if (g.In < 1f) return new Moment(0.85f, "getting infected");
             if (_guests.Count > 4) return new Moment(0.75f, "full of parasites");
-            return base.Moment(w) is { Interest: > 0f } m ? m : Infected ? new Moment(0.4f, "infected") : default;
+            return base.Moment(w) is { Interest: > 0f } m ? m : _fission.Going ? _fission.Moment : Infected ? new Moment(0.4f, "infected") : default;
         }
 
         /// <summary>A drop of food. It never leaves, it only gets replaced.</summary>
@@ -84,9 +84,15 @@ namespace GameProject {
             else Swim(w, dt);
             _bend = Microscope.Approach(_bend, Math.Clamp(_spin * 0.4f, -0.4f, 0.4f), 2f, dt);
             Z = Microscope.Approach(Z, _target != null || _meal != null ? _deep : MathF.Sin(_time * 0.08f + _seed) * 20f, _meal != null ? 1.5f : 0.4f, dt);
-            if (Energy > 1.05f && !Infected && _meal == null && !w.InView(Position, 250f) && Rng.Chance(0.05f, dt) && w.Room<Nassula>(8)) {
+            if (Energy > 1.05f && !Infected && _meal == null && _fission.Ready && Rng.Chance(0.05f, dt) && w.Room<Nassula>(8)) {
+                _fission.Start();
+                _target = null;
+            }
+            if (_fission.Update(dt)) {
                 Energy *= 0.5f;
-                w.Add(new Nassula(World.Home(Position - Direction * _length), Z) { Heading = Heading, Energy = Energy });
+                w.Say(Cue.Divide, Position, Z);
+                w.Add(new Nassula(World.Home(Position - Direction * _length * 0.5f), Z) { Heading = Heading, Energy = Energy, _fission = new(Fission.Born), _size = _size, _seed = _seed, _drops = (Drop[])_drops.Clone(), _time = _time, _roll = _roll, _bend = _bend });
+                Position += Direction * _length * 0.5f;
             }
             Shape();
         }
@@ -96,7 +102,7 @@ namespace GameProject {
             if (_look < 0f) {
                 _look = 0.4f;
                 // It loses its appetite once it's full of parasites.
-                _target = Energy < 1f && _guests.Count < 3 && _full <= 0f ? Find(w) : null;
+                _target = Energy < 1f && !_fission.Going && _guests.Count < 3 && _full <= 0f ? Find(w) : null;
             }
             _full -= dt;
             _timer -= dt;
@@ -242,12 +248,12 @@ namespace GameProject {
             return i;
         }
         void Shape() {
-            float slim = _guests.Count > 4 ? 0.92f : 1f, wide = _length * 0.25f * slim * (0.9f + 0.1f * MathF.Min(Energy, 1f));
+            float slim = _guests.Count > 4 ? 0.92f : 1f, wide = _size * _fission.Wide * 0.25f * slim * (0.9f + 0.1f * MathF.Min(Energy, 1f));
             _body.Bend(Position, Heading, _length, _bend, 0.02f, 1f, _time);
             Radius = _length * 0.6f + 14f;
             for (int i = 0; i < _body.N; i++) {
                 float s = _body.At[i];
-                float w = wide * MathF.Pow(MathF.Max(MathF.Sin(MathF.PI * MathF.Pow(s, 0.94f)), 0f), 0.52f) * (1f - 0.09f * Bump(s, 0.2f, 0.1f));
+                float w = wide * _fission.Waist(s, _pear);
                 _plain[i] = MathF.Max(w, 0.05f);
                 // It tapers at both ends no matter what's inside.
                 float taper = 1f - MathF.Exp(-3f * _plain[i] / wide);
@@ -271,6 +277,27 @@ namespace GameProject {
             float cos = MathF.Cos(_roll), sin = MathF.Sin(_roll);
             _body.Skin(c, Kind.Ciliate, _skin, 0.2f, 0.42f, 17f, _roll + _seed, 0.4f);
             _body.Cilia(c, Ink.Cytoplasm, 6f, 1.5f, 22f, 12f, 3.4f, 0.8f, 0.12f);
+            for (int half = 0; half < _fission.Halves; half++) {
+                float fade = _fission.Enter(c, _body, half);
+                Inside(c, cos, sin);
+                Fission.Leave(c, _body, fade);
+            }
+
+            foreach (Guest g in _guests) {
+                float w = _body.WidthAt(g.At.X / _length), y = g.At.Y, z = g.At.Z;
+                if (g.In < 1f) {
+                    // From sitting on the skin to being under it.
+                    float far = MathHelper.Lerp(w + g.R * 0.75f, w - g.R * 0.8f, g.In * g.In * (3f - 2f * g.In)), l = MathF.Max(MathF.Sqrt(y * y + z * z), 0.01f);
+                    y *= far / l;
+                    z *= far / l;
+                }
+                Vector3 p = _body.On(c, g.At.X / _length, (y * cos - z * sin) / w, (y * sin * 0.4f + z * cos) / w);
+                Suctorian.Ball(c, p, g.R, 1f - g.In, _time + g.At.X);
+            }
+        }
+        static readonly Func<float, float> _pear = s => MathF.Pow(MathF.Max(MathF.Sin(MathF.PI * MathF.Pow(s, 0.94f)), 0f), 0.52f) * (1f - 0.09f * Bump(s, 0.2f, 0.1f));
+
+        void Inside(Canvas c, float cos, float sin) {
             Basket(c, cos, sin);
 
             // Everything it digests tints what's around it.
@@ -296,18 +323,6 @@ namespace GameProject {
                 if (gold < 1f) c.Bead(p, r, i % 3 == 0 ? Ink.Lime : Ink.BlueGreen, 1f, 0.8f * (1f - gold), 0f, 0.4f, i & 31);
                 if (gold > 0f && purple < 1f) c.Bead(p, r, i % 3 == 0 ? Ink.Rust : i % 3 == 1 ? Ink.Golden : Ink.Olive, 1f, 0.75f * gold * (1f - purple), 0f, 0.4f, i & 31);
                 if (purple > 0f) c.Bead(p, r, _purple, 0.9f, 0.85f * purple, 0f, 0.2f, i & 31);
-            }
-
-            foreach (Guest g in _guests) {
-                float w = _body.WidthAt(g.At.X / _length), y = g.At.Y, z = g.At.Z;
-                if (g.In < 1f) {
-                    // From sitting on the skin to being under it.
-                    float far = MathHelper.Lerp(w + g.R * 0.75f, w - g.R * 0.8f, g.In * g.In * (3f - 2f * g.In)), l = MathF.Max(MathF.Sqrt(y * y + z * z), 0.01f);
-                    y *= far / l;
-                    z *= far / l;
-                }
-                Vector3 p = _body.On(c, g.At.X / _length, (y * cos - z * sin) / w, (y * sin * 0.4f + z * cos) / w);
-                Suctorian.Ball(c, p, g.R, 1f - g.In, _time + g.At.X);
             }
         }
         static float Fade(float x, float from, float to) => Math.Clamp((x - from) / (to - from), 0f, 1f);
@@ -341,9 +356,12 @@ namespace GameProject {
 
         readonly Body _body = new(Nodes);
         readonly float[] _plain = new float[Nodes];
-        readonly Drop[] _drops = new Drop[300];
+        Drop[] _drops = new Drop[300];
         readonly List<Guest> _guests = [];
-        readonly float _length, _seed;
+        Fission _fission = new();
+        /// <summary>How long it is once it's grown.</summary>
+        float _size, _seed;
+        float _length => _size * _fission.Long * _body.Span;
         float _time, _timer, _look, _go = 30f, _pace = 45f, _turn, _spin, _bend, _roll, _deep, _back, _ate, _most, _full, _drop, _shed;
         bool _front;
         Oscillatoria _target, _meal;

@@ -14,9 +14,8 @@ namespace GameProject {
             Z = z;
             Round = round;
             Heading = Rng.Angle();
-            _length = round ? Rng.Range(34f, 42f) : Rng.Range(70f, 94f);
-            _wide = _length * (round ? 0.4f : 0.29f);
-            _high = _wide * 0.5f;
+            _size = round ? Rng.Range(34f, 42f) : Rng.Range(70f, 94f);
+            _oval = Oval;
             Radius = _length * 1.1f;
             _seed = Rng.Next() * 20f;
             _flip = Rng.Next() < 0.5f;
@@ -44,7 +43,7 @@ namespace GameProject {
             _timer = Rng.Range(0.1f, 0.25f);
             _pivot = Away(t) * Rng.Range(1f, 4f);
         }
-        public override Moment Moment(World w) => base.Moment(w) is { Interest: > 0f } m ? m : _rim != null && _near > 0.7f ? new Moment(0.45f, "walking on debris") : default;
+        public override Moment Moment(World w) => base.Moment(w) is { Interest: > 0f } m ? m : _fission.Going ? _fission.Moment : _rim != null && _near > 0.7f ? new Moment(0.45f, "walking on debris") : default;
         protected override void Die(World w) => w.Add(new Remains(this, $"{Name}, dying", _body, _skin, 0.16f, 0.5f, 0.6f, Ink.Cytoplasm, _crystal, Round ? 60 : 150));
         public override void Carried() => Shape();
 
@@ -70,15 +69,18 @@ namespace GameProject {
             if (_look < 0f) {
                 _look = 0.3f;
                 Energy = MathF.Min(Energy + 0.03f * w.Plankton.Eat(World.Home(Position), Z, _length * 0.42f), 1.3f);
-                if (Energy > 1f && !w.InView(Position, 150f) && Rng.Next() < 0.02f && Rng.Next() > w.Count<Euplotes>(e => e.Round == Round) / (Round ? 7f : 14f)) {
-                    Energy *= 0.5f;
-                    w.Add(new Euplotes(World.Home(Position - Direction * _length), Z, Round) { Heading = Heading, Energy = Energy });
-                }
+                if (Energy > 1f && _fission.Ready && Rng.Next() < 0.02f && Rng.Next() > w.Count<Euplotes>(e => e.Round == Round) / (Round ? 7f : 14f)) _fission.Start();
+            }
+            if (_fission.Update(dt)) {
+                Energy *= 0.5f;
+                w.Say(Cue.Divide, Position, Z, 0.8f);
+                w.Add(new Euplotes(World.Home(Position - Direction * _length * 0.5f), Z, Round) { Heading = Heading, Energy = Energy, _fission = new(Fission.Born), _size = _size, _seed = _seed, _grains = _grains, _time = _time, _roll = _roll, _flip = _flip });
+                Position += Direction * _length * 0.5f;
             }
             _stay -= dt;
             if (_stay < 0f) Leave(w);
             Rhythm(dt);
-            _speed = Microscope.Approach(_speed, _go, 20f, dt);
+            _speed = Microscope.Approach(_speed, _go * _fission.Pace * _fission.Pace, 20f, dt);
 
             float spin = _turn * MathF.Min(MathF.Abs(_speed) / 120f, 1f), roll = _flip ? MathF.PI : 0f;
             _near = Microscope.Approach(_near, 0f, _rim == null ? 5f : 0f, dt);
@@ -191,8 +193,9 @@ namespace GameProject {
             _body.Girth = _wide;
             _body.Flatness = MathF.Sqrt(_high * _high * cos * cos + _wide * _wide * sin * sin) / _wide;
             float across = MathF.Sqrt(_wide * _wide * cos * cos + _high * _high * sin * sin);
+            _across = across;
             for (int i = 0; i < _body.N; i++) {
-                _body.Width[i] = MathF.Max(across * Oval(_body.At[i]), 0.05f);
+                _body.Width[i] = MathF.Max(across * _fission.Waist(_body.At[i], _oval), 0.05f);
                 _body.Depth[i] = Z;
             }
         }
@@ -201,7 +204,7 @@ namespace GameProject {
         Vector3 Turn(float s, float along, float across, float up) => new(_body.ForwardAt(s) * along + _body.SideAt(s) * (across * _cos + up * _sin), (up * _cos - across * _sin) * 0.45f);
         /// <summary>A point on the body: `t` and `up` go from -1 to 1.</summary>
         Vector3 Spot(Canvas c, float s, float t, float up) {
-            float oval = Oval(s);
+            float oval = _fission.Going ? _body.WidthAt(s) / _across : Oval(s);
             return _body.On(c, s, 0f, 0f) + Turn(s, 0f, t * _wide * oval, up * _high * oval);
         }
 
@@ -219,12 +222,16 @@ namespace GameProject {
             (_sin, _cos) = MathF.SinCos(_roll);
             _body.Skin(c, Kind.Ciliate, _skin, 0.2f, 0.42f, 9f, _roll + _seed, 0.12f);
             float hair = 1f - Limp;
-            if (hair > 0.02f) {
-                Sweep(c, hair);
-                Legs(c, hair);
+            for (int half = 0; half < _fission.Halves; half++) {
+                float fade = _fission.Enter(c, _body, half);
+                if (hair > 0.02f) {
+                    Sweep(c, hair);
+                    Legs(c, hair);
+                }
+                Ribs(c);
+                Inside(c);
+                Fission.Leave(c, _body, fade);
             }
-            Ribs(c);
-            Inside(c);
         }
 
         void Sweep(Canvas c, float hair) {
@@ -343,9 +350,15 @@ namespace GameProject {
             }
         }
 
-        readonly Body _body = new(44);
-        readonly Vector4[] _grains = new Vector4[230];
-        readonly float _length, _wide, _high, _seed;
+        readonly Body _body = new(45);
+        readonly Func<float, float> _oval;
+        Vector4[] _grains = new Vector4[230];
+        Fission _fission = new();
+        /// <summary>How long it is once it's grown.</summary>
+        float _size, _seed, _across;
+        float _length => _size * _fission.Long * _body.Span;
+        float _wide => _size * _fission.Wide * (Round ? 0.4f : 0.29f);
+        float _high => _wide * 0.5f;
         float _time, _look, _timer, _go, _speed, _turn, _pivot, _stay, _roll, _sin, _cos = 1f;
         float _step, _stride = 12f, _afloat;
         /// <summary>The debris it walks around, which way, and whether it got there yet.</summary>

@@ -234,7 +234,9 @@ namespace GameProject {
             return c.At(new Vector2(p.X, p.Y), p.Z);
         }
 
-        float Index(float s) => MathF.Pow(MathF.Acos(Math.Clamp(1f - 2f * s, -1f, 1f)) / MathF.PI, 1f / Front) * (N - 1);
+        /// <summary>The part of the body that counts as all of it. `Fission` narrows it down to one half.</summary>
+        public float From, Span = 1f;
+        float Index(float s) => MathF.Pow(MathF.Acos(Math.Clamp(1f - 2f * (From + Span * s), -1f, 1f)) / MathF.PI, 1f / Front) * (N - 1);
         /// <summary>Finds the point at `s` along the body and `t` across it, from -1 to 1. `up` goes from the bottom to the top of the body, also -1 to 1.</summary>
         public Vector3 Map(float s, float t, float up) {
             Vector2 p = Roll(s, t, up);
@@ -319,6 +321,8 @@ namespace GameProject {
 
         /// <summary>Hair all around the outline, between two points along the body.</summary>
         public void Cilia(Canvas c, in Ink ink, float hair, float spacing, float waveLength, float speed, float swing, float opacity, float halfWidth = 0.11f, float from = 0f, float to = 1f, float lift = 0f) {
+            from = From + Span * from;
+            to = From + Span * to;
             Color color = ink.WithAlpha(1f);
             var o = new Vector3(c.At(Spine[0], 0f).X - Spine[0].X, c.At(Spine[0], 0f).Y - Spine[0].Y, 0f);
             float depth0 = c.At(Spine[0], 0f).Z;
