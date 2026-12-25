@@ -129,6 +129,7 @@ namespace GameProject {
             ("Scroll", "zoom"),
             ("Shift + scroll, Q E", "focus up and down"),
             ("Click", "follow an organism"),
+            ("Click and hold", "hide or show the buttons"),
             ("Tab", "next species"),
             ("X", "next sample"),
             ("1  2  3  4  5", "brightfield, DIC, darkfield, fluorescence, phase contrast"),
@@ -152,7 +153,7 @@ namespace GameProject {
             ("Settings", "change the sample, the sound, and more"),
             ("Tour", "hide the buttons and watch"),
             ("Photo", "save a picture"),
-            ("Hold", "bring the buttons back"),
+            ("Hold", "hide or show the buttons"),
         ];
 
         readonly ShapeBatch _batch;

@@ -6,7 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
-- Nothing yet!
+### Changed
+
+- Holding a finger or the mouse button still hides the buttons too, instead of only bringing them back.
 
 ## [1.11.1] - 2026-12-25
 

@@ -123,8 +123,9 @@ namespace GameProject {
                     touched = true;
                 }
                 _still += dt;
-                if (_hud.Bare && !_dragged && _still > Hold) {
-                    _hud.Show();
+                if (!_hud.Help && !_dragged && _still > Hold) {
+                    if (_hud.Bare) _hud.Show();
+                    else _hud.Hide();
                     // Letting go shouldn't count as a tap.
                     _dragged = _pinched = true;
                 }
