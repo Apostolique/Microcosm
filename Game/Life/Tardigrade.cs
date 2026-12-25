@@ -25,6 +25,8 @@ namespace GameProject {
             _sure = Rng.Range(2f, 25f);
             _eggs = Rng.Next() < 0.4f;
             _body.Flatness = 0.8f;
+            _body.Left = new float[_body.N];
+            _body.Right = new float[_body.N];
             for (int i = 0; i < _cells.Length; i++) {
                 Vector2 d = Rng.Disc();
                 _cells[i] = new Vector4(Rng.Range(0.17f, 0.95f), d.X * 0.92f, d.Y * 0.9f, Rng.Range(2.4f, 6f));
@@ -70,7 +72,8 @@ namespace GameProject {
             if (before <= 0f && prey.Drained > 0f) w.Say(Audio.Cue.Gulp, Mouth, Z, 0.8f);
             _juice = prey.Tint;
             _sucks = prey.Drained is > 0f and < 1f;
-            _full = MathF.Min(_full + (prey.Drained - before) * (prey is Rotifer ? 1f : prey is Euglena ? 0.6f : 0.35f), 1f);
+            _stomach[0].Fresh += (prey.Drained - before) * (prey is Rotifer ? 8f : prey is Euglena ? 4f : 2.6f);
+            _stomach[0].Ink = prey.Tint;
             if (prey.Caught < Pierce + drink + 0.7f) return false;
             // The skin stays behind.
             w.Add(new Husk(prey, f * 9f + Rng.Disc() * 4f));
@@ -81,7 +84,14 @@ namespace GameProject {
 
         const int Legs = 8;
         const float Stride = 13f;
-        const int Joints = 14;
+        const int Joints = 20;
+        /// <summary>Where the parts of a leg are, for one frame.</summary>
+        struct Limb {
+            public Vector3 Hip, Foot;
+            public Vector2 Way;
+            /// <summary>`Out` is 1 when the foot is past the outline of the body.</summary>
+            public float Length, Loose, Out;
+        }
         struct Foot {
             public Vector2 At, From;
             /// <summary>1 when it stands, less while it swings forward.</summary>
@@ -123,7 +133,10 @@ namespace GameProject {
             if (_hunger > 0.5f) {
                 _hunger = 0f;
                 Energy = MathF.Min(Energy + 0.01f * w.Plankton.Eat(Mouth, Z, 18f), 1.3f);
-                if (Energy < 1.1f && w.Nearest(Mouth, Z, 34f, 24f, Prey) is { } prey) prey.Captor = this;
+                if (!eats && Energy < 1.1f && w.Nearest(Mouth, Z, 34f, 24f, Prey) is { } prey) {
+                    prey.Captor = this;
+                    eats = true;
+                }
                 _quarry = _moss && !eats && Energy < 0.8f ? w.Nearest(Mouth, Z, 240f, 40f, Game) : null;
                 if (_quarry != null && World.Delta(Mouth, _quarry.Position).Length() < 30f) {
                     _quarry.Captor = this;
@@ -132,14 +145,36 @@ namespace GameProject {
             }
             _bite = Microscope.Approach(_bite, eats ? 1f : 0f, 8f, dt);
             _flow = Microscope.Approach(_flow, eats && _sucks ? 1f : 0f, 3f, dt);
-            // What it drank turns brown like the rest.
-            if (!eats) _full = MathF.Max(_full - dt / 130f, 0f);
+            Churn(dt);
             if (Energy > 1.05f && !w.InView(Position, 400f) && Rng.Chance(0.01f, dt) && w.Room<Tardigrade>(_moss ? 7 : 5)) {
                 Energy *= 0.5f;
                 w.Add(new Tardigrade(World.Home(Position + Rng.Disc() * 80f), Z, _moss));
             }
         }
         public override void Carried() => Shape();
+
+        /// <summary>One part of the stomach. `Fresh` is how much of it is filled with what it just drank, which has a color of its own.</summary>
+        struct Part {
+            public float Fresh;
+            public Ink Ink;
+        }
+        /// <summary>Pushes what it drank toward the back. It turns brown like the rest on the way.</summary>
+        void Churn(float dt) {
+            float sum = 0f;
+            for (int i = _stomach.Length - 1; i >= 0; i--) {
+                ref Part p = ref _stomach[i];
+                float on = MathF.Min(p.Fresh * 0.035f * dt + MathF.Max(p.Fresh - 1f, 0f) * MathF.Min(dt * 6f, 1f), p.Fresh);
+                p.Fresh -= on;
+                if (i + 1 < _stomach.Length) {
+                    ref Part next = ref _stomach[i + 1];
+                    if (on > next.Fresh * dt * 0.2f) next.Ink = p.Ink;
+                    next.Fresh += on;
+                }
+                p.Fresh = MathF.Max(p.Fresh - dt / 90f, 0f);
+                sum += MathF.Min(p.Fresh, 1f);
+            }
+            _full = Microscope.Approach(_full, MathF.Min(sum / 7f, 1f), 1f, dt);
+        }
 
         /// <summary>It loses its grip every now and then, and rolls and curls around until it's back on its feet.</summary>
         void Tumble(bool busy, float dt) {
@@ -185,7 +220,7 @@ namespace GameProject {
         Vector3 Hip(int k, float loose) {
             float side = k % 2 == 0 ? -1f : 1f;
             bool last = k / 2 == 3;
-            return _body.Map(last ? 0.88f : _hips[k / 2], side * (last ? 0.4f : MathHelper.Lerp(0.62f, 0.32f, loose)), MathHelper.Lerp(-0.05f, last ? -0.3f : -0.6f, loose));
+            return _body.Map(last ? 0.88f : _hips[k / 2], side * (last ? 0.4f : 0.32f), MathHelper.Lerp(-0.05f, last ? -0.3f : -0.6f, loose));
         }
         /// <summary>Where a foot goes when it has nothing to hold on to. It keeps paddling.</summary>
         Vector3 Paddle(int k) {
@@ -252,8 +287,9 @@ namespace GameProject {
         }
 
         public override void Draw(Canvas c) {
+            Limbs();
             for (int k = 0; k < Legs; k++) Leg(c, k);
-            _body.Skin(c, Kind.Ciliate, _skin, 0.05f, 0.4f, 5f, _seed);
+            _body.Skin(c, Kind.Bare, _skin, 0.05f, 0.4f, 5f, _seed);
 
             // Folds between the segments. They don't have an edge, or they would look like needles when they're in focus.
             for (int k = 0; k < 7; k++) {
@@ -265,14 +301,20 @@ namespace GameProject {
             }
 
             float full = _eggs ? 0.5f : 0.8f;
-            for (int i = 0; i < 11; i++) {
-                float k = i / 10f, s = MathHelper.Lerp(0.3f, full, k);
+            for (int i = 0; i < _stomach.Length; i++) {
+                float k = i / (_stomach.Length - 1f), s = MathHelper.Lerp(0.3f, full, k);
                 float r = _width * (0.5f - 0.2f * k * k + 0.05f * MathF.Sin(i * 2.4f + _time * 0.6f)) * (1f + 0.15f * _full);
-                // The juice fills it from the front.
-                float juice = Math.Clamp(_full * 1.9f - k * 0.95f, 0f, 1f), old = 1f - 0.85f * juice;
+                Ink fresh = _stomach[i].Ink;
+                float juice = MathF.Min(_stomach[i].Fresh * 1.3f, 1f), old = 1f - 0.85f * juice;
                 Vector3 p = _body.On(c, s, 0.08f * MathF.Sin(i * 1.4f + _seed), 0f);
                 c.Blob(p, r * 1.1f, r, _body.ForwardAt(s), i is < 2 or > 8 ? Ink.Olive : Ink.Brown, 1.2f, (i is < 2 or > 8 ? 0.7f : 0.95f) * old, 0f, 0.8f, i, 0.35f);
-                if (juice > 0f) c.Blob(p, r * 1.1f, r, _body.ForwardAt(s), _juice, 0.4f * juice, 0.8f * juice, 0f, 0.6f, i + 40, 0.35f);
+                if (juice > 0f) {
+                    c.Blob(p, r * 1.1f, r, _body.ForwardAt(s), fresh, 0.4f * juice, 1.05f * juice, 0f, 0.6f, i + 40, 0.35f);
+                    for (int j = 0; j < 4; j++) {
+                        float h = Rng.Hash(i * 9 + j), turn = _time * (0.25f + 0.2f * h) + h * 40f, size = (1.6f + 2.6f * Rng.Hash(i * 9 + j + 70)) * MathF.Sqrt(juice);
+                        if (size * c.Detail > 1f) c.Bead(_body.Within(c, s + 0.022f * MathF.Cos(turn), 0.4f * MathF.Sin(turn), 0.3f * MathF.Cos(turn * 0.7f), ref size), size, fresh, 0.7f, 0.6f * juice, 0f, 0.3f, i + j, 0.8f);
+                    }
+                }
                 if (i is > 2 and < 8) c.Blob(p, r * 0.8f, r * 0.62f, _body.ForwardAt(s), Ink.Dark, 0.5f * old, 0.24f * old, 0f, 0.9f, i + 20, 0.2f);
             }
             if (_eggs) {
@@ -324,55 +366,85 @@ namespace GameProject {
         /// <summary>What it drinks goes up the tube, through the pump in its throat, and into the stomach.</summary>
         void Swallow(Canvas c, Vector3 throat, float r, Vector2 f) {
             if (_flow < 0.02f) return;
+            // The tube ends inside of the stomach, where the drops spread out.
+            const float into = 0.4f;
             Span<Vector3> stream = stackalloc Vector3[9];
-            for (int i = 0; i < stream.Length; i++) stream[i] = _body.On(c, 0.004f + 0.31f * i / (stream.Length - 1f), 0f, 0f);
-            c.Thread(stream, 1.9f, 3.4f, _juice, 0.3f * _flow, 0.75f * _flow, 0.6f);
+            for (int i = 0; i < stream.Length; i++) stream[i] = _body.On(c, 0.004f + 0.33f * i / (stream.Length - 1f), 0f, 0f);
+            c.Thread(stream, 1.9f, 0.4f, _juice, 0.3f * _flow, 0.75f * _flow, 0.6f);
             c.Blob(throat, r * 0.95f, r * 0.75f, f, _juice, 0.4f * _flow, 0.5f * _flow, 0f, 0.6f, 6, 0.4f);
-            for (int i = 0; i < 6; i++) {
-                float k = (_time * 0.55f + i / 6f) % 1f;
-                c.Blob(_body.On(c, 0.004f + 0.31f * k, 0f, 0f), 4.4f + 2f * k, 2.4f + 2.6f * k, _body.ForwardAt(0.3f * k), _juice, 0.8f * _flow, 0.9f * _flow, 0f, 0.5f, i, 0.6f);
+            for (int i = 0; i < 8; i++) {
+                float k = (_time * 0.42f + i / 8f) % 1f, s = 0.004f + into * k, loose = Math.Clamp((s - 0.29f) / 0.11f, 0f, 1f), there = _flow * (1f - loose * loose);
+                float wide = 2.4f + 2.6f * k + _width * 0.22f * loose;
+                c.Blob(_body.On(c, s, 0.1f * loose * MathF.Sin(i * 2.4f), 0f), wide + 2f, wide, _body.ForwardAt(s), _juice, 0.8f * there, 0.9f * there, 0f, 0.5f, i, 0.6f);
             }
         }
 
+        /// <summary>Lays down the legs, and opens the edge of the body where they come out of it.</summary>
+        void Limbs() {
+            Array.Clear(_body.Left);
+            Array.Clear(_body.Right);
+            for (int k = 0; k < Legs; k++) {
+                ref Limb l = ref _limbs[k];
+                l.Loose = Loose(k);
+                l.Hip = Hip(k, l.Loose);
+                Vector2 reach = World.Delta(World.Home(_body.Spine[_body.N / 2]), _feet[k].At) + _body.Spine[_body.N / 2];
+                l.Foot = new Vector3(reach, Z - 5f + 4f * MathF.Sin(_feet[k].Step * MathF.PI));
+                if (l.Loose > 0f) l.Foot = Vector3.Lerp(l.Foot, Paddle(k), l.Loose);
+                var root = new Vector2(l.Hip.X, l.Hip.Y);
+                Vector2 d = new Vector2(l.Foot.X, l.Foot.Y) - root;
+                l.Length = MathF.Max(d.Length(), 1f);
+                l.Way = d / l.Length;
+                l.Foot += new Vector3(l.Way * (Thin * 0.5f), 0f);
+                // A leg that points at the viewer stays inside of the outline.
+                l.Out = Math.Clamp((_body.Across(new Vector2(l.Foot.X, l.Foot.Y), _hips[k / 2]) - 0.95f) / 0.35f, 0f, 1f);
+                if (l.Out <= 0f) continue;
+                for (int i = 0; i < _body.N; i++) {
+                    float near = Math.Clamp((0.2f - MathF.Abs(_body.At[i] - _hips[k / 2])) / 0.05f, 0f, 1f);
+                    if (near <= 0f) continue;
+                    for (int side = -1; side <= 1; side += 2) {
+                        Vector2 p = _body.Spine[i] + _body.Side[i] * (_body.Width[i] * side) - root;
+                        float along = Vector2.Dot(p, l.Way), off = MathF.Abs(p.X * l.Way.Y - p.Y * l.Way.X);
+                        // It eases in from every side. A sudden end would draw a line across the body.
+                        float x = Math.Clamp((1.3f - off / Thick) / 0.6f, 0f, 1f) * near * Math.Clamp(MathF.Min(along, l.Length - along) / (Thick * 0.5f), 0f, 1f);
+                        float[] open = side < 0 ? _body.Left : _body.Right;
+                        open[i] = MathF.Max(open[i], l.Out * x * x * (3f - 2f * x));
+                    }
+                }
+            }
+        }
+        float Thick => _width * 0.4f;
+        float Thin => _width * 0.19f;
+
         void Leg(Canvas c, int k) {
             int pair = k / 2;
-            float side = k % 2 == 0 ? -1f : 1f, s = _hips[pair];
+            float s = _hips[pair];
             Vector2 f = _body.ForwardAt(s);
-            float loose = Loose(k);
-            Vector3 hip = Hip(k, loose);
-            hip = c.At(new Vector2(hip.X, hip.Y), hip.Z);
-            Vector2 reach = World.Delta(World.Home(_body.Spine[_body.N / 2]), _feet[k].At) + _body.Spine[_body.N / 2];
-            var end = new Vector3(reach, Z - 5f + 4f * MathF.Sin(_feet[k].Step * MathF.PI));
-            if (loose > 0f) end = Vector3.Lerp(end, Paddle(k), loose);
-            Vector3 foot = c.At(new Vector2(end.X, end.Y), end.Z);
-            var d = new Vector2(foot.X - hip.X, foot.Y - hip.Y);
-            float l = MathF.Max(d.Length(), 1f);
-            d /= l;
+            Limb limb = _limbs[k];
+            float loose = limb.Loose, l = limb.Length, thick = Thick, thin = Thin;
+            Vector2 d = limb.Way;
             // The knee gives way toward the front.
             Vector3 bow = new(f * (pair == 3 ? 0f : 0.12f * l), 0f);
-            float thick = _width * 0.37f, thin = _width * 0.19f;
-            foot += new Vector3(d * (thin * 0.5f), 0f);
-            Color color = _skin.WithAlpha(0.5f);
-            var p0 = new Vector4(0.12f, 0.62f * _skin.Strength, 1e6f, 0.25f);
+            Vector3 origin = c.At(new Vector2(limb.Hip.X, limb.Hip.Y), limb.Hip.Z), foot = origin + limb.Foot - limb.Hip;
+            Color color = _skin.WithAlpha(0f);
+            var p0 = new Vector4(0.06f, 0.4f * _skin.Strength, 0f, _seed + k * 1.3f);
             Vector3 last = default;
             Vector2 lastSide = default;
-            float lastWide = 0f, lastFade = 0f, arc = 0f;
+            float lastWide = 0f, lastFade = 0f, lastT = 0f, rest = _width * 1.1f;
             for (int i = 0; i <= Joints; i++) {
                 // Closer together near the foot, which is round.
                 float t = MathF.Sin(i * MathHelper.PiOver2 / Joints);
-                Vector3 at = Vector3.Lerp(hip, foot, t) + bow * (4f * t * (1f - t));
-                Vector3 slope = foot - hip + bow * (4f - 8f * t);
+                Vector3 step = (limb.Foot - limb.Hip) * t + bow * (4f * t * (1f - t));
+                Vector3 slope = limb.Foot - limb.Hip + bow * (4f - 8f * t);
                 Vector2 n = Vector2.Normalize(new Vector2(-slope.Y, slope.X));
-                float toe = MathF.Min((1f - t) * l / (thin * 0.8f), 1f), root = MathF.Min(t / 0.3f, 1f);
-                float wide = MathHelper.Lerp(thick, thin, t) * MathF.Sqrt(toe * (2f - toe)) * (0.75f + 0.25f * root) + 0.05f;
-                // It fades into the body, where the skin has no edge.
-                float fade = root * root * (3f - 2f * root);
-                if (i > 0) {
-                    float step = Vector3.Distance(at, last);
-                    c.Tube(Kind.Filament, last, at, lastSide, n, lastWide, wide, arc, arc + step, 0f, 1f, color, p0, lastFade, fade);
-                    arc += step;
-                }
-                (last, lastSide, lastWide, lastFade) = (at, n, wide, fade);
+                float toe = MathF.Min((1f - t) * l / (thin * 0.8f), 1f), root = MathF.Min(t / 0.3f, 1f), begin = MathF.Min(t / 0.2f, 1f);
+                // It comes in where the edge of the body goes away, and it's wider there so that the two outlines meet.
+                float past = _body.Across(new Vector2(limb.Hip.X + step.X, limb.Hip.Y + step.Y), s), x = Math.Clamp((past - 0.35f) / 0.65f, 0f, 1f);
+                float flare = 1f + 0.45f * limb.Out * MathF.Exp(-MathF.Max(past - 0.9f, 0f) * 4.5f);
+                float wide = MathHelper.Lerp(thick, thin, MathF.Pow(t, 0.8f)) * flare * MathF.Sqrt(toe * (2f - toe)) * (0.75f + 0.25f * root) + 0.05f;
+                float fade = MathHelper.Lerp(root * root * (3f - 2f * root), x * x * (3f - 2f * x) * begin * begin * (3f - 2f * begin), limb.Out);
+                Vector3 at = origin + step;
+                if (i > 0) c.Tube(Kind.Bare, last, at, lastSide, n, lastWide, wide, lastT * rest, t * rest, thick, thick, color, p0 with { Z = lastFade - 1f }, change: new Vector2(fade - lastFade, 0f));
+                (last, lastSide, lastWide, lastFade, lastT) = (at, n, wide, fade, t);
             }
 
             float grab = MathHelper.Lerp(MathF.Min(_feet[k].Step * 1.5f, 1f), 0.5f + 0.5f * MathF.Sin(_time * 4f + k * 2f), loose);
@@ -392,6 +464,7 @@ namespace GameProject {
         readonly Body _body = new(96);
         readonly Vector4[] _cells = new Vector4[84];
         readonly Foot[] _feet = new Foot[Legs];
+        readonly Limb[] _limbs = new Limb[Legs];
         readonly float _length, _width, _seed;
         readonly bool _eggs, _moss;
         readonly Ink _skin;
@@ -399,6 +472,7 @@ namespace GameProject {
         /// <summary>What it's drinking, or drank last.</summary>
         Ink _juice = Ink.Chlorophyll;
         bool _sucks;
+        readonly Part[] _stomach = new Part[11];
         float _flow, _full;
         float _time, _timer, _pace = 32f, _go, _turn, _spin, _walked, _deep, _hunger, _bite;
         float _sure, _tumble, _next, _way, _roll, _rollTo, _rollSpeed, _back, _backSpeed, _curl, _curlTo, _curlSpeed, _lean, _leaning;

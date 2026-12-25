@@ -131,8 +131,10 @@ namespace GameProject {
         }
 
         /// <summary>One straight piece of a tube. The arc lengths keep the pattern continuous from one piece to the next.</summary>
-        /// <param name="twist">How much more the pattern is turned at the second end.</param>
-        public void Tube(Kind kind, Vector3 a, Vector3 b, Vector2 normalA, Vector2 normalB, float widthA, float widthB, float arcA, float arcB, float alongA, float alongB, Color color, Vector4 p, float fadeA = 1f, float fadeB = 1f, float twist = 0f) {
+        /// <param name="change">What to add to the last two parameters at the second end.</param>
+        /// <param name="far">The color at the second end, when it's another one.</param>
+        /// <param name="strips">How many quads go side by side. One is enough unless the tube turns sharply.</param>
+        public void Tube(Kind kind, Vector3 a, Vector3 b, Vector2 normalA, Vector2 normalB, float widthA, float widthB, float arcA, float arcB, float alongA, float alongB, Color color, Vector4 p, float fadeA = 1f, float fadeB = 1f, Vector2 change = default, Color? far = null, int strips = 1) {
             p.X *= Fade;
             p.Y *= Fade;
             Vector4 q = p;
@@ -140,16 +142,22 @@ namespace GameProject {
             p.Y *= fadeA;
             q.X *= fadeB;
             q.Y *= fadeB;
-            q.W += twist;
+            q.Z += change.X;
+            q.W += change.Y;
+            Color end = far ?? color;
             float pad = 1.2f / _ppm;
             // The shader widens what's thinner than a pixel, and a pixel can be twice as big out of focus.
             float least = 2.2f / _ppm;
             float wa = MathF.Max(widthA + pad, least), wb = MathF.Max(widthB + pad, least);
-            G.Quad(kind,
-                new SpecimenVertex(new Vector3(a.X - normalA.X * wa, a.Y - normalA.Y * wa, a.Z), new Vector4(arcA, -wa, alongA, widthA), color, p),
-                new SpecimenVertex(new Vector3(b.X - normalB.X * wb, b.Y - normalB.Y * wb, b.Z), new Vector4(arcB, -wb, alongB, widthB), color, q),
-                new SpecimenVertex(new Vector3(a.X + normalA.X * wa, a.Y + normalA.Y * wa, a.Z), new Vector4(arcA, wa, alongA, widthA), color, p),
-                new SpecimenVertex(new Vector3(b.X + normalB.X * wb, b.Y + normalB.Y * wb, b.Z), new Vector4(arcB, wb, alongB, widthB), color, q));
+            for (int i = 0; i < strips; i++) {
+                float t0 = 2f * i / strips - 1f, t1 = 2f * (i + 1) / strips - 1f;
+                float a0 = wa * t0, a1 = wa * t1, b0 = wb * t0, b1 = wb * t1;
+                G.Quad(kind,
+                    new SpecimenVertex(new Vector3(a.X + normalA.X * a0, a.Y + normalA.Y * a0, a.Z), new Vector4(arcA, a0, alongA, widthA), color, p),
+                    new SpecimenVertex(new Vector3(b.X + normalB.X * b0, b.Y + normalB.Y * b0, b.Z), new Vector4(arcB, b0, alongB, widthB), end, q),
+                    new SpecimenVertex(new Vector3(a.X + normalA.X * a1, a.Y + normalA.Y * a1, a.Z), new Vector4(arcA, a1, alongA, widthA), color, p),
+                    new SpecimenVertex(new Vector3(b.X + normalB.X * b1, b.Y + normalB.Y * b1, b.Z), new Vector4(arcB, b1, alongB, widthB), end, q));
+            }
         }
 
         /// <summary>A thin thread through some points, like a flagellum.</summary>

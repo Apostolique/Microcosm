@@ -21,6 +21,9 @@ namespace GameProject {
             _cos = new float[N];
             _sin = new float[N];
             _pitch = new float[N];
+            _turn = new float[N];
+            _most = new float[N];
+            _even = new float[N];
             _roll = new float[N];
             for (int i = 0; i < N; i++) At[i] = 0.5f - 0.5f * MathF.Cos(MathF.PI * MathF.Pow(i / (N - 1f), front));
         }
@@ -51,9 +54,11 @@ namespace GameProject {
         public float Rest;
         /// <summary>Half the width of the body at its widest, which sets how much pattern goes around it. It has to stay the same for life.</summary>
         public float Girth;
+        /// <summary>For `Kind.Bare`, how much of the edge is missing on each side, from 0 to 1, where something grows out of the body.</summary>
+        public float[] Left, Right;
         /// <summary>What the skin was last drawn with.</summary>
         public float Detail, Turn;
-        readonly float[] _cos, _sin, _pitch, _roll;
+        readonly float[] _cos, _sin, _pitch, _roll, _turn, _most, _even;
         bool _rolled;
 
         /// <summary>Lays the spine down around a center. The bend is the total turn in radians, and the wave travels toward the back.</summary>
@@ -133,8 +138,49 @@ namespace GameProject {
                 Spine[i] += shift;
                 Depth[i] += z - sum.Z;
             }
+            Unfold();
         }
         const float Steep = 1.1f;
+
+        /// <summary>Where the body curls away from the viewer, its slices turn faster than they move, and they would fold over each other.
+        /// This spreads that turn along the body.</summary>
+        void Unfold() {
+            if (Girth <= 0f) return;
+            bool folds = false;
+            for (int i = 0; i < N - 1; i++) {
+                Vector2 a = Side[i], b = Side[i + 1];
+                _turn[i] = MathF.Atan2(a.X * b.Y - a.Y * b.X, Vector2.Dot(a, b));
+                _most[i] = Vector2.Distance(Spine[i], Spine[i + 1]) * 0.6f / Girth;
+                folds |= MathF.Abs(_turn[i]) > _most[i];
+            }
+            if (!folds) return;
+            Array.Clear(_even);
+            // Half of what doesn't fit goes toward each end.
+            float carry = 0f;
+            for (int i = 0; i < N - 1; i++) {
+                float want = _turn[i] + carry, fits = Math.Clamp(want, -_most[i], _most[i]);
+                carry = want - fits;
+                _even[i] += fits * 0.5f;
+            }
+            carry = 0f;
+            for (int i = N - 2; i >= 0; i--) {
+                float want = _turn[i] + carry, fits = Math.Clamp(want, -_most[i], _most[i]);
+                carry = want - fits;
+                _even[i] += fits * 0.5f;
+            }
+            float off = 0f, mean = 0f;
+            for (int i = 0; i < N - 1; i++) {
+                off += _even[i] - _turn[i];
+                mean += off / N;
+            }
+            off = -mean;
+            for (int i = 0; i < N; i++) {
+                (float sin, float cos) = MathF.SinCos(off);
+                Vector2 n = Side[i];
+                Side[i] = new Vector2(n.X * cos - n.Y * sin, n.X * sin + n.Y * cos);
+                if (i < N - 1) off += _even[i] - _turn[i];
+            }
+        }
 
         /// <summary>Moves the whole spine so that its back end sits on a point.</summary>
         public void Anchor(Vector2 p) {
@@ -175,6 +221,16 @@ namespace GameProject {
             float y = MathHelper.Lerp(Spine[i].Y, Spine[i + 1].Y, f) + Side[i].Y * w * t;
             return new Vector3(x, y, MathHelper.Lerp(Depth[i], Depth[i + 1], f) + up * w * Flatness);
         }
+        /// <summary>How far across the body a point is: 0 on the spine, 1 on the edge, and more outside. It looks around `s`.</summary>
+        public float Across(Vector2 p, float s) {
+            int at = (int)Index(s), best = at;
+            float least = float.MaxValue;
+            for (int i = Math.Max(at - N / 4, 0); i < Math.Min(at + N / 4, N); i++) {
+                float d = Vector2.DistanceSquared(Spine[i], p);
+                if (d < least) (least, best) = (d, i);
+            }
+            return MathF.Sqrt(least) / MathF.Max(Width[best], 1f);
+        }
         public float WidthAt(float s) {
             float f = Index(s);
             int i = Math.Clamp((int)f, 0, N - 2);
@@ -198,16 +254,28 @@ namespace GameProject {
             if (Girth <= 0f) foreach (float w in Width) Girth = MathF.Max(Girth, w);
             Detail = detail;
             Turn = roll;
-            bool rolls = kind == Kind.Ciliate;
+            bool rolls = kind is Kind.Ciliate or Kind.Bare, opens = kind == Kind.Bare && Left != null;
             float stretch = Rest > 0f ? Rest / Length : 1f;
             Color color = ink.WithAlpha(pattern);
             var p = new Vector4(path, density * ink.Strength, detail, roll);
+            // Where the slices fan out, the two triangles of a quad would shade so differently that lines show up.
+            float fan = 0f;
+            for (int i = N / 10; i < N * 9 / 10; i++) fan = MathF.Max(fan, Vector2.Distance(Side[i], Side[i + 1]) * Width[i] / MathF.Max(Vector2.Distance(Spine[i], Spine[i + 1]), 0.01f));
+            int strips = fan > 0.3f ? 8 : 1;
             Vector3 a = c.At(Spine[0], Depth[0]);
             for (int i = 0; i < N - 1; i++) {
                 // Steps come from the spine rather than the camera, so a body across the seam of the world stays whole.
                 Vector3 b = a + new Vector3(Spine[i + 1] - Spine[i], Depth[i + 1] - Depth[i]);
                 p.W = roll - (rolls ? _roll[i] : 0f);
-                c.Tube(kind, a, b, Side[i], Side[i + 1], Width[i], Width[i + 1], Arc[i] * stretch, Arc[i + 1] * stretch, rolls ? Girth : At[i], rolls ? Girth : At[i + 1], color, p, 1f, 1f, rolls ? _roll[i] - _roll[i + 1] : 0f);
+                Vector2 change = rolls ? new Vector2(0f, _roll[i] - _roll[i + 1]) : default;
+                Color far = color;
+                if (opens) {
+                    p.Z = Left[i];
+                    change.X = Left[i + 1] - Left[i];
+                    color = ink.WithAlpha(Right[i]);
+                    far = ink.WithAlpha(Right[i + 1]);
+                }
+                c.Tube(kind, a, b, Side[i], Side[i + 1], Width[i], Width[i + 1], Arc[i] * stretch, Arc[i + 1] * stretch, rolls ? Girth : At[i], rolls ? Girth : At[i + 1], color, p, 1f, 1f, change, far, strips);
                 a = b;
             }
         }

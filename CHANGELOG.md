@@ -11,6 +11,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - The skin of the creatures stretches, bunches up, and rolls with their body.
 - Rotifers, tardigrades, gastrotrichs, Hydra, and ostracods have smoother skin, with grain only in patches.
 - The folds on the rotifers are a little crooked.
+- The legs of the tardigrades grow out of their body.
+- What a tardigrade drinks stays in its stomach, moves toward the back, and turns brown there.
+- Tardigrades eat one thing at a time.
+
+### Fixed
+
+- Curled up tardigrades no longer have thin lines across them.
 
 ## [1.13.0] - 2026-12-25
 

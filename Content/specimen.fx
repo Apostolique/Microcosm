@@ -93,7 +93,8 @@ float2 OnSkin(float along, float around, float girth, float scale) {
 // UV: x arc length, y signed distance from the spine, z 0 to 1 along the body, w half width. All in micrometers except z.
 // Only this one has the widest half width of the body in z. Both x and z are for the body at rest, so the skin stretches
 // with it. P.z: rows of cilia around the body, P.w: roll. Color.a: how strong the rows are.
-float4 CiliatePS(PixelInput p) : SV_TARGET {
+// `open` is how much of the edge is missing on each side, where something grows out of it.
+float4 Skin(PixelInput p, float count, float strength, float2 open) {
     float w = max(p.UV.w, 0.05);
     float t = clamp(p.UV.y / w, -1.0, 1.0);
     float px = fwidth(p.UV.y) + 0.0001;
@@ -107,23 +108,28 @@ float4 CiliatePS(PixelInput p) : SV_TARGET {
     float4 fine = Noise(OnSkin(p.UV.x, around, girth, 0.034));
     float4 grain = Noise(OnSkin(p.UV.x, around, girth, 0.061) + 0.4);
 
-    float rowPhase = around * p.P.z + fine.r * 1.2;
+    float rowPhase = around * count + fine.r * 1.2;
     float rowFade = saturate(1.6 - fwidth(rowPhase) * 0.55);
-    float rows = cos(rowPhase) * rowFade * p.Color.a;
-    float beads = cos(p.UV.x * 3.4) * rowFade * p.Color.a * saturate(1.0 - fwidth(p.UV.x * 3.4) * 0.4);
+    float rows = cos(rowPhase) * rowFade * strength;
+    float beads = cos(p.UV.x * 3.4) * rowFade * strength * saturate(1.0 - fwidth(p.UV.x * 3.4) * 0.4);
 
     float skin = exp(-max(w - abs(p.UV.y), 0.0) * 0.9) * step(0.5, w);
     // Between rows of cilia the grain is even. A bare skin only has it in patches, and it's smooth everywhere else.
-    float rough = lerp(0.12 + 0.75 * smoothstep(0.42, 0.72, coarse.g * 0.6 + coarse.r * 0.4), 1.0, saturate(p.Color.a * 3.0));
+    float rough = lerp(0.12 + 0.75 * smoothstep(0.42, 0.72, coarse.g * 0.6 + coarse.r * 0.4), 1.0, saturate(strength * 3.0));
     float density = h * (0.45 + coarse.r * 0.75 + (grain.g - 0.5) * 0.7 * rough) * (1.0 + rows * 0.45 + rows * beads * 0.25);
     density += skin * 0.5 + (1.0 - h) * 0.25;
 
     float path = w * h * p.P.x * (0.92 + coarse.r * 0.16)
         + ((fine.b * 0.5 + grain.b * 0.4 + grain.g * 0.5) * rough + fine.r * (1.0 - rough) * 0.9) * saturate(h * 1.5) * 0.55
         + rows * h * 0.16 + rows * beads * h * 0.1 + skin * 0.4;
-    float dz = p.World.z;
-    return Output(p.Color.rgb * p.P.y * density * edge, path * edge, dz);
+    // What grows out of it fades in over the same stretch.
+    edge *= 1.0 - saturate(t < 0.0 ? open.x : open.y) * smoothstep(0.35, 1.0, abs(t));
+    edge *= 1.0 - saturate(-open.x);
+    return Output(p.Color.rgb * p.P.y * density * edge, path * edge, p.World.z);
 }
+float4 CiliatePS(PixelInput p) : SV_TARGET { return Skin(p, p.P.z, p.Color.a, 0.0); }
+// Same without cilia. P.z and Color.a: how open the left and right edges are. When P.z is negative, how faint all of it is.
+float4 BarePS(PixelInput p) : SV_TARGET { return Skin(p, 0.0, 0.0, float2(p.P.z, p.Color.a)); }
 
 // UV: x arc length, y 0 at the root to 1 at the tip, z hair spacing, w hair length.
 // P.x: wave phase, y: opacity, z: how far the tips swing, w: hair half width.
@@ -483,4 +489,5 @@ TECHNIQUE(Amoeba, AmoebaPS)
 TECHNIQUE(Cells, CellsPS)
 TECHNIQUE(Bladder, BladderPS)
 TECHNIQUE(Leaf, LeafPS)
+TECHNIQUE(Bare, BarePS)
 TECHNIQUE(Glow, GlowPS)

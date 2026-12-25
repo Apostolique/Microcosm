@@ -36,7 +36,7 @@ namespace GameProject {
             _settings.IsFullscreen = _settings.IsFullscreen || _settings.IsBorderless;
 
             RestoreWindow();
-            if (_settings.IsFullscreen) {
+            if (_settings.IsFullscreen && _options.At == null) {
                 ApplyFullscreenChange(false);
             }
 
@@ -454,7 +454,7 @@ namespace GameProject {
             _settings.Height = Window.ClientBounds.Height;
         }
         private void RestoreWindow() {
-            Window.Position = new Point(_settings.X, _settings.Y);
+            Window.Position = _options.At ?? new Point(_settings.X, _settings.Y);
             _graphics.PreferredBackBufferWidth = _settings.Width;
             _graphics.PreferredBackBufferHeight = _settings.Height;
             _graphics.ApplyChanges();

@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using Microsoft.Xna.Framework;
 
 namespace GameProject {
     /// <summary>
@@ -10,6 +11,7 @@ namespace GameProject {
     /// species of a view to do something, like `dividing`. `--size &lt;w&gt;x&lt;h&gt;` sets the size of the shots,
     /// `--scale &lt;0.4 to 1&gt;` draws the pond with fewer pixels, like a slow GPU gets, and `--bench` prints how long frames take. `--uncapped` turns vsync off.
     /// `--census` prints who is alive every two minutes of `--warp`, and `--tour &lt;seconds&gt;` prints what the auto tour shows, then quits.
+    /// `--at &lt;x&gt;,&lt;y&gt;` opens the window there, which can be on another monitor.
     /// `--sample &lt;pond, sea, or moss&gt;` picks what's under the microscope.
     /// `--photo &lt;folder&gt;` takes the picture that the photo button takes, then quits.
     /// `--menu &lt;settings, help, or buttons&gt;` puts that on the shots, and `--phone &lt;density&gt;` lays it out for fingers.
@@ -25,6 +27,7 @@ namespace GameProject {
         public float Phone;
         public int Width = 1920, Height = 1080;
         public int Seed = 7;
+        public Point? At;
         public Sample? Sample;
         public float Scale = 1f;
         public float Tour;
@@ -72,6 +75,9 @@ namespace GameProject {
                     string[] wh = args[++i].Split('x');
                     o.Width = int.Parse(wh[0], CultureInfo.InvariantCulture);
                     o.Height = int.Parse(wh[1], CultureInfo.InvariantCulture);
+                } else if (args[i] == "--at" && more) {
+                    string[] xy = args[++i].Split(',');
+                    o.At = new Point(int.Parse(xy[0], CultureInfo.InvariantCulture), int.Parse(xy[1], CultureInfo.InvariantCulture));
                 } else if (args[i] == "--bench") {
                     o.Bench = true;
                 } else if (args[i] == "--census") {
