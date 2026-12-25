@@ -77,7 +77,7 @@ namespace GameProject {
             for (int i = 0; i < _body.N; i++) {
                 float s = _body.At[i], nose = MathF.Min(s / 0.07f, 1f), tail = Math.Clamp((s - 0.78f) / 0.22f, 0f, 1f);
                 float wide = MathF.Sqrt(nose * (2f - nose)) * (0.72f + 0.1f * Bump(s, 0.09f, 0.06f) - 0.1f * Bump(s, 0.25f, 0.08f) + (0.24f + 0.2f * _egg) * Bump(s, 0.62f, 0.2f));
-                _body.Width[i] = MathF.Max(_width * wide * (1f - 0.5f * tail * tail) * MathF.Sqrt(Math.Clamp((1f - s) / 0.05f, 0.01f, 1f)), 0.1f);
+                _body.Width[i] = MathF.Max(_width * wide * (1f - 0.55f * tail * tail) * MathF.Sqrt(Math.Clamp((1f - s) / 0.03f, 0.01f, 1f)), 0.1f);
                 _body.Depth[i] = Z;
             }
         }
@@ -98,7 +98,7 @@ namespace GameProject {
             c.Thread(tube, 0.55f, 0.3f, Ink.Dark, -0.6f, 0.3f);
             for (int i = 0; i < 15; i++) {
                 float s = 0.32f + i * 0.038f, r = _width * (0.36f + 0.05f * MathF.Sin(i * 2.3f + _time * 0.7f));
-                c.Blob(_body.On(c, s, 0.1f * MathF.Sin(i * 1.7f + _seed), -0.2f), r * 1.3f, r, _body.ForwardAt(s), i % 3 == 0 ? Ink.Golden : Ink.Olive, 0.9f, 0.5f, 0f, 0.85f, i, 0.4f);
+                c.Blob(_body.On(c, s, 0.1f * MathF.Sin(i * 1.7f + _seed), -0.2f), r * 1.3f, r, _body.ForwardAt(s), i % 5 == 3 ? Ink.Rust : i % 3 == 0 ? Ink.Golden : Ink.Olive, 1.1f, 0.65f, 0f, 0.9f, i, 0.4f);
             }
             if (_egg > 0.2f) {
                 float grown = MathF.Min((_egg - 0.2f) / 0.6f, 1f), r = _width * 0.86f * grown;
@@ -125,7 +125,7 @@ namespace GameProject {
                     if (up < -0.1f) continue;
                     Vector3 at = _body.On(c, s, t * 0.97f, up);
                     Vector2 f = _body.ForwardAt(s), n = new(-f.Y, f.X);
-                    if (c.Detail > 2f && up > 0.25f) c.Blob(at, 1.7f, 1.2f * up, f, Ink.Mauve, 0.8f, 0.5f, 0.3f);
+                    if (c.Detail > 2f && up > 0.25f) c.Blob(at, _length * 0.017f, _length * 0.0155f * up, f, Ink.Cytoplasm, 0.9f, 0.4f, 0.95f);
                     float length = 4f + 13f * s * s + 5f * MathF.Abs(t), lean = t * (0.75f - 0.25f * s);
                     if (up > 0.75f && s < 0.7f) length *= 0.6f;
                     var d = Vector2.Normalize(-f + n * lean);
@@ -141,10 +141,10 @@ namespace GameProject {
             Span<Vector3> toe = stackalloc Vector3[8];
             Vector2 f = _body.ForwardAt(0.97f), n = new(-f.Y, f.X);
             for (int side = -1; side <= 1; side += 2) {
-                Vector3 at = _body.On(c, 0.88f, 0.4f * side, 0f);
+                Vector3 at = _body.On(c, 0.955f, 0.6f * side, 0f);
                 for (int j = 0; j < toe.Length; j++) {
                     float q = j / 7f;
-                    toe[j] = at + new Vector3(-f * (_length * 0.2f * q) + n * (side * _length * (0.05f * q - 0.028f * q * q)), 0f);
+                    toe[j] = at + new Vector3(-f * (_length * 0.15f * q) + n * (side * _length * (0.05f * q - 0.028f * q * q)), 0f);
                 }
                 Color color = _skin.WithAlpha(0.3f);
                 var p = new Vector4(0.2f, 0.5f * _skin.Strength, 1e6f, 0.25f);
@@ -156,7 +156,7 @@ namespace GameProject {
                 }
             }
         }
-        float Wide(int j) => MathHelper.Lerp(_width * 0.3f, 0.5f, MathF.Pow(j / 7f, 0.7f));
+        float Wide(int j) => MathHelper.Lerp(_width * 0.24f, 0.5f, MathF.Pow(j / 7f, 0.7f));
         static Vector2 Across(ReadOnlySpan<Vector3> p, int j) {
             Vector3 d = p[Math.Min(j + 1, p.Length - 1)] - p[Math.Max(j - 1, 0)];
             return Vector2.Normalize(new Vector2(-d.Y, d.X));

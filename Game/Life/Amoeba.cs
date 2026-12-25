@@ -69,7 +69,7 @@ namespace GameProject {
             Energy = MathF.Max(Energy - dt / 900f, 0.1f);
         }
 
-        static bool Prey(Organism o) => o is Chlamydomonas or Euglena or SmallCiliate or Diatom { Long: false };
+        static bool Prey(Organism o) => o is Chlamydomonas or Euglena or SmallCiliate or Diatom { Long: false, Empty: false };
         public override bool Eats(Organism o) => Prey(o);
         public override Vector2 Mouth => World.Home(_nodes[_front].At);
         public override void Digest(Organism prey) {

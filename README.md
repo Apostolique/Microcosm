@@ -9,9 +9,10 @@ Everything is drawn by code. There are no image, video, or sound files.
 
 In the pond:
 
-* Ciliates: Paramecium, Stentor, Vorticella, Loxodes, Coleps, Halteria.
+* Ciliates: Paramecium, Stentor, Vorticella, Loxodes, Coleps, Halteria, and Lacrymaria, which hunts with a neck that stretches to four times the length of its body.
 * Animals: Hydra (a green one and a brown one), water fleas, tardigrades, nematodes, gastrotrichs, and rotifers.
-* Algae: Volvox, Spirogyra, Oscillatoria, Micrasterias, Chlamydomonas, Euglena, and two diatoms (Pinnularia and Navicula).
+* Algae: Volvox, Spirogyra, Oscillatoria, Micrasterias, Chlamydomonas, and Euglena.
+* Diatoms: Pinnularia, Navicula, Gyrosigma, Asterionella (a star), and Bacillaria (a raft of rods that slide along each other). Some are empty shells.
 * Fungi: Aspergillus and budding yeast.
 * Amoeba proteus, Arcella (in its shell), and Actinophrys.
 * A few thousand bacteria.
@@ -29,7 +30,7 @@ In the seawater:
 * Dinoflagellates: Noctiluca, Ceratium, Pyrocystis, and Lingulodinium. They flash blue when something touches them or stirs the water around them. You can tap one to set it off, and it shows best in darkfield.
 * Ostracods, which shut their shell when something big bumps into them, and nematodes.
 * Seaweed: Polysiphonia (red) and Ectocarpus (brown), with diatoms growing on both.
-* Diatoms: Coscinodiscus, Grammatophora, and Navicula.
+* Diatoms: Coscinodiscus, Grammatophora, Pleurosigma, Bacillaria, and Navicula.
 * A few thousand bacteria.
 
 The bodies have the right size in micrometers, so the scale bar and the magnification can be trusted.
@@ -47,6 +48,7 @@ Everything that moves spends energy and has to get it back:
 | Loxodes, Amoeba | Chlamydomonas, Euglena, diatoms, Coleps, Halteria |
 | Rotifer, Arcella, Euglypha, water flea | Bacteria, Chlamydomonas |
 | Tardigrade | Bacteria, Chlamydomonas, Euglena, and rotifers in the moss |
+| Lacrymaria | Chlamydomonas, Euglena, Halteria |
 | Actinophrys | Chlamydomonas, Euglena, Coleps, Halteria |
 | Coleps | Dying cells, Chlamydomonas |
 | Hydra | Water fleas, nematodes |
@@ -54,9 +56,9 @@ Everything that moves spends energy and has to get it back:
 | Noctiluca | Lingulodinium, diatoms |
 | Ostracod | Bacteria, Lingulodinium, diatoms, dying cells |
 
-A well fed cell divides. A starved Paramecium, Stentor, Loxodes, Coleps, Halteria, water flea, nematode, gastrotrich, Noctiluca, or ostracod bursts open and spills what it had inside, then the bacteria grow on it and Coleps comes to clean up. What a hunter swallows stays visible in its body until it's digested. You can watch a Hydra catch a water flea with one of its arms, bring it to its mouth, and stretch around it. In the moss, a tardigrade grabs a rotifer by the foot and sucks it dry.
+A well fed cell divides. A starved Paramecium, Stentor, Loxodes, Coleps, Halteria, Lacrymaria, water flea, nematode, gastrotrich, Noctiluca, or ostracod bursts open and spills what it had inside, then the bacteria grow on it and Coleps comes to clean up. What a hunter swallows stays visible in its body until it's digested. You can watch a Hydra catch a water flea with one of its arms, bring it to its mouth, and stretch around it. In the moss, a tardigrade grabs a rotifer by the foot and sucks it dry.
 
-It's simpler than the real thing though. Each species has a maximum, and when one gets too rare a few swim in from outside the view, so it never fully dies out. Volvox, Spirogyra, Oscillatoria, Micrasterias, the seaweed, the moss, and the fungi aren't part of the food chain.
+It's simpler than the real thing though. Each species has a maximum, and when one gets too rare a few swim in from outside the view, so it never fully dies out. Volvox, Spirogyra, Oscillatoria, Micrasterias, the bigger diatoms, the seaweed, the moss, and the fungi aren't part of the food chain.
 
 ## Touch
 

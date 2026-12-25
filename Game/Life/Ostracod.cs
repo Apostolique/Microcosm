@@ -50,7 +50,7 @@ namespace GameProject {
             _aim = Away(t) * 1.4f;
         }
 
-        static bool Prey(Organism o) => o is Lingulodinium or Diatom { Long: false };
+        static bool Prey(Organism o) => o is Lingulodinium or Diatom { Long: false, Empty: false };
         public override bool Eats(Organism o) => Prey(o);
         public override float Grip => 0.6f;
         public override Vector2 Mouth => World.Home(To2(_body.Map(0.27f, 0.9f * _hand, 0f)));

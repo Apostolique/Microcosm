@@ -75,7 +75,7 @@ namespace GameProject {
             w.Stir(Position, Z, v, 32f);
             Z = Microscope.Approach(Z, MathF.Sin(_time * 0.06f + _seed) * 16f, 0.2f, dt);
         }
-        static bool Prey(Organism o) => o is Chlamydomonas or Euglena or Diatom { Long: false } or SmallCiliate;
+        static bool Prey(Organism o) => o is Chlamydomonas or Euglena or Diatom { Long: false, Empty: false } or SmallCiliate;
         public override bool Eats(Organism o) => Prey(o);
         public override Vector2 Mouth => World.Home(Position + Direction * _length * 0.44f);
         public override void Digest(Organism prey) {

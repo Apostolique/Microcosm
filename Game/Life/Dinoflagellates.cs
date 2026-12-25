@@ -381,7 +381,7 @@ namespace GameProject {
         public override void Outline(Contacts c) => c.Add(Position, _size * 0.93f, Z, _size * 0.2f);
         public override Moment Moment(World w) => _held != null ? new Moment(0.7f, "feeding") : Lit ? new Moment(0.45f, "glowing") : base.Moment(w);
 
-        static bool Prey(Organism o) => o is Lingulodinium or Diatom { Long: false };
+        static bool Prey(Organism o) => o is Lingulodinium or Diatom { Long: false, Empty: false };
         public override bool Eats(Organism o) => Prey(o);
         public override float Grip => 6f;
         /// <summary>The knot, relative to the middle. The mouth is right in front of it.</summary>

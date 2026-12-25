@@ -221,7 +221,7 @@ namespace GameProject {
 
     /// <summary>A glass boat that slides along without any visible engine.</summary>
     public sealed class Diatom : Organism {
-        public Diatom(Vector2 position, float z, bool? slender = null) {
+        public Diatom(Vector2 position, float z, bool? slender = null, bool empty = false) {
             Position = position;
             Z = z;
             Heading = Rng.Angle();
@@ -230,6 +230,7 @@ namespace GameProject {
             _width = _long ? _length * 0.085f : _length * Rng.Range(0.12f, 0.17f);
             _rib = _long ? 2.3f : 1.35f;
             _seed = Rng.Next();
+            _empty = empty;
             Radius = _length * 0.55f;
             _tilt = Rng.Range(-3f, 3f);
             for (int i = 0; i < _body.N; i++) {
@@ -240,6 +241,7 @@ namespace GameProject {
         }
 
         public bool Long => _long;
+        public bool Empty => _empty;
         public override float Meat => 0.12f;
         public override float Bite => MathF.Min(_length * 0.14f, 9f);
         public override Ink Tint => Ink.Golden;
@@ -262,11 +264,11 @@ namespace GameProject {
         public override float GoodView => _length * 1.35f;
 
         public override void Update(World w, float dt) {
-            if (Rng.Chance(1f / (_long ? 300f : 100f), dt) && !w.InView(Position, 120f) && Rng.Next() > w.CountDiatoms(_long) / (_long ? 16f : 40f)) w.Add(new Diatom(World.Home(Position + Rng.Disc() * 30f), Z, _long));
+            if (!_empty && Rng.Chance(1f / (_long ? 300f : 100f), dt) && !w.InView(Position, 120f) && Rng.Next() > w.CountDiatoms(_long) / (_long ? 16f : 40f)) w.Add(new Diatom(World.Home(Position + Rng.Disc() * 30f), Z, _long));
             _timer -= dt;
             if (_timer < 0f) {
                 _timer = Rng.Range(3f, 14f);
-                _go = Rng.Next() < 0.3f ? 0f : Rng.Range(5f, 14f) * (Rng.Next() < 0.5f ? 1f : -1f);
+                _go = _empty || Rng.Next() < 0.3f ? 0f : Rng.Range(5f, 14f) * (Rng.Next() < 0.5f ? 1f : -1f);
                 _turn = Rng.Range(-0.1f, 0.1f);
             }
             _speed = Microscope.Approach(_speed, _go, 2.5f, dt);
@@ -276,15 +278,16 @@ namespace GameProject {
         public override void Draw(Canvas c) {
             _body.Bend(Position, Heading, _length, 0f);
             for (int i = 0; i < _body.N; i++) _body.Depth[i] = Z + (_body.At[i] - 0.5f) * _tilt;
-            _body.Skin(c, Kind.Diatom, Ink.Golden, 0.22f, 0.75f, _rib, _seed);
-            if (c.Detail < 1f) return;
+            // What's left of a dead one is its glass.
+            _body.Skin(c, Kind.Diatom, Ink.Golden, 0.22f, _empty ? 0f : 0.75f, _rib, _seed);
+            if (c.Detail < 1f || _empty) return;
             Vector2 f = Direction;
             for (int side = -1; side <= 1; side += 2) c.Bead(_body.On(c, 0.5f + side * 0.23f, 0f, 0.2f), _width * 0.26f, Ink.Golden, 0.6f, 0.5f, 0f, 0f, 0, 0.6f);
             c.Blob(_body.On(c, 0.5f, 0f, 0f), _width * 0.6f, _width * 0.7f, f, Ink.Cytoplasm, 0.7f, 0.25f, 0f, 0f, 0, 0f);
         }
 
         readonly Body _body = new(46);
-        readonly bool _long;
+        readonly bool _long, _empty;
         readonly float _length, _width, _rib, _seed, _tilt;
         float _timer, _go, _speed, _turn;
     }

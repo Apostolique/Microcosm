@@ -188,7 +188,7 @@ namespace GameProject {
 
         public int CountDiatoms(bool slender) {
             int n = 0;
-            foreach (Organism o in Organisms) if (o is Diatom d && d.Long == slender) n++;
+            foreach (Organism o in Organisms) if (o is Diatom { Empty: false } d && d.Long == slender) n++;
             return n;
         }
         public int CountSmall(bool jumper) {
