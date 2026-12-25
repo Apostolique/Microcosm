@@ -107,7 +107,7 @@ float4 CiliatePS(PixelInput p) : SV_TARGET {
     float rows = cos(rowPhase) * rowFade * p.Color.a;
     float beads = cos(p.UV.x * 3.4) * rowFade * p.Color.a * saturate(1.0 - fwidth(p.UV.x * 3.4) * 0.4);
 
-    float skin = exp(-(w - abs(p.UV.y)) * 0.9) * step(0.5, w);
+    float skin = exp(-max(w - abs(p.UV.y), 0.0) * 0.9) * step(0.5, w);
     float density = h * (0.45 + coarse.r * 0.75 + (grain.g - 0.5) * 0.7) * (1.0 + rows * 0.45 + rows * beads * 0.25);
     density += skin * 0.5 + (1.0 - h) * 0.25;
 
@@ -157,7 +157,7 @@ float4 FilamentPS(PixelInput p) : SV_TARGET {
     float4 m = Noise(float2(p.UV.x, p.UV.y) * 0.013 + p.P.w * 0.71);
     float cell = frac(sin(floor(along) * 91.17 + floor(p.P.w)) * 4375.85);
     float inside = lerp(1.0, 0.35 + n.b * 0.9 + n.g * 0.7, p.Color.a);
-    float wall = exp(-(w - abs(p.UV.y)) * 2.6) * saturate(w);
+    float wall = exp(-max(w - abs(p.UV.y), 0.0) * 2.6) * saturate(w);
     float density = (h * inside * (0.8 + cell * 0.25) + wall * 0.8 + cross * h * 0.8) * edge;
     float path = (w * h * p.P.x + wall * 0.35 + cross * 0.3 + (n.b + m.r) * p.Color.a * h * 0.5) * edge;
     return Output(p.Color.rgb * p.P.y * density, path, p.World.z);
@@ -196,7 +196,7 @@ float4 SpirogyraPS(PixelInput p) : SV_TARGET {
     float knob = k1 + k2 + k3;
     float4 n = Noise(float2(p.UV.x, p.UV.y) * 0.05);
     green *= inCell * (0.7 + n.g * 0.6);
-    float wall = exp(-(w - abs(p.UV.y)) * 1.1);
+    float wall = exp(-max(w - abs(p.UV.y), 0.0) * 1.1);
     float3 density = p.Color.rgb * p.P.y * (green + knob * inCell * 1.1) + float3(0.16, 0.12, 0.12) * (wall + cross) + 0.02 * h;
     float path = w * h * p.P.x + wall * 0.9 + cross * 0.8 + green * 0.9 + knob * inCell * 1.3;
     return Output(density * edge, path * edge, p.World.z);

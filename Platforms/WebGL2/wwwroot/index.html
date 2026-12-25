@@ -69,12 +69,12 @@
 
     <script>
         globalThis.microcosmOption = function (name) { return new URLSearchParams(location.search).get(name) || ''; };
-        // Shaders don't say how precise their textures are, and phones then round what they read. Text finds its outlines
-        // through numbers in a texture that need every bit, so letters would come out broken.
+        // MonoGame's shaders ask for medium precision and don't say anything about their textures. PCs ignore that, while phones
+        // round every number to 16 bits. That's too few for the pond, and for finding the outlines of letters.
         const setSource = WebGL2RenderingContext.prototype.shaderSource;
         WebGL2RenderingContext.prototype.shaderSource = function (shader, source)
         {
-            if (/sampler2D ps_s4;/.test(source)) source = source.replace('#version 300 es\n', '#version 300 es\nprecision highp sampler2D;\n');
+            source = source.replaceAll('precision mediump', 'precision highp').replace('#version 300 es', '#version 300 es\nprecision highp sampler2D;');
             setSource.call(this, shader, source);
         };
 
