@@ -15,6 +15,12 @@ namespace GameProject {
         public bool Phone { get; private set; }
         public bool IsTall => Height > Width;
 
+        /// <summary>Acts like a phone on a screen that isn't one, to check the layout.</summary>
+        public void Pretend(float density) {
+            Density = density;
+            Touch = Phone = true;
+        }
+
         public void Update(float dt, int width, int height) {
             Width = Math.Max(width, 1);
             Height = Math.Max(height, 1);

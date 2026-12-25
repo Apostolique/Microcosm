@@ -14,12 +14,17 @@ namespace GameProject {
         /// <summary>Less blur than this, in pixels, and moving edges show the pixels they're made of. The discs read a source of half the size.</summary>
         const float LeastSoft = 0.95f, LeastDisc = 2.3f;
 
-        public Renderer(GraphicsDevice gd, ContentManager content) {
+        public Renderer(GraphicsDevice gd, ContentManager content) : this(gd, content.Load<Effect>("specimen"), content.Load<Effect>("optics"), Noise.Create(gd)) {
+            _owner = true;
+        }
+        /// <summary>Another one, for a picture of a different size.</summary>
+        public Renderer(Renderer like) : this(like._gd, like._specimen, like._optics, like._noise) { }
+        Renderer(GraphicsDevice gd, Effect specimen, Effect optics, Texture2D noise) {
             _gd = gd;
             Geometry = new Geometry(gd);
-            _specimen = content.Load<Effect>("specimen");
-            _optics = content.Load<Effect>("optics");
-            _noise = Noise.Create(gd);
+            _specimen = specimen;
+            _optics = optics;
+            _noise = noise;
             _specimen.Parameters["NoiseTex"].SetValue(_noise);
             _optics.Parameters["NoiseTex"].SetValue(_noise);
 
@@ -132,7 +137,7 @@ namespace GameProject {
             Set("Fringing", 0.006f);
             // The smoother stretch also softens what isn't an edge, which this gives back.
             Set("Sharpen", look.Sharpen + (stretched ? 0.9f : 0f));
-            Set("Lamp", scope.Lamp * scope.Lamp);
+            Set("Lamp", scope.Lamp * scope.Lamp * (1f - 0.72f * scope.Away));
             Set("Eyepiece", scope.Eyepiece ? 1f : 0f);
             Set("GrainAmount", look.Grain);
             int frame = (int)(time * 24f);
@@ -276,7 +281,7 @@ namespace GameProject {
         public void Dispose() {
             DisposeTargets();
             Geometry.Dispose();
-            _noise.Dispose();
+            if (_owner) _noise.Dispose();
             _screen.Dispose();
         }
 
@@ -294,6 +299,7 @@ namespace GameProject {
             AlphaSourceBlend = Blend.One, AlphaDestinationBlend = Blend.Zero,
         };
 
+        readonly bool _owner;
         Vector2 _stage, _moved;
         readonly GraphicsDevice _gd;
         readonly Effect _specimen, _optics;

@@ -25,6 +25,12 @@ namespace GameProject {
         public bool Eyepiece;
         /// <summary>Keeps the light off, for when someone changes the slide.</summary>
         public bool Shut;
+        /// <summary>Whether whoever is at the eyepiece looks at something else, like the settings.</summary>
+        public bool Aside;
+        /// <summary>From 0 to 1. The sample goes dim and out of focus with it.</summary>
+        public float Away;
+        /// <summary>How far that takes the focal plane from where it should be.</summary>
+        public float Rack => Away * 110f * MathF.Max(View / 400f, 1f);
 
         public float PixelsPerUm(float shortSide) => shortSide / View;
         /// <summary>A 1080p frame that covers 557 micrometers from top to bottom counts as 100x.</summary>
@@ -49,6 +55,7 @@ namespace GameProject {
         public void Update(float dt) {
             View = MathF.Exp(Approach(MathF.Log(View), MathF.Log(TargetView), 6f, dt));
             Focus = Approach(Focus, TargetFocus, 5f, dt);
+            Away = Aside ? MathF.Min(Approach(Away, 1.02f, 6f, dt), 1f) : MathF.Max(Approach(Away, -0.02f, 7f, dt), 0f);
 
             if (_next != Optics || Shut) {
                 Lamp = MathF.Max(Lamp - dt * 4f, 0f);

@@ -24,7 +24,7 @@ namespace GameProject {
             Detail = scope.PixelsPerUm(1080f);
             Camera = scope.Position;
             Around(Camera, Vector2.Zero);
-            _focus = scope.Focus;
+            _focus = scope.Focus + scope.Rack;
             HalfView = new Vector2(width, height) * 0.5f / _ppm;
             _cone = scope.Cone;
             G.Clear(_cone * _ppm, Renderer.BlurScale(Math.Min(width, height)));

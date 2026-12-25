@@ -60,6 +60,7 @@ namespace GameProject {
 
         public void Clear(float cocPerUm, float blurScale) {
             VertexCount = 0;
+            _uploaded = false;
             Array.Clear(_counts);
             _coc = cocPerUm;
             _b1 = Blur[1] * blurScale;
@@ -119,7 +120,8 @@ namespace GameProject {
         }
 
         public void Upload() {
-            if (VertexCount == 0) return;
+            if (VertexCount == 0 || _uploaded) return;
+            _uploaded = true;
             if (_vb == null || _vb.VertexCount < VertexCount) {
                 _vb?.Dispose();
                 _vb = new DynamicVertexBuffer(_gd, SpecimenVertex.Declaration, _vertices.Length, BufferUsage.WriteOnly);
@@ -173,6 +175,7 @@ namespace GameProject {
         int[] _merged = new int[16384];
         DynamicVertexBuffer _vb;
         DynamicIndexBuffer _ib;
+        bool _uploaded;
         float _coc, _b1, _b2, _b3;
     }
 }

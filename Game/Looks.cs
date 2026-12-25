@@ -1,0 +1,164 @@
+using System;
+using System.Runtime.CompilerServices;
+using Apos.Gui;
+using Apos.Shapes;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using MonoGame.Extended;
+
+namespace GameProject {
+    /// <summary>Draws the settings and the buttons with the same white ink as the captions and the scale bar.</summary>
+    public static class Looks {
+        /// <summary>From 0 to 1, for everything that doesn't have its own.</summary>
+        public static float Alpha = 1f;
+        /// <summary>Whether to show what has the focus. It only matters to a keyboard.</summary>
+        public static bool Keys;
+
+        static ShapeBatch Batch => GuiHelper.ShapeBatch;
+
+        // The batch wants colors that aren't multiplied by their alpha yet.
+        public static Color Ink(float alpha) => new(Color.White, alpha);
+        public static Color Shade(float alpha) => new(Color.Black, alpha);
+
+        public static void Use() {
+            Theme.UseFilled();
+            Theme.Text = Color.White;
+            Theme.Panel = Theme.Backdrop = Theme.Border = Theme.Surface = Color.Transparent;
+            Theme.BorderThickness = 0f;
+            Theme.Rounding = 0f;
+            Label.DefaultLook = l => Text(l.Text, l.XY + new Vector2(l.Padding), l.FontSize, Alpha * l.Color.A / 255f);
+            Button.DefaultLook = Word;
+            Checkbox.DefaultLook = Switch;
+            Slider.DefaultLook = Scale;
+        }
+
+        public static void Text(string text, Vector2 at, float size, float alpha) {
+            Batch.DrawString(GuiHelper.Font, text, at + new Vector2(size * 0.05f), size, Shade(0.6f * alpha));
+            Batch.DrawString(GuiHelper.Font, text, at, size, Ink(alpha));
+        }
+        static void Bar(Vector2 at, Vector2 size, float alpha) {
+            Batch.FillRectangle(at + Vector2.One, size, Shade(0.4f * alpha));
+            Batch.FillRectangle(at, size, Ink(alpha));
+        }
+
+        /// <summary>A button that's only a word, with a line under it when it's pointed at.</summary>
+        static void Word(Button b) {
+            float lit = MathF.Max(b.Interaction.Hover, Keys && b.IsFocused ? 1f : 0f);
+            if (lit > 0f) Bar(new Vector2(b.X, b.Bottom - 4f), new Vector2(b.Width * lit, 2f), Alpha * lit);
+        }
+
+        /// <summary>A ring that has something in it when it's on.</summary>
+        static void Switch(Checkbox c) {
+            Vector2 at = c.Box.Center;
+            float lit = MathF.Max(c.Interaction.Hover, Keys && c.IsFocused ? 1f : 0f);
+            Batch.BorderCircle(at + Vector2.One, 12f, Shade(0.4f * Alpha), 2.5f);
+            Batch.BorderCircle(at, 12f, Ink(Alpha * (0.75f + 0.25f * lit)), 2.5f);
+            if (lit > 0f) Batch.BorderCircle(at, 17f, Ink(Alpha * 0.5f * lit), 1.5f);
+            if (c.IsChecked) Batch.FillCircle(at, 6.5f, Ink(Alpha));
+            Text(c.Text, c.TextPosition, c.FontSize, Alpha * (c.IsChecked ? 1f : 0.72f + 0.28f * lit));
+        }
+
+        /// <summary>The scale bar, with something to grab.</summary>
+        static void Scale(Slider s) {
+            float y = s.Top + s.Height * 0.5f, left = s.Left + s.ThumbRadius + 5f, right = s.Right - s.ThumbRadius - 5f;
+            float lit = MathF.Max(s.Interaction.Hover, Keys && s.IsFocused ? 1f : 0f);
+            Bar(new Vector2(left, y - 1.5f), new Vector2(right - left, 3f), Alpha * 0.55f);
+            Bar(new Vector2(left, y - 1.5f), new Vector2(s.ThumbX - left, 3f), Alpha);
+            for (int i = 0; i <= 10; i++) {
+                float tall = i % 5 == 0 ? 9f : 5f;
+                Bar(new Vector2(MathHelper.Lerp(left, right, i / 10f) - 1f, y - tall), new Vector2(2f, tall), Alpha * 0.55f);
+            }
+            var thumb = new Vector2(s.ThumbX, y);
+            Batch.FillCircleBlurred(thumb, 11f, Shade(0.5f * Alpha), 6f);
+            Batch.FillCircle(thumb, 9f + 2f * lit, Ink(Alpha));
+        }
+
+        // Every icon fits in a circle with a radius of 1, and `r` makes it as big as it has to be.
+        public static void Camera(Vector2 c, float r, Color ink) {
+            float t = r * 0.09f;
+            Batch.FillRectangle(c + new Vector2(-0.2f, -0.5f) * r, new Vector2(0.4f, 0.2f) * r, ink, 0.06f * r);
+            Batch.BorderRectangle(c + new Vector2(-0.56f, -0.36f) * r, new Vector2(1.12f, 0.8f) * r, ink, t, 0.14f * r);
+            Batch.BorderCircle(c + new Vector2(0f, 0.04f) * r, 0.24f * r, ink, t);
+        }
+        public static void Knobs(Vector2 c, float r, Color ink) {
+            for (int i = -1; i <= 1; i++) {
+                Vector2 y = c + new Vector2(0f, 0.34f * i * r);
+                Line(y - new Vector2(0.5f * r, 0f), y + new Vector2(0.5f * r, 0f), r, ink);
+                Batch.FillCircle(y + new Vector2((i == 0 ? 0.22f : i < 0 ? -0.2f : -0.05f) * r, 0f), 0.13f * r, ink);
+            }
+        }
+        public static void Lamp(Vector2 c, float r, Color ink) {
+            Batch.FillCircle(c, 0.24f * r, ink);
+            for (int i = 0; i < 8; i++) {
+                (float sin, float cos) = MathF.SinCos(i * MathHelper.PiOver4);
+                var d = new Vector2(cos, sin);
+                Line(c + d * (0.38f * r), c + d * (0.55f * r), r, ink);
+            }
+        }
+        public static void Arrow(Vector2 c, float r, Color ink) {
+            Vector2 tip = c + new Vector2(0.48f * r, 0f);
+            Line(c - new Vector2(0.48f * r, 0f), tip, r, ink);
+            Line(tip, tip + new Vector2(-0.32f, -0.3f) * r, r, ink);
+            Line(tip, tip + new Vector2(-0.32f, 0.3f) * r, r, ink);
+        }
+        public static void Eye(Vector2 c, float r, Color ink) {
+            const float lid = 0.665f, off = 0.325f, open = 1.06f;
+            Batch.FillArc(c + new Vector2(0f, off * r), -MathHelper.PiOver2 - open, -MathHelper.PiOver2 + open, lid * r, 0.045f * r, ink);
+            Batch.FillArc(c - new Vector2(0f, off * r), MathHelper.PiOver2 - open, MathHelper.PiOver2 + open, lid * r, 0.045f * r, ink);
+            Batch.FillCircle(c, 0.17f * r, ink);
+        }
+        public static void Plus(Vector2 c, float r, Color ink) {
+            Minus(c, r, ink);
+            Line(c - new Vector2(0f, 0.36f * r), c + new Vector2(0f, 0.36f * r), r, ink);
+        }
+        public static void Minus(Vector2 c, float r, Color ink) => Line(c - new Vector2(0.36f * r, 0f), c + new Vector2(0.36f * r, 0f), r, ink);
+        static void Line(Vector2 a, Vector2 b, float r, Color ink) => Batch.FillLine(a, b, 0.045f * r, ink);
+    }
+
+    /// <summary>A round button, with either a picture or an icon in it and its name under it.</summary>
+    public sealed class Bead(long id) : Component(id) {
+        public Interaction Interaction { get; } = new();
+        public bool Clicked => Interaction.Clicked;
+        public override bool IsFocusable { get; set; } = true;
+
+        public string Text = "";
+        public float Size, FontSize, Cell;
+        public Texture2D Picture;
+        public Action<Vector2, float, Color> Icon;
+        public bool Picked;
+        /// <summary>Less than 0 follows `Looks.Alpha`.</summary>
+        public float Alpha = -1f;
+
+        public override void UpdateInput(GameTime gameTime) => Interaction.UpdateInput(this);
+        public override void UpdatePrefSize(GameTime gameTime) {
+            PrefWidth = MathF.Max(Cell, Size);
+            PrefHeight = Size + (Text.Length > 0 ? FontSize * 1.45f : 0f);
+        }
+        public override void Draw(GameTime gameTime) {
+            ShapeBatch batch = GuiHelper.ShapeBatch;
+            float alpha = Alpha < 0f ? Looks.Alpha : Alpha, lit = MathF.Max(Interaction.Hover, Looks.Keys && IsFocused ? 1f : 0f);
+            float r = Size * (0.46f + 0.02f * lit - 0.03f * Interaction.Press);
+            var c = new Vector2(X + Width * 0.5f, Y + Size * 0.5f);
+            batch.FillCircleBlurred(c, r, Looks.Shade(0.55f * alpha), Size * 0.08f);
+            if (Picture != null) batch.FillRectangle(c - new Vector2(r), new Vector2(r * 2f), Picture, r, mask: Color.White * alpha);
+            else batch.FillCircle(c, r, Looks.Shade(alpha * (Icon != null ? 0.3f : 0.6f)));
+            // The rim of the lens.
+            batch.BorderCircleBlurred(c, r, Looks.Shade(0.5f * alpha), Size * 0.05f, Size * 0.04f);
+            batch.BorderCircle(c, r + (Picked ? 2f : 0f), Looks.Ink(alpha * (Picked ? 1f : 0.55f + 0.45f * lit)), Picked ? 4f : 2f);
+            if (Looks.Keys && IsFocused) batch.BorderCircle(c, r + 8f, Looks.Ink(alpha), 2f);
+            Icon?.Invoke(c, r, Looks.Ink(alpha));
+            if (Text.Length == 0) return;
+            float wide = GuiHelper.MeasureString(Text, FontSize).X;
+            Looks.Text(Text, new Vector2(c.X - wide * 0.5f, Y + Size + FontSize * 0.15f), FontSize, alpha * (Picked || Icon != null ? 1f : 0.75f + 0.25f * lit));
+        }
+
+        public static Bead Put(string text, float size, float cell, float fontSize = 24f, [CallerLineNumber] int id = 0, bool isAbsoluteId = false, [CallerFilePath] string file = "") {
+            Bead a = IMGUI.Put(id, isAbsoluteId, file, id => new Bead(id));
+            a.Text = text;
+            a.Size = size;
+            a.Cell = cell;
+            a.FontSize = fontSize;
+            return a;
+        }
+    }
+}

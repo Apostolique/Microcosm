@@ -54,8 +54,12 @@ namespace GameProject {
             using (Stream ttf = TitleContainer.OpenStream("Content/Lato-Bold.ttf")) {
                 var font = new ShapeFont(ttf);
                 _hud = new Hud(_batch, font) { Visible = _options.Hud };
-                _panel = new Panel(this, font);
+                _previews = new Previews(GraphicsDevice, _renderer);
+                _panel = new Panel(this, font, _previews);
             }
+            _batch.Warmup(ShapeFeatures.Text);
+            GuiHelper.ShapeBatch.Warmup(ShapeFeatures.Text | ShapeFeatures.Clips | ShapeFeatures.Gradients);
+            _previews.Warm(_world);
             _operator = new Operator(_scope, _world, _hud);
             _speaker = new Speaker(_sound);
             float next = 0f;
@@ -90,6 +94,7 @@ namespace GameProject {
 
         protected override void UnloadContent() {
             _speaker.Dispose();
+            _previews.Dispose();
             if (!_settings.IsFullscreen) {
                 SaveWindow();
             }
@@ -138,6 +143,7 @@ namespace GameProject {
                 Save();
             }
             ChangeSample();
+            _scope.Aside = _panel.IsOpen || _hud.Help;
             _scope.Update(dt);
             long start = Stopwatch.GetTimestamp();
             if (!_operator.Paused) _world.Update(dt, _scope.Position, HalfView);
@@ -168,6 +174,7 @@ namespace GameProject {
                 TakePhoto(GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight);
                 _hud.Blink();
             }
+            Preview();
             Render(null, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight, _options.Checking ? _options.Scale : _pace.Scale);
             _panel.Draw(gameTime);
 
@@ -191,16 +198,29 @@ namespace GameProject {
             if (_options.Bench) Report();
         }
 
+        void Preview() {
+            if (!_panel.IsOpen) {
+                _previews.Reset();
+                return;
+            }
+            int size = Math.Clamp((int)MathF.Ceiling(_panel.PreviewSize / 32f) * 32, 96, 384);
+            _previews.Draw(_world, _scope, Slide, size, _device.Phone ? 1 : OperatingSystem.IsBrowser() ? 2 : 3);
+        }
+        World Slide(Sample sample) => sample == _world.Sample ? _world : _others[(int)sample] ??= Genesis.Create(sample);
+
         /// <summary>Draws the view again with more pixels, whatever the screen has, and saves it.</summary>
         void TakePhoto(int width, int height) {
             float grow = MathF.Max((_device.Phone ? 2560f : 3840f) / Math.Max(width, height), 1f);
             int w = (int)MathF.Round(width * grow), h = (int)MathF.Round(height * grow);
             var pixels = new byte[w * h * 4];
+            float away = _scope.Away;
+            _scope.Away = 0f;
             using (var target = new RenderTarget2D(GraphicsDevice, w, h)) {
                 Render(target, w, h, photo: true);
                 GraphicsDevice.SetRenderTarget(null);
                 target.GetData(pixels);
             }
+            _scope.Away = away;
             _device.Update(0f, width, height);
             string name = Photo.NameFor(_operator.Caption ?? Panel.Samples[(int)_world.Sample]);
 #if BROWSER
@@ -219,7 +239,7 @@ namespace GameProject {
             _scope.Shut = _settings.Sample != _world.Sample;
             if (!_scope.Shut || _scope.Lamp > 0f) return;
             _others[(int)_world.Sample] = _world;
-            _world = _others[(int)_settings.Sample] ?? Genesis.Create(_settings.Sample);
+            _world = Slide(_settings.Sample);
             _scope.Sample = _world.Sample;
             _scope.Shut = false;
             _operator.Enter(_world);
@@ -319,10 +339,15 @@ namespace GameProject {
 
         void TakeShots() {
             Directory.CreateDirectory(_options.ShotFolder);
+            if (_options.Phone > 0f) _device.Pretend(_options.Phone);
             using var target = new RenderTarget2D(GraphicsDevice, _options.Width, _options.Height);
             for (int i = 0; i < _options.Views.Length; i++) {
                 string[] v = _options.Views[i].Split(':');
                 Look(_options.Views[i]);
+                if (_options.Menu != null) {
+                    ShootMenu(target, Path.Combine(_options.ShotFolder, $"{i:00}-{_options.Menu}.png"));
+                    continue;
+                }
                 if (_options.Film > 0f) {
                     Film(target, Path.Combine(_options.ShotFolder, $"{i:00}-{v[0]}-{v[1]}".Replace(',', '_')));
                     continue;
@@ -333,6 +358,28 @@ namespace GameProject {
                 target.SaveAsPng(file, target.Width, target.Height);
                 Console.WriteLine($"{file.Name}: {_renderer.Geometry.VertexCount / 4} quads");
             }
+        }
+
+        void ShootMenu(RenderTarget2D target, string file) {
+            _panel.IsOpen = _options.Menu == "settings";
+            _hud.Help = _options.Menu == "help";
+            var time = new GameTime(TimeSpan.Zero, TimeSpan.FromSeconds(1.0 / 60.0));
+            for (int i = 0; i < 60; i++) {
+                time.TotalGameTime += time.ElapsedGameTime;
+                GuiHelper.UpdateSetup(time);
+                _device.Update(1f / 60f, target.Width, target.Height);
+                if (_options.Menu == "buttons") _panel.Wake();
+                _panel.Update(time, _device, _scope, _hud, _operator, _settings, Exit);
+                GuiHelper.UpdateCleanup();
+                _scope.Aside = _panel.IsOpen || _hud.Help;
+                _scope.Update(1f / 60f);
+                Preview();
+            }
+            Render(target, target.Width, target.Height, _options.Scale);
+            _panel.Draw(time);
+            GraphicsDevice.SetRenderTarget(null);
+            using FileStream stream = File.Create(file);
+            target.SaveAsPng(stream, target.Width, target.Height);
         }
 
         private void ToggleFullscreen() {
@@ -417,6 +464,7 @@ namespace GameProject {
         ShapeBatch _batch;
         Hud _hud;
         Panel _panel;
+        Previews _previews;
         Operator _operator;
         long _simulating, _building, _submitting, _reported;
         int _frames;
