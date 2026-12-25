@@ -12,24 +12,30 @@ namespace GameProject.Audio {
     public sealed class Speaker(Soundscape sound) : IDisposable {
 #if BROWSER
         const float Ahead = 0.32f;
+        /// <summary>The first seconds of a page are the busiest, so it keeps more then.</summary>
+        const float AheadAtFirst = 0.7f, First = 8f;
+        /// <summary>Making all of it at once would hold up the frame.</summary>
+        const int MostPieces = 5;
 
         public void Update() {
             if (sound.Volume <= 0f && _quiet > 1f) return;
             float queued = (float)BrowserHost.SoundQueued();
             // Not allowed to play before the first touch.
             if (queued < 0f) return;
-            while (queued < Ahead) {
+            float ahead = _played < First ? AheadAtFirst : Ahead;
+            for (int i = 0; i < MostPieces && queued < ahead; i++) {
                 Render(sound, _mix, _bytes);
                 BrowserHost.SoundPlay(_bytes, Soundscape.Rate);
                 float seconds = _mix.Length / 2f / Soundscape.Rate;
                 queued += seconds;
+                _played += seconds;
                 // Long enough for the volume to fade out before it stops.
                 _quiet = sound.Volume <= 0f ? _quiet + seconds : 0f;
             }
         }
         public void Dispose() { }
 
-        float _quiet = 2f;
+        float _quiet = 2f, _played;
 #else
         const int Ahead = 6;
 
