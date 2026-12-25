@@ -6,7 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
-- Nothing yet!
+### Fixed
+
+- Phones no longer turn their screen off while the game is open in the browser.
 
 ## [1.2.0] - 2026-12-24
 

@@ -35,6 +35,16 @@
             -webkit-tap-highlight-color: transparent;
         }
 
+        #awake {
+            position: absolute;
+            z-index: -1;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: fill;
+            pointer-events: none;
+        }
+
         #loading,
         #error {
             position: absolute;
@@ -80,6 +90,42 @@
 
         globalThis.microcosmDensity = function () { return window.devicePixelRatio || 1; };
         globalThis.microcosmCoarse = function () { return matchMedia('(pointer: coarse)').matches; };
+        // Phones turn their screen off when nobody touches them, which ends the tour. itch.io's frame doesn't let games ask for
+        // the screen to stay on, though every browser keeps it on for a video. This one is blank, and plays behind the canvas.
+        // Chrome only counts it when it's a live stream or when it covers enough of the page, so it does both.
+        async function stayAwake()
+        {
+            if (document.visibilityState !== 'visible') return;
+            let video = document.getElementById('awake');
+            if (!video)
+            {
+                try { await navigator.wakeLock.request('screen'); return; } catch { }
+                video = document.getElementById('awake') || blankVideo();
+            }
+            video.play().catch(function () { });
+        }
+        function blankVideo()
+        {
+            const blank = document.createElement('canvas');
+            blank.width = blank.height = 16;
+            const context = blank.getContext('2d');
+            const video = document.createElement('video');
+            video.id = 'awake';
+            video.muted = video.playsInline = true;
+            video.srcObject = blank.captureStream();
+            // A stream only has a frame when something was drawn.
+            setInterval(function () { context.fillRect(0, 0, 16, 16); }, 1000);
+            document.getElementById('monogame-host').prepend(video);
+            return video;
+        }
+        if (globalThis.microcosmCoarse())
+        {
+            stayAwake();
+            document.addEventListener('visibilitychange', stayAwake);
+            // Some browsers don't start a video before the first touch.
+            window.addEventListener('touchend', function () { if (document.getElementById('awake')?.paused) stayAwake(); });
+        }
+
         // An embedded page can be denied its storage. The settings are then only kept until it closes.
         globalThis.microcosmLoad = function (name) { try { return localStorage.getItem('microcosm.' + name) || ''; } catch { return ''; } };
         globalThis.microcosmSave = function (name, text) { try { localStorage.setItem('microcosm.' + name, text); } catch { } };
