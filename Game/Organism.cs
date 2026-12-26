@@ -129,6 +129,21 @@ namespace GameProject {
             if (least > edge * edge) Heading += Math.Clamp(Toward(way), -1f, 1f) * Homing * dt;
         }
 
+        /// <summary>How fast it turns toward the light when the rest is dark, in radians per second.</summary>
+        public virtual float Sunny => 0f;
+        /// <summary>Swims to the light, and turns back when it's about to leave it. Returns false when it has no reason to.</summary>
+        internal bool Seek(World w, float dt) {
+            // It has to fit in there too.
+            if (w.Spot <= 0f || Sunny <= 0f || Girth > w.Spot * 0.4f) return false;
+            Vector2 way = World.Delta(Position, w.Light);
+            float far = way.Length(), near = w.Spot * 0.75f;
+            if (far < near) return true;
+            // The glow doesn't reach that far.
+            float bright = Math.Clamp((1100f - far) / 500f, 0f, 1f);
+            Heading += Math.Clamp(Toward(way) * 1.5f, -1f, 1f) * Sunny * bright * dt;
+            return bright > 0f;
+        }
+
         /// <summary>How hard it is to push. Nothing touches it when it's 0.</summary>
         public virtual float Weight => 0f;
         /// <summary>Whether it wants to swallow the other, which has to get close for that.</summary>

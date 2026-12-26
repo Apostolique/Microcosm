@@ -148,7 +148,7 @@ namespace GameProject {
             _scope.Aside = _panel.IsOpen || _hud.Help;
             _scope.Update(dt);
             long start = Stopwatch.GetTimestamp();
-            if (!_operator.Paused) _world.Update(dt, _scope.Position, HalfView);
+            if (!_operator.Paused) _world.Update(dt, _scope.Position, HalfView, _scope.Spot);
             _simulating += Stopwatch.GetTimestamp() - start;
             _hud.Update(dt, _operator.Caption);
             if (!wasOpen && _mute.Pressed()) {
@@ -293,7 +293,7 @@ namespace GameProject {
             for (int f = 0; f < _options.Film * 60f; f++) {
                 _operator.Track(dt);
                 _scope.Update(dt);
-                _world.Update(dt, _scope.Position, half);
+                _world.Update(dt, _scope.Position, half, _scope.Spot);
                 Render(target, target.Width, target.Height, _options.Scale);
                 GraphicsDevice.SetRenderTarget(null);
                 using FileStream file = File.Create(Path.Combine(folder, $"f{f:0000}.jpg"));
@@ -343,6 +343,7 @@ namespace GameProject {
             for (int k = 0; k < 9; k++) _hud.Update(0.4f, subject?.Name);
             _operator.TakeOver();
             _operator.Follow(subject, true);
+            _scope.Spotlight = _options.Spotlight;
         }
 
         void TakeShots() {

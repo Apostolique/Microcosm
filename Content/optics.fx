@@ -30,6 +30,7 @@ float Bloom;
 float Fringing;
 float Sharpen;
 float Eyepiece;      // 0: full frame, 1: round field of view.
+float Iris;          // Radius of the light on the sample. The short side of the view counts as 1.
 float2 GrainOffset;
 float GrainAmount;
 float Saturation;
@@ -289,6 +290,16 @@ float3 Smooth(float2 uv) {
     return (tex2D(Source, a).rgb * g0.x + tex2D(Source, float2(b.x, a.y)).rgb * g1.x) * g0.y
         + (tex2D(Source, float2(a.x, b.y)).rgb * g0.x + tex2D(Source, b).rgb * g1.x) * g1.y;
 }
+// The iris in the light path is made of blades, so its opening isn't quite round. The lens under the sample splits the colors at its edge.
+float3 Lit(float2 e) {
+    float blade = 0.6981317;
+    float angle = atan2(e.y, e.x + 1e-5) + 0.2;
+    angle -= blade * floor(angle / blade) + blade * 0.5;
+    float far = length(e) * lerp(1.0, cos(angle) * 1.03, 0.75);
+    float3 edge = Iris * float3(1.012, 1.0, 0.988);
+    // Some light always finds its way around.
+    return lerp(0.022, 1.0, 1.0 - smoothstep(edge - 0.008, edge + 0.008, far.xxx));
+}
 float4 Shoot(PixelInput p, bool stretched) {
     float2 q = p.UV - 0.5;
     float2 shift = q * dot(q, q) * Fringing;
@@ -307,6 +318,7 @@ float4 Shoot(PixelInput p, bool stretched) {
     c *= Lamp;
 
     float2 e = q * Aspect;
+    c *= Lit(e);
     float rim = length(e);
     float field = smoothstep(0.482, 0.474, rim) * (1.0 - 0.35 * smoothstep(0.36, 0.48, rim));
     c = lerp(c * (1.0 - dot(e, e) * 0.13), c * field, Eyepiece);

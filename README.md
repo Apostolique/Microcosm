@@ -76,6 +76,10 @@ It's simpler than the real thing though. Each species has a maximum, and when on
 
 Creatures bump into each other and into the algae. Paramecium and nematodes back up and try another way, Halteria, water fleas, and Cyclops jump, and Stentor and Vorticella snap shut. When one is above the other they slide past. Debris and Aspergillus don't stop anyone.
 
+## Spotlight
+
+`L`, or `Spotlight` in the settings, closes the iris of the lamp until there's only a spot of light in the middle of the view. Whatever lives on light swims to it and turns back at the edge: Chlamydomonas, Euglena, Volvox, the small colonies, green Paramecium, Chlorochromatium, Lingulodinium, and Ceratium. It takes them up to a minute to get there, and they follow when you move the stage. Theodor Engelmann did this with bacteria in the 1880s. The spot gets smaller as you zoom in, and what doesn't fit in it stays away.
+
 ## Sound
 
 The sound is made by code too. The creatures push the water around, and you hear those currents where they are on the screen. Bubbles, meals, jumps, and cells that snap shut or burst have sounds of their own, and there's a faint chord that changes with the light.
@@ -95,6 +99,7 @@ In the browser it's off until you turn it on in the settings. The parts it's mad
 | `1` `2` `3` `4` `5` | Brightfield, DIC, darkfield, fluorescence, phase contrast |
 | `Space` | Auto tour |
 | `V` | Look through the eyepiece |
+| `L` | Spotlight |
 | `P` | Pause |
 | `C` | Hide the captions |
 | `M` | Sound on and off |
@@ -108,7 +113,7 @@ On a touch screen, one finger drags, a tap follows, and two fingers zoom. Touchi
 
 Hold a finger or the mouse button still for half a second to hide the buttons, and do it again to bring them back. They stay hidden while you move around, zoom, and follow things. `Hide buttons` in the settings does the same.
 
-The auto tour is on at the start. It looks for things worth watching, like a hunt, a cell dividing, or one that's about to burst. It stops when you touch something and comes back after 75 seconds without input. You can turn that off in the settings.
+The auto tour is on at the start. It looks for things worth watching, like a hunt, a cell dividing, or one that's about to burst. It stops when you touch something and comes back after 75 seconds without input, unless the spotlight is on. You can turn that off in the settings.
 
 `F` or the `Photo` button takes a picture of what you see, without the buttons. It's drawn again with more pixels, so its long side has at least 3840 pixels even in a small window (2560 on a phone). The name and the scale bar are in it unless you hide the captions. The desktop version saves it in `Pictures/Microcosm`, and the browser downloads it.
 

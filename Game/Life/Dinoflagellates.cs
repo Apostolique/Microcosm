@@ -60,6 +60,7 @@ namespace GameProject {
         public override string Name => "Lingulodinium";
         public override float GoodView => 130f;
         public override float Weight => 0.4f;
+        public override float Sunny => 1.4f;
         public override float Girth => _size;
         public override float Meat => 0.11f;
         public override float Bite => _size * 0.55f;
@@ -158,6 +159,7 @@ namespace GameProject {
         public override string Name => "Ceratium";
         public override float GoodView => _length * 1.3f;
         public override float Weight => 1.4f;
+        public override float Sunny => 0.6f;
         public override float Girth => _length * 0.13f;
         public override float Bite => 9f;
         public override Ink Tint => Gold;

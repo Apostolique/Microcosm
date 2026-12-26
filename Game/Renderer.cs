@@ -139,6 +139,7 @@ namespace GameProject {
             Set("Sharpen", look.Sharpen + (stretched ? 0.9f : 0f));
             Set("Lamp", scope.Lamp * scope.Lamp * (1f - 0.72f * scope.Away));
             Set("Eyepiece", scope.Eyepiece ? 1f : 0f);
+            Set("Iris", scope.Iris);
             Set("GrainAmount", look.Grain);
             int frame = (int)(time * 24f);
             Set("GrainOffset", new Vector2(Hash(frame), Hash(frame + 977)));
@@ -235,6 +236,7 @@ namespace GameProject {
             Set("Fringing", 0f);
             Set("Lamp", 1f);
             Set("Eyepiece", 0f);
+            Set("Iris", Microscope.Open);
             int frame = (int)(time * 24f);
             Set("GrainOffset", new Vector2(Hash(frame), Hash(frame + 977)));
             _gd.SetRenderTarget(output);

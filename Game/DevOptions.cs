@@ -36,6 +36,7 @@ namespace GameProject {
         public bool Bench;
         public bool Uncapped;
         public bool Hud = true;
+        public bool Spotlight;
         /// <summary>Whether this run is only a check, which shouldn't touch what the player picked.</summary>
         public bool Checking => ShotFolder != null || Photo != null || Views.Length > 0 || Bench || Tour > 0f || !Hud;
 
@@ -84,6 +85,8 @@ namespace GameProject {
                     o.Census = true;
                 } else if (args[i] == "--uncapped") {
                     o.Uncapped = true;
+                } else if (args[i] == "--spotlight") {
+                    o.Spotlight = true;
                 } else if (args[i] == "--no-hud") {
                     o.Hud = false;
                 }

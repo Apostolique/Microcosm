@@ -27,6 +27,8 @@ namespace GameProject {
         }
 
         public override string Name => "Volvox aureus";
+        public override float Sunny => 0.15f;
+        public override float Girth => _size;
         public override float Weight => 60f;
         public override void Outline(Contacts c) => c.Add(Position, _size, Z, _size * 0.62f);
         public override float GoodView => _size * 2.9f;
@@ -423,6 +425,7 @@ namespace GameProject {
         }
 
         public override string Name => "Chlamydomonas";
+        public override float Sunny => 2.6f;
         public override float Weight => 0.1f;
         public override void Outline(Contacts c) => c.Add(Position, _size, Z, _size);
         public override void Touched(World w, in Touch t, float dt) {
@@ -505,6 +508,7 @@ namespace GameProject {
 
         public override string Name => "Euglena gracilis";
         public override float Homing => 0.25f;
+        public override float Sunny => 1.1f;
         public override float Weight => 0.8f;
         public override void Outline(Contacts c) => c.Add(_body);
         public override void Touched(World w, in Touch t, float dt) {

@@ -167,6 +167,10 @@ namespace GameProject {
             if (_help.Pressed()) _hud.Help = !_hud.Help;
             if (_captions.Pressed()) _hud.Visible = !_hud.Visible;
             if (_eyepiece.Pressed()) _scope.Eyepiece = !_scope.Eyepiece;
+            if (_spotlight.Pressed()) {
+                _scope.Spotlight = !_scope.Spotlight;
+                touched = true;
+            }
             if (_pause.Pressed()) {
                 Paused = !Paused;
                 _hud.Notice(Paused ? "Paused" : "Running");
@@ -182,7 +186,8 @@ namespace GameProject {
                 _stop = 0f;
                 _hud.Notice(Touring ? "Auto tour" : "Tour stopped");
             }
-            if (_tourWhenIdle && !Touring && _idle > IdleBeforeTour) {
+            // It takes a while before everyone found the light.
+            if (_tourWhenIdle && !Touring && !_scope.Spotlight && _idle > IdleBeforeTour) {
                 Touring = true;
                 _stop = 0f;
             }
@@ -288,6 +293,7 @@ namespace GameProject {
 
         /// <summary>Visits something new every now and then, like an episode would: find it, look at it, sometimes switch the light.</summary>
         void Tour(float dt) {
+            _scope.Spotlight = false;
             _stop -= dt;
             _shot -= dt;
             _stayed += dt;
@@ -438,6 +444,7 @@ namespace GameProject {
         readonly ICondition _help = new AnyCondition(new KeyboardCondition(Keys.H), new KeyboardCondition(Keys.F1));
         readonly ICondition _captions = new KeyboardCondition(Keys.C);
         readonly ICondition _eyepiece = new KeyboardCondition(Keys.V);
+        readonly ICondition _spotlight = new KeyboardCondition(Keys.L);
         readonly ICondition _pause = new KeyboardCondition(Keys.P);
         readonly ICondition[] _optics = [new KeyboardCondition(Keys.D1), new KeyboardCondition(Keys.D2), new KeyboardCondition(Keys.D3), new KeyboardCondition(Keys.D4), new KeyboardCondition(Keys.D5)];
     }

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- A spotlight in the settings, or with `L`. The algae, green Paramecium, and Chlorochromatium swim to it.
+
 ## [1.15.0] - 2026-12-25
 
 ### Added

@@ -23,6 +23,14 @@ namespace GameProject {
         /// <summary>How open the light path is. It closes while the optics change.</summary>
         public float Lamp { get; private set; }
         public bool Eyepiece;
+        /// <summary>Whether only a spot in the middle of the view gets light.</summary>
+        public bool Spotlight;
+        /// <summary>How far from the middle the light reaches. The short side of the view counts as 1.</summary>
+        public float Iris { get; private set; } = Open;
+        /// <summary>Radius of the spot in micrometers, or 0 when the whole view is lit.</summary>
+        public float Spot => Spotlight ? Closed * View : 0f;
+        /// <summary>The iris is out of sight at `Open`, even on a wide screen.</summary>
+        public const float Open = 1.6f, Closed = 0.31f;
         /// <summary>Keeps the light off, for when someone changes the slide.</summary>
         public bool Shut;
         /// <summary>Whether whoever is at the eyepiece looks at something else, like the settings.</summary>
@@ -57,6 +65,7 @@ namespace GameProject {
             Focus = Approach(Focus, TargetFocus, 5f, dt);
             Away = Aside ? MathF.Min(Approach(Away, 1.02f, 6f, dt), 1f) : MathF.Max(Approach(Away, -0.02f, 7f, dt), 0f);
 
+            Iris = Approach(Iris, Spotlight ? Closed : Open, Spotlight ? 4f : 2.5f, dt);
             if (_next != Optics || Shut) {
                 Lamp = MathF.Max(Lamp - dt * 4f, 0f);
                 if (Lamp == 0f) Optics = _next;

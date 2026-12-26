@@ -44,6 +44,8 @@ namespace GameProject {
         public readonly bool Green, Sick;
         public override string Name => Green ? "Paramecium bursaria" : "Paramecium caudatum";
         public override float GoodView => Green ? 170f : 260f;
+        /// <summary>The algae in the green ones need it.</summary>
+        public override float Sunny => Green ? 0.7f : 0f;
         public override float Homing => 0.3f;
         public override float Weight => 4f;
         public override void Outline(Contacts c) => c.Add(_body);

@@ -135,6 +135,7 @@ namespace GameProject {
             ("1  2  3  4  5", "brightfield, DIC, darkfield, fluorescence, phase contrast"),
             ("Space", "auto tour"),
             ("V", "look through the eyepiece"),
+            ("L", "spotlight, which the algae swim to"),
             ("P", "pause"),
             ("C", "hide the captions"),
             ("M", "sound on and off"),

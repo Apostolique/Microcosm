@@ -34,6 +34,7 @@ namespace GameProject {
         public override float GoodView => MathF.Max(Size * 4.2f, 60f);
         public override float Weight => _open > 0f ? 0f : 2f * _grown * _grown;
         public override float Girth => Size;
+        public override float Sunny => 0.8f;
         public override void Outline(Contacts c) => c.Add(Position, Size * 0.95f, Z, Size * (Kind == Kin.Gonium ? 0.4f : 0.6f));
         public override Moment Moment(World w) => _ripe > 0.97f && _open <= 0f ? new Moment(0.8f, "releasing young colonies") : default;
 

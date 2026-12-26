@@ -116,6 +116,7 @@ namespace GameProject {
             Checkbox.Put(ref hands.Paused, "Pause", 27);
             changed |= Checkbox.Put(ref hud.Visible, "Captions", 27).Changed;
             changed |= Checkbox.Put(ref scope.Eyepiece, "Look through the eyepiece", 27).Changed;
+            if (Checkbox.Put(ref scope.Spotlight, "Spotlight", 27).Changed) hands.TakeOver();
 #if !BROWSER
             bool full = settings.IsFullscreen, sync = settings.IsVSync;
             FullscreenClicked = Checkbox.Put(ref full, "Fullscreen", 27).Changed;

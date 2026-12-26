@@ -71,11 +71,23 @@ namespace GameProject {
         public override void Update(World w, float dt) {
             _time += dt;
             Follow();
+            Vector2 light = World.Delta(Position, w.Light);
+            // The ones that end up in the dark swim to the light, when it isn't too far.
+            bool dark = w.Spot > 0f && light.Length() < w.Spot + 260f;
+            light = Back(light);
+            float widest = 0f;
             for (int i = 0; i < _barrels.Length; i++) {
                 ref Barrel b = ref _barrels[i];
                 b.Rest -= dt;
                 Vector2 home = b.Home - b.At;
+                if (dark && Vector2.Distance(b.Home, light) > w.Spot * 0.85f) {
+                    float a = Rng.Hash(i * 17 + 3) * MathHelper.TwoPi, reach = w.Spot * 0.85f * MathF.Sqrt(Rng.Hash(i * 29 + 11));
+                    home = light + new Vector2(MathF.Cos(a), MathF.Sin(a)) * reach - b.At;
+                }
                 float far = home.Length();
+                widest = MathF.Max(widest, b.At.Length());
+                bool strayed = far > 25f;
+                if (strayed) b.Rest = MathF.Min(b.Rest, i % 9 * 0.6f);
                 bool swims = b.Rest < 0f;
                 if (swims) {
                     // It wanders off, turns around, and holds on again when it's back.
@@ -85,10 +97,11 @@ namespace GameProject {
                 } else {
                     b.Angle += 0.25f * MathF.Sin(_time * 1.3f + i * 2.1f) * dt;
                 }
-                b.Speed = Microscope.Approach(b.Speed, swims ? 11f : 0f, b.Speed > 12f ? 1.8f : 5f, dt);
+                b.Speed = Microscope.Approach(b.Speed, swims ? strayed ? 24f : 11f : 0f, b.Speed > 12f ? 1.8f : 5f, dt);
                 b.Roll += (swims ? 5f : 0.15f) * dt;
                 b.At += new Vector2(MathF.Cos(b.Angle), MathF.Sin(b.Angle)) * (b.Speed * dt);
             }
+            Radius = 90f + widest;
         }
         void Follow() {
             Heading = _on.Heading - _turned;
@@ -97,6 +110,11 @@ namespace GameProject {
         Vector2 Turn(Vector2 p) {
             Vector2 u = Direction;
             return new Vector2(p.X * u.X - p.Y * u.Y, p.X * u.Y + p.Y * u.X);
+        }
+
+        Vector2 Back(Vector2 p) {
+            Vector2 u = Direction;
+            return new Vector2(p.X * u.X + p.Y * u.Y, p.Y * u.X - p.X * u.Y);
         }
 
         public override void Draw(Canvas c) {

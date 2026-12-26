@@ -21,6 +21,10 @@ namespace GameProject {
         /// <summary>The biggest debris, where life is crowded. It's open water in between.</summary>
         public readonly List<Clump> Patches = [];
         public float Time { get; private set; }
+        /// <summary>Radius of the only light there is, or 0 when there's light everywhere.</summary>
+        public float Spot { get; private set; }
+        /// <summary>The middle of that light.</summary>
+        public Vector2 Light => _camera;
 
         /// <summary>The shortest way from a to b.</summary>
         public static Vector2 Delta(Vector2 a, Vector2 b) => new(Wrap(b.X - a.X), Wrap(b.Y - a.Y));
@@ -96,8 +100,10 @@ namespace GameProject {
             return v;
         }
 
-        public void Update(float dt, Vector2 camera, Vector2 halfView) {
+        /// <param name="spot">Radius of the light around the camera, or 0 when there's light everywhere.</param>
+        public void Update(float dt, Vector2 camera, Vector2 halfView, float spot = 0f) {
             Time += dt;
+            Spot = spot;
             _camera = camera;
             _halfView = halfView;
             Nutrients *= MathF.Exp(-dt / 300f);
@@ -119,7 +125,7 @@ namespace GameProject {
                 if (o.Captor != null) Swallow(o, step);
                 else {
                     o.Update(this, step);
-                    o.Home(this, step);
+                    if (!o.Seek(this, step)) o.Home(this, step);
                 }
             }
             _contacts.Step(this, dt, camera, halfView);
