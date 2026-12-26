@@ -84,6 +84,7 @@ namespace GameProject {
             Pager pager = _page == null ? Contents(tall) : Read(tall);
             pager.Spacing = 10f;
             pager.ClipChildren = false;
+            pager.ClipPageChildren = false;
             pager.FadePages = true;
             pager.SwipeArea = SwipeArea.Screen;
             Popup.Pop();
@@ -285,11 +286,12 @@ namespace GameProject {
             l.Padding = 3;
             l.Look = l => Looks.Text(l.Text, l.XY + new Vector2(l.Padding + shift, l.Padding), l.FontSize, Looks.Alpha * 0.7f);
         }
-        /// <summary>A row of beads, with enough room around it for their shadows.</summary>
+        /// <summary>A row of beads, with some room around it. The shadows of big ones go further than that.</summary>
         static void Beads(float spacing) {
             Horizontal row = Horizontal.Push();
             row.Spacing = spacing;
             row.Padding = 14f;
+            row.ClipChildren = false;
         }
         static Bead Field(string text, Texture2D pictures, int light, float size, float cell, int id, bool picked) {
             Bead b = Bead.Put(text, size, cell, 22f, id);

@@ -9,10 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Changed
 
 - The title and the buttons of the notebook stay in place from page to page.
+- The pages of the notebook keep the speed of your finger when you let go of them.
 
 ### Fixed
 
 - The notebook flickered when you dragged a page all the way to the edge of the screen.
+- The shadows of the circles were cut off in the notebook and the settings.
 
 ## [1.17.0] - 2026-12-26
 
