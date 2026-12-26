@@ -76,32 +76,17 @@ namespace GameProject {
         public void Wake() => _awake = 2.5f;
 
         void Book(bool tall, bool touch) {
-            // A swipe can start next to the notebook too.
-            Dock.Put(0f, 0f, _ui.Width, _ui.Height).Fill = true;
-            Leaflet around = Leaflet.Push();
-            Vertical.Pop();
-
             Popup p = Popup.Push(ref IsOpen);
-            p.CloseOnOutsideTap = touch;
-            p.Padding = 0f;
+            p.Padding = 22f;
+            p.Spacing = 10f;
             p.ClipChildren = false;
-            Leaflet all = Leaflet.Push();
-            all.Padding = 22f;
-            all.Spacing = 10f;
-            all.ClipChildren = false;
+            p.CloseOnOutsideTap = touch;
             Pager pager = _page == null ? Contents(tall) : Read(tall);
+            pager.Spacing = 10f;
             pager.ClipChildren = false;
-            around.Pager = all.Pager = pager;
-            Vertical.Pop();
+            pager.FadePages = true;
+            pager.SwipeArea = SwipeArea.Screen;
             Popup.Pop();
-        }
-        /// <summary>Starts one of the pages of the pager. It fades on its way out, so it doesn't vanish at the end when there's room next to the notebook.</summary>
-        static void Leaf(int i) {
-            Vertical v = Vertical.Push();
-            v.Spacing = 10f;
-            // The pager puts every page in a stack of its own.
-            var pager = (Pager)v.Parent.Parent;
-            v.Opacity = Math.Clamp(1f - MathF.Abs(i - pager.Position), 0f, 1f);
         }
         Pager Contents(bool tall) {
             Horizontal top = Horizontal.Push();
@@ -126,7 +111,6 @@ namespace GameProject {
             return pager;
         }
         void Chapter(int chapter, bool tall) {
-            Leaf(chapter);
             Page[] pages = Notebook.Chapters[chapter].Pages;
             int across = tall ? 4 : 8;
             for (int row = 0; row * across < pages.Length; row++) {
@@ -146,7 +130,6 @@ namespace GameProject {
                 Horizontal.Pop();
                 _ui.PopId();
             }
-            Vertical.Pop();
         }
         /// <summary>The pages go on from one chapter to the next.</summary>
         Pager Read(bool tall) {
@@ -163,7 +146,6 @@ namespace GameProject {
             return pager;
         }
         void Species(int at, bool tall) {
-            Leaf(at);
             Page page = _pages[at];
             Label.Put(page.Names[0], 40);
             int across = tall ? 2 : 4;
@@ -183,7 +165,6 @@ namespace GameProject {
                 Horizontal.Pop();
                 _ui.PopId();
             }
-            Vertical.Pop();
         }
         /// <summary>Turns the notebook to a page, for the next time it's opened.</summary>
         public void Turn(Page page) => (_chapter, _page) = (Array.FindIndex(Notebook.Chapters, c => Array.IndexOf(c.Pages, page) >= 0), page);

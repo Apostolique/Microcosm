@@ -134,22 +134,6 @@ namespace GameProject {
         static void Line(Vector2 a, Vector2 b, float r, Color ink) => Batch.FillLine(a, b, 0.045f * r, ink);
     }
 
-    /// <summary>A stack that turns the pages of a pager with a swipe that starts anywhere in it.</summary>
-    public sealed class Leaflet(long id) : Vertical(id) {
-        public Pager Pager;
-
-        public override Interaction TakeDrag(Vector2 drag, bool evenAtEnd) => Pager?.TakeDrag(drag, evenAtEnd);
-        public override void UpdateInput(GameTime gameTime) {
-            base.UpdateInput(gameTime);
-            _gaps.UpdateInput(this);
-        }
-
-        public static new Leaflet Push([CallerLineNumber] int id = 0, bool isAbsoluteId = false, [CallerFilePath] string file = "") => IMGUI.Push(id, isAbsoluteId, file, id => new Leaflet(id));
-
-        /// <summary>For a finger that lands between the buttons.</summary>
-        readonly Interaction _gaps = new() { GrabsFocus = false, UsesFocusButton = false, UsesMouse = false };
-    }
-
     /// <summary>A round button, with either a picture or an icon in it and its name under it.</summary>
     public sealed class Bead(long id) : Component(id) {
         public Interaction Interaction { get; } = new();
