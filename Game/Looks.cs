@@ -150,6 +150,8 @@ namespace GameProject {
         public bool Picked;
         /// <summary>Less than 0 follows `Looks.Alpha`.</summary>
         public float Alpha = -1f;
+        /// <summary>How far to the right it's drawn from where it is.</summary>
+        public float Shift;
         /// <summary>How many of the three stars it has, or -1 for something that doesn't get any.</summary>
         public int Stars = -1;
         /// <summary>Smaller lines under the rest.</summary>
@@ -166,7 +168,7 @@ namespace GameProject {
             ShapeBatch batch = GuiHelper.ShapeBatch;
             float alpha = Alpha < 0f ? Looks.Alpha : Alpha, lit = MathF.Max(Interaction.Hover, Looks.Keys && IsFocused ? 1f : 0f);
             float r = Size * (0.46f + 0.02f * lit - 0.03f * Interaction.Press);
-            var c = new Vector2(X + Width * 0.5f, Y + Size * 0.5f);
+            var c = new Vector2(X + Shift + Width * 0.5f, Y + Size * 0.5f);
             batch.FillCircleBlurred(c, r, Looks.Shade(0.55f * alpha), Size * 0.08f);
             if (Picture != null) batch.FillRectangle(c - new Vector2(r), new Vector2(r * 2f), Picture, r, source: Part, mask: Color.White * alpha);
             else batch.FillCircle(c, r, Looks.Shade(alpha * (Icon != null ? 0.3f : 0.6f)));

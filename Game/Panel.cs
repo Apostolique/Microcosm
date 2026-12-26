@@ -57,13 +57,14 @@ namespace GameProject {
             _ui.Area = new RectangleF(0f, 0f, screen.Width, screen.Height);
             _ui.Bindings = wasOpen ? _all : _pointer;
             Looks.Alpha = scope.Away;
+            _swipe.Update(dt, 12f * screen.Density);
             _ui.UpdateStart(time);
             Busy = IsOpen || wasOpen;
             if (!IsOpen) {
                 if (_shown > 0f && screen.Touch) Fingers(dt, scope, hud, hands);
                 else if (_shown > 0f) Corner();
             } else {
-                if (IsBook) Book(tall);
+                if (IsBook) Book(tall, screen.Touch, dt);
                 else changed = Menu(tall, scope, hud, hands, settings, quit);
             }
             _ui.UpdateEnd(time);
@@ -73,13 +74,32 @@ namespace GameProject {
         /// <summary>Brings up the buttons, like moving the mouse does.</summary>
         public void Wake() => _awake = 2.5f;
 
-        void Book(bool tall) {
+        void Book(bool tall, bool touch, float dt) {
             Popup p = Popup.Push(ref IsOpen);
             p.Padding = 22f;
             p.Spacing = 10f;
+            // A swipe can start next to it, so with a finger it takes a whole tap.
+            p.CloseOnOutsidePress = !touch;
+            if (_swipe.Ended && !_swipe.Moved && !p.Clip.Contains(_ui.ToUI(_swipe.Start))) IsOpen = false;
+            Slide(dt);
             if (_page == null) Contents(tall);
             else Read(_page, tall);
             Popup.Pop();
+        }
+        /// <summary>The chapter follows the finger, and the next one comes in from the other side.</summary>
+        void Slide(float dt) {
+            if (_page != null || !_swipe.Sideways) {
+                _slide = Microscope.Approach(_slide, 0f, 14f, dt);
+                return;
+            }
+            float across = _swipe.Across / _ui.Scale, speed = _swipe.Speed / _ui.Scale;
+            int next = _chapter - MathF.Sign(across);
+            bool there = next >= 0 && next < Notebook.Chapters.Length;
+            _slide = there ? across : across * 0.25f;
+            // A quick flick is enough, unless it goes back.
+            if (!_swipe.Ended || !there || across * speed < 0f || MathF.Abs(across) < 150f && MathF.Abs(speed) < 500f) return;
+            _chapter = next;
+            _slide = MathF.Sign(across) * -200f;
         }
         void Contents(bool tall) {
             Horizontal top = Horizontal.Push();
@@ -88,7 +108,7 @@ namespace GameProject {
                 Button b = Button.Put(Notebook.Chapters[i].Name, tall ? 23 : 30, new Color(Color.White, i == _chapter ? 1f : 0.65f), id: i);
                 if (i == _chapter) b.Look = Looks.Marked;
                 else b.Look = null;
-                if (b.Clicked) _chapter = i;
+                if (b.Clicked && !_swipe.Moved) _chapter = i;
             }
             Horizontal.Pop();
 
@@ -107,7 +127,9 @@ namespace GameProject {
                     int stars = _notebook.StarsOf(page);
                     b.Note = $"{stars} / {page.Shots.Length * 3}";
                     b.Picked = stars == page.Shots.Length * 3;
-                    if (b.Clicked) _page = page;
+                    b.Shift = _slide;
+                    b.Alpha = Looks.Alpha * Math.Clamp(1f - MathF.Abs(_slide) / 400f, 0f, 1f);
+                    if (b.Clicked && !_swipe.Moved) _page = page;
                 }
                 Horizontal.Pop();
                 _ui.PopId();
@@ -353,5 +375,8 @@ namespace GameProject {
         int _chapter;
         Page _page;
         float _awake, _shown;
+        readonly Swipe _swipe = new();
+        /// <summary>How far to the right the chapter is from where it belongs.</summary>
+        float _slide;
     }
 }

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Swipe sideways to switch between the chapters of the notebook.
+
 ### Fixed
 
 - Creatures disappeared near the edges of the screen while part of them was still in view.

@@ -122,7 +122,7 @@ In the browser it's off until you turn it on in the settings. The parts it's mad
 | `F11` | Fullscreen |
 | `Esc` | Quit (desktop only) |
 
-On a touch screen, one finger drags, a tap follows, and two fingers zoom. Touching the screen brings up buttons for the light, the next species, the focus, pictures, the notebook, and the settings. `Tour` hides the buttons and starts the auto tour. With a mouse, the `Photo`, `Notebook`, and `Settings` buttons show up in the corner when you move it.
+On a touch screen, one finger drags, a tap follows, and two fingers zoom. Touching the screen brings up buttons for the light, the next species, the focus, pictures, the notebook, and the settings. `Tour` hides the buttons and starts the auto tour. Swipe sideways in the notebook to switch between its chapters. With a mouse, the `Photo`, `Notebook`, and `Settings` buttons show up in the corner when you move it.
 
 Hold a finger or the mouse button still for half a second to hide the buttons, and do it again to bring them back. They stay hidden while you move around, zoom, and follow things. `Hide buttons` in the settings does the same.
 
