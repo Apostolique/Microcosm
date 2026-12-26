@@ -134,6 +134,33 @@ namespace GameProject {
         static void Line(Vector2 a, Vector2 b, float r, Color ink) => Batch.FillLine(a, b, 0.045f * r, ink);
     }
 
+    /// <summary>A popup that doesn't cut off what slides out of it.</summary>
+    public sealed class Leaflet(long id) : Popup(id) {
+        /// <summary>Whether something slides.</summary>
+        public static bool Sliding;
+
+        public override void Draw(GameTime gameTime) {
+            if (!Sliding) base.Draw(gameTime);
+            else foreach (IComponent c in _childrenRenderOrder) c.Draw(gameTime);
+        }
+        /// <summary>Works like `Popup.Push`, and `Popup.Pop` closes it.</summary>
+        public static Leaflet Push(ref bool isOpen, [CallerLineNumber] int id = 0, [CallerFilePath] string file = "") {
+            IMGUI ui = GuiHelper.CurrentIMGUI;
+            ui.Push(ui);
+            Leaflet a = IMGUI.Push(id, false, file, id => new Leaflet(id));
+            if (a.Dismissed) isOpen = false;
+            return a;
+        }
+    }
+    /// <summary>A row for a `Leaflet`.</summary>
+    public sealed class LooseRow(long id) : Horizontal(id) {
+        public override void Draw(GameTime gameTime) {
+            if (!Leaflet.Sliding) base.Draw(gameTime);
+            else foreach (IComponent c in _childrenRenderOrder) c.Draw(gameTime);
+        }
+        public static new LooseRow Push([CallerLineNumber] int id = 0, bool isAbsoluteId = false, [CallerFilePath] string file = "") => IMGUI.Push(id, isAbsoluteId, file, id => new LooseRow(id));
+    }
+
     /// <summary>A round button, with either a picture or an icon in it and its name under it.</summary>
     public sealed class Bead(long id) : Component(id) {
         public Interaction Interaction { get; } = new();

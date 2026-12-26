@@ -75,32 +75,50 @@ namespace GameProject {
         public void Wake() => _awake = 2.5f;
 
         void Book(bool tall, bool touch, float dt) {
-            Popup p = Popup.Push(ref IsOpen);
+            Popup p = Leaflet.Push(ref IsOpen);
             p.Padding = 22f;
             p.Spacing = 10f;
             // A swipe can start next to it, so with a finger it takes a whole tap.
             p.CloseOnOutsidePress = !touch;
             if (_swipe.Ended && !_swipe.Moved && !p.Clip.Contains(_ui.ToUI(_swipe.Start))) IsOpen = false;
             Slide(dt);
+            Leaflet.Sliding = MathF.Abs(_slide) > 0.5f;
             if (_page == null) Contents(tall);
             else Read(_page, tall);
             Popup.Pop();
         }
-        /// <summary>The chapter follows the finger, and the next one comes in from the other side.</summary>
+        /// <summary>The chapter or the page follows the finger, and the next one comes in from the other side.</summary>
         void Slide(float dt) {
-            if (_page != null || !_swipe.Sideways) {
+            if (!_swipe.Sideways) {
                 _slide = Microscope.Approach(_slide, 0f, 14f, dt);
                 return;
             }
             float across = _swipe.Across / _ui.Scale, speed = _swipe.Speed / _ui.Scale;
-            int next = _chapter - MathF.Sign(across);
-            bool there = next >= 0 && next < Notebook.Chapters.Length;
+            bool there = Next(-MathF.Sign(across), out int chapter, out Page page);
             _slide = there ? across : across * 0.25f;
             // A quick flick is enough, unless it goes back.
             if (!_swipe.Ended || !there || across * speed < 0f || MathF.Abs(across) < 150f && MathF.Abs(speed) < 500f) return;
-            _chapter = next;
+            (_chapter, _page) = (chapter, page);
             _slide = MathF.Sign(across) * -200f;
         }
+        /// <summary>What comes after what's open, or before it when `way` is -1. The pages go on from one chapter to the next. Returns false at the ends.</summary>
+        bool Next(int way, out int chapter, out Page page) {
+            (chapter, page) = (_chapter, _page);
+            if (page != null) {
+                Page[] pages = Notebook.Chapters[chapter].Pages;
+                int at = Array.IndexOf(pages, page) + way;
+                if (at >= 0 && at < pages.Length) {
+                    page = pages[at];
+                    return true;
+                }
+            }
+            chapter += way;
+            if (chapter < 0 || chapter >= Notebook.Chapters.Length) return false;
+            if (page != null) page = Notebook.Chapters[chapter].Pages[way > 0 ? 0 : ^1];
+            return true;
+        }
+        float Faded => Looks.Alpha * Math.Clamp(1f - MathF.Abs(_slide) / 400f, 0f, 1f);
+        void Follow(Bead b) => (b.Shift, b.Alpha) = (_slide, Faded);
         void Contents(bool tall) {
             Horizontal top = Horizontal.Push();
             top.Spacing = tall ? 8f : 26f;
@@ -127,8 +145,7 @@ namespace GameProject {
                     int stars = _notebook.StarsOf(page);
                     b.Note = $"{stars} / {page.Shots.Length * 3}";
                     b.Picked = stars == page.Shots.Length * 3;
-                    b.Shift = _slide;
-                    b.Alpha = Looks.Alpha * Math.Clamp(1f - MathF.Abs(_slide) / 400f, 0f, 1f);
+                    Follow(b);
                     if (b.Clicked && !_swipe.Moved) _page = page;
                 }
                 Horizontal.Pop();
@@ -145,7 +162,7 @@ namespace GameProject {
             Horizontal.Pop();
         }
         void Read(Page page, bool tall) {
-            Label.Put(page.Names[0], 40);
+            Label.Put(page.Names[0], 40).Look = l => Looks.Text(l.Text, l.XY + new Vector2(l.Padding + _slide, l.Padding), l.FontSize, Faded);
             int across = tall ? 2 : 4;
             for (int row = 0; row * across < page.Shots.Length; row++) {
                 _ui.PushId(200 + row);
@@ -159,6 +176,7 @@ namespace GameProject {
                     b.Stars = Notebook.StarsFor(merit);
                     b.Note = merit == Merit.None ? shot.Hint : Notebook.Advice(page, shot, merit) ?? "";
                     b.IsFocusable = false;
+                    Follow(b);
                 }
                 Horizontal.Pop();
                 _ui.PopId();
@@ -281,7 +299,7 @@ namespace GameProject {
         }
         /// <summary>A row of beads, with enough room around it for their shadows.</summary>
         static void Beads(float spacing) {
-            Horizontal row = Horizontal.Push();
+            Horizontal row = LooseRow.Push();
             row.Spacing = spacing;
             row.Padding = 14f;
         }
