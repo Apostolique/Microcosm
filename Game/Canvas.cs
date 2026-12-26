@@ -133,14 +133,15 @@ namespace GameProject {
         /// <summary>One straight piece of a tube. The arc lengths keep the pattern continuous from one piece to the next.</summary>
         /// <param name="change">What to add to the last two parameters at the second end.</param>
         /// <param name="far">The color at the second end, when it's another one.</param>
+        /// <param name="thicker">How much more light the second end bends.</param>
         /// <param name="strips">How many quads go side by side. One is enough unless the tube turns sharply.</param>
-        public void Tube(Kind kind, Vector3 a, Vector3 b, Vector2 normalA, Vector2 normalB, float widthA, float widthB, float arcA, float arcB, float alongA, float alongB, Color color, Vector4 p, float fadeA = 1f, float fadeB = 1f, Vector2 change = default, Color? far = null, int strips = 1) {
+        public void Tube(Kind kind, Vector3 a, Vector3 b, Vector2 normalA, Vector2 normalB, float widthA, float widthB, float arcA, float arcB, float alongA, float alongB, Color color, Vector4 p, float fadeA = 1f, float fadeB = 1f, Vector2 change = default, Color? far = null, int strips = 1, float thicker = 1f) {
             p.X *= Fade;
             p.Y *= Fade;
             Vector4 q = p;
             p.X *= fadeA;
             p.Y *= fadeA;
-            q.X *= fadeB;
+            q.X *= fadeB * thicker;
             q.Y *= fadeB;
             q.Z += change.X;
             q.W += change.Y;

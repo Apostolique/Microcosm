@@ -43,6 +43,7 @@ namespace GameProject {
             Flatness = from.Flatness;
             Detail = from.Detail;
             Turn = from.Turn;
+            Origin = from.Origin;
         }
 
         public readonly int N;
@@ -54,12 +55,15 @@ namespace GameProject {
         public float Rest;
         /// <summary>Half the width of the body at its widest, which sets how much pattern goes around it. It has to stay the same for life.</summary>
         public float Girth;
+        /// <summary>Where the pattern of the skin starts, for a cell that used to be the back half of another.</summary>
+        public float Origin;
         /// <summary>For `Kind.Bare`, how much of the edge is missing on each side, from 0 to 1, where something grows out of the body.</summary>
         public float[] Left, Right;
         /// <summary>What the skin was last drawn with.</summary>
         public float Detail, Turn;
         readonly float[] _cos, _sin, _pitch, _roll, _turn, _most, _even;
-        bool _rolled;
+        float[] _was, _deep;
+        bool _rolled, _fresh;
 
         /// <summary>Lays the spine down around a center. The bend is the total turn in radians, and the wave travels toward the back.</summary>
         /// <param name="front">How strong the wave is at the front, compared to the back.</param>
@@ -219,6 +223,51 @@ namespace GameProject {
             }
         }
 
+        /// <summary>Remembers the pose of a part of a body, which can be this one. `Ease` starts from there.</summary>
+        public void Take(Body from, float start, float span) {
+            float[] was = new float[N], deep = new float[N];
+            for (int i = 0; i < N; i++) {
+                float f = from.Index(start + span * At[i]);
+                int k = Math.Clamp((int)f, 0, from.N - 2);
+                Vector2 way = Vector2.Lerp(from.Forward[k], from.Forward[k + 1], f - k);
+                was[i] = MathF.Atan2(way.Y, way.X);
+                deep[i] = MathHelper.Lerp(from.Depth[k], from.Depth[k + 1], f - k);
+            }
+            _was = was;
+            _deep = deep;
+            _fresh = true;
+        }
+        /// <summary>Goes from the pose it took to the one it was just given. The point at `s` stays where it is.</summary>
+        /// <param name="k">1 for the pose it took, down to 0.</param>
+        public void Ease(float s, float k) {
+            if (_was == null) return;
+            if (_fresh) {
+                _fresh = false;
+                for (int i = 0; i < N; i++) {
+                    float turn = _was[i] - MathF.Atan2(Forward[i].Y, Forward[i].X), last = i > 0 ? _was[i - 1] : 0f;
+                    _was[i] = last + MathHelper.WrapAngle(turn - last);
+                    _deep[i] -= Depth[i];
+                }
+            }
+            if (k <= 0f) {
+                _was = null;
+                return;
+            }
+            float m = Index(s);
+            int n = Math.Clamp((int)m, 0, N - 2);
+            Vector2 pin = Vector2.Lerp(Spine[n], Spine[n + 1], m - n);
+            for (int i = 0; i < N; i++) {
+                (float sin, float cos) = MathF.SinCos(_was[i] * k);
+                Vector2 f = Forward[i];
+                Forward[i] = f = new Vector2(f.X * cos - f.Y * sin, f.X * sin + f.Y * cos);
+                Side[i] = new Vector2(-f.Y, f.X);
+                Depth[i] += _deep[i] * k;
+                Spine[i] = i == 0 ? Vector2.Zero : Spine[i - 1] - (f + Forward[i - 1]) * (0.5f * (At[i] - At[i - 1]) * Length);
+            }
+            Vector2 shift = pin - Vector2.Lerp(Spine[n], Spine[n + 1], m - n);
+            for (int i = 0; i < N; i++) Spine[i] += shift;
+        }
+
         /// <summary>Moves the whole spine so that its back end sits on a point.</summary>
         public void Anchor(Vector2 p) {
             Vector2 d = p - Spine[N - 1];
@@ -289,7 +338,9 @@ namespace GameProject {
         public float Flatness = 0.75f;
 
         /// <param name="roll">How far the pattern is turned around the body, on top of what `Twist` does.</param>
-        public void Skin(Canvas c, Kind kind, in Ink ink, float path, float density, float detail, float roll, float pattern = 0f) {
+        /// <param name="to">Where to stop, for a part of the body.</param>
+        /// <param name="front">How much more light the front bends, where another body goes on from there.</param>
+        public void Skin(Canvas c, Kind kind, in Ink ink, float path, float density, float detail, float roll, float pattern = 0f, float to = 1f, float front = 1f) {
             if (Girth <= 0f) foreach (float w in Width) Girth = MathF.Max(Girth, w);
             Detail = detail;
             Turn = roll;
@@ -302,7 +353,7 @@ namespace GameProject {
             for (int i = N / 10; i < N * 9 / 10; i++) fan = MathF.Max(fan, Vector2.Distance(Side[i], Side[i + 1]) * Width[i] / MathF.Max(Vector2.Distance(Spine[i], Spine[i + 1]), 0.01f));
             int strips = fan > 0.3f ? 8 : 1;
             Vector3 a = c.At(Spine[0], Depth[0]);
-            for (int i = 0; i < N - 1; i++) {
+            for (int i = 0; i < N - 1 && At[i] < to; i++) {
                 // Steps come from the spine rather than the camera, so a body across the seam of the world stays whole.
                 Vector3 b = a + new Vector3(Spine[i + 1] - Spine[i], Depth[i + 1] - Depth[i]);
                 p.W = roll - (rolls ? _roll[i] : 0f);
@@ -314,9 +365,10 @@ namespace GameProject {
                     color = ink.WithAlpha(Right[i]);
                     far = ink.WithAlpha(Right[i + 1]);
                 }
-                c.Tube(kind, a, b, Side[i], Side[i + 1], Width[i], Width[i + 1], Arc[i] * stretch, Arc[i + 1] * stretch, rolls ? Girth : At[i], rolls ? Girth : At[i + 1], color, p, 1f, 1f, change, far, strips);
+                c.Tube(kind, a, b, Side[i], Side[i + 1], Width[i], Width[i + 1], Origin + Arc[i] * stretch, Origin + Arc[i + 1] * stretch, rolls ? Girth : At[i], rolls ? Girth : At[i + 1], color, p with { X = path * Front(At[i]) }, 1f, 1f, change, far, strips, Front(At[i + 1]) / Front(At[i]));
                 a = b;
             }
+            float Front(float s) => MathHelper.Lerp(front, 1f, MathF.Min(s / 0.3f, 1f));
         }
 
         /// <summary>Hair all around the outline, between two points along the body.</summary>

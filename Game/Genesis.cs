@@ -201,7 +201,21 @@ namespace GameProject {
             else if (w.Count<Stentor>() < 3) Settle(w);
             else if (w.Count<Pythium>() < 1) Sprout(w, at, 0f);
         }
-        /// <summary>A young trumpet swims off and attaches itself somewhere else.</summary>
+        /// <summary>A spot on debris for a trumpet that swims around: near, in focus, and away from the others.</summary>
+        internal static (Vector2 At, float Z, float Heading) Seat(World w, Vector2 near) {
+            (Vector2 At, float Z, float Heading) best = default;
+            float least = float.MaxValue;
+            for (int tries = 0; tries < 24; tries++) {
+                (Vector2 At, float Z, float Heading) spot = OnDebris(w);
+                float far = World.Delta(near, spot.At).Length() + MathF.Abs(spot.Z) * 12f;
+                foreach (Organism o in w.Organisms) if (o is Stentor && World.Delta(o.Position, spot.At).Length() < 220f) far += 2000f;
+                if (far >= least) continue;
+                least = far;
+                best = spot;
+            }
+            return best;
+        }
+        /// <summary>A young trumpet comes in from somewhere else.</summary>
         public static void Settle(World w) {
             for (int tries = 0; tries < 8; tries++) {
                 (Vector2 at, float z, float facing) = OnDebris(w);

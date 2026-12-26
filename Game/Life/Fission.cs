@@ -41,7 +41,11 @@ namespace GameProject {
 
         /// <summary>The outline goes from one cell to two. `shape` gives the width at a point along a whole cell.</summary>
         public float Waist(float s, Func<float, float> shape) =>
-            Going ? MathHelper.Lerp(shape(s), shape(s < 0.5f ? s * 2f : s * 2f - 1f) * _narrow, Ease(Split)) : shape(s);
+            Going ? MathHelper.Lerp(shape(s), shape(s < 0.5f ? s * 2f : s * 2f - 1f) * Narrow, Ease(Split)) : shape(s);
+
+        /// <summary>From 0 to 1, how far the outline is from one cell to two, and how far what's inside moved to its half.</summary>
+        public float Amount => Ease(Split);
+        public float Near => Ease(Split * 2f);
 
         public int Halves => Going ? 2 : 1;
         /// <summary>Whatever gets drawn next goes in one of the halves. Returns what `Leave` needs.</summary>
@@ -59,7 +63,8 @@ namespace GameProject {
             c.Fade = fade;
         }
 
-        static readonly float _narrow = MathF.Pow(Born, 0.35f);
+        /// <summary>How wide each half is when they come apart.</summary>
+        public static readonly float Narrow = MathF.Pow(Born, 0.35f);
         static float Ease(float t) {
             t = Math.Clamp(t, 0f, 1f);
             return t * t * (3f - 2f * t);

@@ -6,9 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Half of a Stentor swims off when it divides, and settles on other debris.
+
+### Changed
+
+- Stentor, Lacrymaria, and Dileptus divide while you watch.
+
 ### Fixed
 
 - The buttons and settings respond to taps on an iPhone.
+- The neck of Lacrymaria no longer has a line across it where it meets the body.
 
 ## [1.14.0] - 2026-12-25
 
