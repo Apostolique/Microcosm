@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- The buttons and settings respond to taps on an iPhone.
+
 ## [1.14.0] - 2026-12-25
 
 ### Added

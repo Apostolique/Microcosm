@@ -126,6 +126,9 @@
             window.addEventListener('touchend', function () { if (document.getElementById('awake')?.paused) stayAwake(); });
         }
 
+        // iPhones don't give a frame the focus when it's tapped, and the buttons only work while the game has it.
+        window.addEventListener('touchstart', function () { window.dispatchEvent(new Event('focus')); }, { capture: true, passive: true });
+
         // An embedded page can be denied its storage. The settings are then only kept until it closes.
         globalThis.microcosmLoad = function (name) { try { return localStorage.getItem('microcosm.' + name) || ''; } catch { return ''; } };
         globalThis.microcosmSave = function (name, text) { try { localStorage.setItem('microcosm.' + name, text); } catch { } };
