@@ -55,7 +55,8 @@ namespace GameProject {
                 var font = new ShapeFont(ttf);
                 _hud = new Hud(_batch, font) { Visible = _options.Hud };
                 _previews = new Previews(GraphicsDevice, _renderer);
-                _panel = new Panel(this, font, _previews);
+                _notebook = new Notebook(GraphicsDevice, !_options.Checking);
+                _panel = new Panel(this, font, _previews, _notebook);
             }
             _batch.Warmup(ShapeFeatures.Text);
             GuiHelper.ShapeBatch.Warmup(ShapeFeatures.Text | ShapeFeatures.Clips | ShapeFeatures.Gradients);
@@ -97,6 +98,7 @@ namespace GameProject {
         protected override void UnloadContent() {
             _speaker.Dispose();
             _previews.Dispose();
+            _notebook.Dispose();
             if (!_settings.IsFullscreen) {
                 SaveWindow();
             }
@@ -186,7 +188,7 @@ namespace GameProject {
         Vector2 HalfView => Half(GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height);
         Vector2 Half(int width, int height) => new Vector2(width, height) * (0.5f / _scope.PixelsPerUm(Math.Min(width, height)));
 
-        void Render(RenderTarget2D target, int width, int height, float scale = 1f, bool photo = false) {
+        void Render(RenderTarget2D target, int width, int height, float scale = 1f, bool bare = false) {
             long start = Stopwatch.GetTimestamp();
             int w = Math.Max((int)(width * scale), 1), h = Math.Max((int)(height * scale), 1);
             _canvas.Begin(_scope, w, h, _world.Time);
@@ -194,14 +196,14 @@ namespace GameProject {
             long built = Stopwatch.GetTimestamp();
             _renderer.Draw(_scope, target, w, h, w < width, _world.Time);
             if (target != null) _device.Update(0f, width, height);
-            _hud.Draw(_scope, _device, _operator.Touring, photo);
+            if (!bare) _hud.Draw(_scope, _device, _operator.Touring, false);
             _building += built - start;
             _submitting += Stopwatch.GetTimestamp() - built;
             if (_options.Bench) Report();
         }
 
         void Preview() {
-            if (!_panel.IsOpen) {
+            if (!_panel.IsOpen || _panel.IsBook) {
                 _previews.Rest(_world);
                 return;
             }
@@ -210,20 +212,35 @@ namespace GameProject {
         }
         World Slide(Sample sample) => sample == _world.Sample ? _world : _others[(int)sample] ??= Genesis.Create(sample);
 
-        /// <summary>Draws the view again with more pixels, whatever the screen has, and saves it.</summary>
+        /// <summary>
+        /// Takes a picture for the notebook. For the ones that get saved, the view is drawn again with more pixels, whatever the screen has.
+        /// </summary>
         void TakePhoto(int width, int height) {
-            float grow = MathF.Max((_device.Phone ? 2560f : 3840f) / Math.Max(width, height), 1f);
+            bool saves = _settings.SavePictures || _options.Photo != null;
+            float grow = saves ? MathF.Max((_device.Phone ? 2560f : 3840f) / Math.Max(width, height), 1f) : 1f;
             int w = (int)MathF.Round(width * grow), h = (int)MathF.Round(height * grow);
             var pixels = new byte[w * h * 4];
             float away = _scope.Away;
             _scope.Away = 0f;
-            using (var target = new RenderTarget2D(GraphicsDevice, w, h)) {
-                Render(target, w, h, photo: true);
+            Verdict verdict = _notebook.Judge(_world, _scope, Half(w, h), _operator.Subject);
+            using (var target = new RenderTarget2D(GraphicsDevice, w, h, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents)) {
+                Render(target, w, h, bare: true);
                 GraphicsDevice.SetRenderTarget(null);
                 target.GetData(pixels);
+                if (verdict != null) Judged(verdict, pixels, w, h);
+                if (saves && _hud.Visible) {
+                    GraphicsDevice.SetRenderTarget(target);
+                    _hud.Draw(_scope, _device, _operator.Touring, true);
+                    GraphicsDevice.SetRenderTarget(null);
+                    target.GetData(pixels);
+                }
             }
             _scope.Away = away;
             _device.Update(0f, width, height);
+            if (!saves) {
+                if (verdict == null) _hud.Notice("Nothing in it for the notebook");
+                return;
+            }
             string name = Photo.NameFor(_operator.Caption ?? Panel.Samples[(int)_world.Sample]);
 #if BROWSER
             _saved = "Picture downloaded";
@@ -234,6 +251,14 @@ namespace GameProject {
             string folder = _options.Photo ?? Photo.Folder;
             _saving = Task.Run(() => Photo.Save(folder, name, pixels, w, h));
 #endif
+        }
+        void Judged(Verdict v, byte[] pixels, int width, int height) {
+            float ppm = _scope.PixelsPerUm(Math.Min(width, height));
+            Vector2 at = World.Delta(_scope.Position, v.Subject.Center) * ppm + new Vector2(width, height) * 0.5f;
+            byte[] cut = Notebook.Cut(pixels, width, height, at, v.Subject.GoodView * 1.15f * ppm);
+            _panel.Turn(v.Page);
+            _hud.Tell(v, v.Better ? _notebook.Keep(v, cut) : _notebook.Reject(cut));
+            if (_options.Checking) Console.WriteLine($"{v.Page.Title}, {v.Shot.Label}: {v.Merit}, {v.Advice}, {Notebook.Pack(cut).Length} characters");
         }
 
         /// <summary>The light goes off, the slides trade places, and the light comes back. The other one waits where it was left.</summary>
@@ -354,7 +379,7 @@ namespace GameProject {
                 string[] v = _options.Views[i].Split(':');
                 Look(_options.Views[i]);
                 if (_options.Menu != null) {
-                    ShootMenu(target, Path.Combine(_options.ShotFolder, $"{i:00}-{_options.Menu}.png"));
+                    ShootMenu(target, Path.Combine(_options.ShotFolder, $"{i:00}-{_options.Menu}.png".Replace(':', '-')));
                     continue;
                 }
                 if (_options.Film > 0f) {
@@ -369,15 +394,51 @@ namespace GameProject {
             }
         }
 
+        /// <summary>Takes a picture of one of every species, and opens the notebook. `notebook:2` opens the third chapter, and `notebook:2:Hydra` a page.</summary>
+        void FillNotebook(RenderTarget2D target) {
+            _settings.SavePictures = false;
+            World here = _world;
+            foreach ((string chapter, Page[] pages) in Notebook.Chapters) {
+                foreach (Page page in pages) {
+                    Organism found = null;
+                    for (int i = 0; i < _others.Length && found == null; i++) found = (_world = Slide((Sample)i)).Organisms.Find(o => Array.IndexOf(page.Names, o.Name) >= 0);
+                    if (found == null) {
+                        Console.WriteLine($"No {page.Title}");
+                        continue;
+                    }
+                    _scope.Sample = _world.Sample;
+                    _scope.Position = found.Center;
+                    _scope.Focus = _scope.TargetFocus = found.CenterZ;
+                    _scope.View = _scope.TargetView = Math.Clamp(found.GoodView, Microscope.MinView, Microscope.MaxView);
+                    _scope.SetOptics(page.Light, true);
+                    _operator.Follow(found, true);
+                    TakePhoto(target.Width, target.Height);
+                }
+            }
+            _world = here;
+            _scope.Sample = here.Sample;
+            string[] at = _options.Menu.Split(':');
+            int open = at.Length > 1 ? int.Parse(at[1], CultureInfo.InvariantCulture) : 0;
+            _panel.Open(open, at.Length > 2 ? Array.Find(Notebook.Chapters[open].Pages, p => p.Title == at[2]) : null);
+        }
+
         void ShootMenu(RenderTarget2D target, string file) {
             _panel.IsOpen = _options.Menu == "settings";
+            if (_options.Menu.StartsWith("notebook", StringComparison.Ordinal)) FillNotebook(target);
+            if (_options.Menu == "card") {
+                _settings.SavePictures = false;
+                TakePhoto(target.Width, target.Height);
+            }
             _hud.Help = _options.Menu == "help";
             var time = new GameTime(TimeSpan.Zero, TimeSpan.FromSeconds(1.0 / 60.0));
             for (int i = 0; i < 60; i++) {
                 time.TotalGameTime += time.ElapsedGameTime;
                 GuiHelper.UpdateSetup(time);
                 _device.Update(1f / 60f, target.Width, target.Height);
-                if (_options.Menu == "buttons") _panel.Wake();
+                if (_options.Menu is "buttons" or "card") {
+                    _panel.Wake();
+                    _hud.Update(1f / 60f, _operator.Caption);
+                }
                 _panel.Update(time, _device, _scope, _hud, _operator, _settings, Exit);
                 GuiHelper.UpdateCleanup();
                 _scope.Aside = _panel.IsOpen || _hud.Help;
@@ -474,6 +535,7 @@ namespace GameProject {
         Hud _hud;
         Panel _panel;
         Previews _previews;
+        Notebook _notebook;
         Operator _operator;
         long _simulating, _building, _submitting, _reported;
         int _frames;

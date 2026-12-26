@@ -12,17 +12,20 @@ using MonoGame.Extended;
 namespace GameProject {
     /// <summary>The settings, and the buttons for whoever doesn't have a keyboard.</summary>
     public sealed class Panel {
-        public Panel(Game game, ShapeFont font, Previews previews) {
+        public Panel(Game game, ShapeFont font, Previews previews, Notebook notebook) {
             GuiHelper.Setup(game, font);
             Looks.Use();
             _previews = previews;
+            _notebook = notebook;
             _ui = new IMGUI();
         }
 
         /// <summary>How much room the settings need, side by side on a wide screen and stacked on a tall one.</summary>
-        static readonly Vector2 Wide = new(1390f, 690f), Tall = new(654f, 1390f);
+        static readonly Vector2 Wide = new(1390f, 690f), Tall = new(654f, 1390f), WideBook = new(1480f, 640f), WidePage = new(1480f, 720f), TallBook = new(740f, 1190f);
 
         public bool IsOpen;
+        /// <summary>Whether it's open at the notebook instead of the settings.</summary>
+        public bool IsBook;
         /// <summary>Whether the mouse or a finger is busy here, so the stage should ignore it. The keyboard belongs to the panel while it's open.</summary>
         public bool Busy { get; private set; }
         /// <summary>How big the biggest preview is on the screen, in pixels.</summary>
@@ -32,7 +35,9 @@ namespace GameProject {
         public bool Update(GameTime time, Screen screen, Microscope scope, Hud hud, Operator hands, Settings settings, Action quit) {
             bool changed = false, wasOpen = IsOpen;
             PhotoClicked = false;
-            if (_toggle.Pressed()) IsOpen = !IsOpen;
+            if (_toggle.Pressed()) (IsOpen, IsBook) = (!IsOpen || IsBook, false);
+            if (_read.Pressed()) (IsOpen, IsBook) = (!IsOpen || !IsBook, true);
+            _notebook.Update();
 
             bool moved = TouchPanel.GetState().Count > 0 || InputHelper.NewMouse.Position != InputHelper.OldMouse.Position;
             if (moved) Looks.Keys = false;
@@ -46,8 +51,8 @@ namespace GameProject {
 
             float scale = screen.Scale(screen.Touch ? 0.75f : 0.55f);
             bool tall = screen.Width < screen.Height * 1.1f;
-            Vector2 room = tall ? Tall : Wide;
-            // A phone is too small for the settings, so they shrink until they fit.
+            Vector2 room = IsBook ? tall ? TallBook : _page == null ? WideBook : WidePage : tall ? Tall : Wide;
+            // A phone is too small for all of it, so it shrinks until it fits.
             _ui.Scale = IsOpen ? MathF.Min(scale * 1.15f, MathF.Min(screen.Width / room.X, screen.Height / room.Y)) : scale;
             _ui.Area = new RectangleF(0f, 0f, screen.Width, screen.Height);
             _ui.Bindings = wasOpen ? _all : _pointer;
@@ -58,7 +63,8 @@ namespace GameProject {
                 if (_shown > 0f && screen.Touch) Fingers(dt, scope, hud, hands);
                 else if (_shown > 0f) Corner();
             } else {
-                changed = Menu(tall, scope, hud, hands, settings, quit);
+                if (IsBook) Book(tall);
+                else changed = Menu(tall, scope, hud, hands, settings, quit);
             }
             _ui.UpdateEnd(time);
             return changed;
@@ -66,6 +72,86 @@ namespace GameProject {
 
         /// <summary>Brings up the buttons, like moving the mouse does.</summary>
         public void Wake() => _awake = 2.5f;
+
+        void Book(bool tall) {
+            Popup p = Popup.Push(ref IsOpen);
+            p.Padding = 22f;
+            p.Spacing = 10f;
+            if (_page == null) Contents(tall);
+            else Read(_page, tall);
+            Popup.Pop();
+        }
+        void Contents(bool tall) {
+            Horizontal top = Horizontal.Push();
+            top.Spacing = tall ? 8f : 26f;
+            for (int i = 0; i < Notebook.Chapters.Length; i++) {
+                Button b = Button.Put(Notebook.Chapters[i].Name, tall ? 23 : 30, new Color(Color.White, i == _chapter ? 1f : 0.65f), id: i);
+                if (i == _chapter) b.Look = Looks.Marked;
+                else b.Look = null;
+                if (b.Clicked) _chapter = i;
+            }
+            Horizontal.Pop();
+
+            Page[] pages = Notebook.Chapters[_chapter].Pages;
+            int across = tall ? 4 : 8;
+            _ui.PushId(100 + _chapter);
+            for (int row = 0; row * across < pages.Length; row++) {
+                _ui.PushId(row);
+                Beads(4f);
+                for (int i = row * across; i < Math.Min((row + 1) * across, pages.Length); i++) {
+                    Page page = pages[i];
+                    Bead b = Bead.Put(page.Title, 130f, tall ? 164f : 170f, 21f, i);
+                    b.NoteLines = 1;
+                    b.Picture = _notebook.Cover(page);
+                    b.Part = new RectangleF(0f, 0f, Notebook.Side, Notebook.Side);
+                    int stars = _notebook.StarsOf(page);
+                    b.Note = $"{stars} / {page.Shots.Length * 3}";
+                    b.Picked = stars == page.Shots.Length * 3;
+                    if (b.Clicked) _page = page;
+                }
+                Horizontal.Pop();
+                _ui.PopId();
+            }
+            _ui.PopId();
+
+            Horizontal words = Horizontal.Push();
+            words.Spacing = 44f;
+            words.Padding = 14f;
+            words.Align = CrossAlign.Center;
+            if (Button.Put("Close", 30).Clicked) IsOpen = false;
+            Label.Put($"{_notebook.Stars} of {_notebook.Most} stars", 26, new Color(Color.White, 0.75f));
+            Horizontal.Pop();
+        }
+        void Read(Page page, bool tall) {
+            Label.Put(page.Names[0], 40);
+            int across = tall ? 2 : 4;
+            for (int row = 0; row * across < page.Shots.Length; row++) {
+                _ui.PushId(200 + row);
+                Beads(6f);
+                for (int i = row * across; i < Math.Min((row + 1) * across, page.Shots.Length); i++) {
+                    Shot shot = page.Shots[i];
+                    Merit merit = _notebook.MeritOf(page, shot);
+                    Bead b = Bead.Put(shot.Label, tall ? 270f : 280f, 326f, 28f, i);
+                    b.Picture = _notebook.Picture(page, shot);
+                    b.Part = new RectangleF(0f, 0f, Notebook.Side, Notebook.Side);
+                    b.Stars = Notebook.StarsFor(merit);
+                    b.Note = merit == Merit.None ? shot.Hint : Notebook.Advice(page, shot, merit) ?? "";
+                    b.IsFocusable = false;
+                }
+                Horizontal.Pop();
+                _ui.PopId();
+            }
+            Horizontal words = Horizontal.Push();
+            words.Spacing = 44f;
+            words.Padding = 14f;
+            if (Button.Put("Back", 30).Clicked) _page = null;
+            if (Button.Put("Close", 30).Clicked) IsOpen = false;
+            Horizontal.Pop();
+        }
+        /// <summary>Turns the notebook to a page, for the next time it's opened.</summary>
+        public void Turn(Page page) => (_chapter, _page) = (Array.FindIndex(Notebook.Chapters, c => Array.IndexOf(c.Pages, page) >= 0), page);
+        /// <summary>Opens the notebook at a page, or at the contents.</summary>
+        public void Open(int chapter, Page page) => (IsOpen, IsBook, _chapter, _page) = (true, true, chapter, page);
 
         bool Menu(bool tall, Microscope scope, Hud hud, Operator hands, Settings settings, Action quit) {
             bool changed = false;
@@ -117,6 +203,11 @@ namespace GameProject {
             changed |= Checkbox.Put(ref hud.Visible, "Captions", 27).Changed;
             changed |= Checkbox.Put(ref scope.Eyepiece, "Look through the eyepiece", 27).Changed;
             if (Checkbox.Put(ref scope.Spotlight, "Spotlight", 27).Changed) hands.TakeOver();
+            bool files = settings.SavePictures;
+            if (Checkbox.Put(ref files, "Save pictures as files", 27).Changed) {
+                settings.SavePictures = files;
+                changed = true;
+            }
 #if !BROWSER
             bool full = settings.IsFullscreen, sync = settings.IsVSync;
             FullscreenClicked = Checkbox.Put(ref full, "Fullscreen", 27).Changed;
@@ -181,10 +272,11 @@ namespace GameProject {
         }
 
         void Corner() {
-            Dock.Put(_ui.Width - 306f, 56f, _ui.Width - 70f, 190f);
+            Dock.Put(_ui.Width - 410f, 56f, _ui.Width - 70f, 190f);
             Beads(4f);
             PhotoClicked = Tapped(Glass("Photo", Looks.Camera, 68f, 22f));
-            if (Tapped(Glass("Settings", Looks.Knobs, 68f, 22f))) IsOpen = true;
+            if (Tapped(Glass("Notebook", Looks.Book, 68f, 22f))) (IsOpen, IsBook) = (true, true);
+            if (Tapped(Glass("Settings", Looks.Knobs, 68f, 22f))) (IsOpen, IsBook) = (true, false);
             Horizontal.Pop();
             if (Busy) _awake = 2.5f;
         }
@@ -198,20 +290,25 @@ namespace GameProject {
                 hands.TakeOver();
             }
             if (Tapped(Glass("Next", Looks.Arrow, size, 23f))) hands.Next();
-            if (Tapped(Glass("Settings", Looks.Knobs, size, 23f))) IsOpen = true;
+            if (Tapped(Glass("Settings", Looks.Knobs, size, 23f))) (IsOpen, IsBook) = (true, false);
             if (Tapped(Glass("Tour", Looks.Eye, size, 23f))) {
                 hands.StartTour();
                 hud.Hide();
             }
             Horizontal.Pop();
 
-            Dock.Put(side - 14f, _ui.Height * 0.5f - high * 0.5f, side + 114f, _ui.Height * 0.5f + high * 0.5f);
-            Beads(0f);
+            float knob = _ui.Height * 0.5f - 106f;
+            // The captions are right above this on a wide phone.
+            float low = _ui.Width > _ui.Height ? 40f : 0f;
+            Dock.Put(side - 14f, knob + low - 14f, side + 114f, knob + low + 260f);
+            Vertical left = Vertical.Push();
+            left.Spacing = 6f;
+            left.Padding = 14f;
             PhotoClicked = Tapped(Glass("Photo", Looks.Camera, size, 23f));
-            Horizontal.Pop();
+            if (Tapped(Glass("Notebook", Looks.Book, size, 23f))) (IsOpen, IsBook) = (true, true);
+            Vertical.Pop();
 
             // The focus knob goes by the thumb of the right hand.
-            float knob = _ui.Height * 0.5f - 106f;
             Dock.Put(end - 114f, knob - 14f, end + 14f, knob + 226f);
             Vertical v = Vertical.Push();
             v.Spacing = 6f;
@@ -250,7 +347,11 @@ namespace GameProject {
             MoveLeft = _never, MoveRight = _never, MoveUp = _never, MoveDown = _never,
         };
         readonly ICondition _toggle = new KeyboardCondition(Keys.O);
+        readonly ICondition _read = new KeyboardCondition(Keys.N);
         readonly Previews _previews;
+        readonly Notebook _notebook;
+        int _chapter;
+        Page _page;
         float _awake, _shown;
     }
 }

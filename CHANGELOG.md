@@ -9,6 +9,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Added
 
 - A spotlight in the settings, or with `L`. The algae, green Paramecium, and Chlorochromatium swim to it.
+- A notebook with a page for every species. The pictures you take go in it and get up to three stars.
+- A setting to save pictures as files. It's off by default in the browser.
 
 ## [1.15.0] - 2026-12-25
 

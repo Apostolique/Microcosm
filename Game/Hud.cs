@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using Apos.Shapes;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 
 namespace GameProject {
     /// <summary>The caption, the scale bar and the help, laid out for a 1080p screen and scaled from there.</summary>
@@ -22,6 +23,7 @@ namespace GameProject {
             Hint -= dt;
             _notice -= dt;
             _told -= dt;
+            _cardFor -= dt;
             _blink -= dt * 3.5f;
             if (subject == _subject) {
                 _shown = MathF.Min(_shown + dt * 1.6f, 1f);
@@ -35,6 +37,8 @@ namespace GameProject {
         }
         /// <summary>The view goes dark for a moment, like when a shutter closes.</summary>
         public void Blink() => _blink = 1f;
+        /// <summary>Shows a picture that was just taken, and how good it is.</summary>
+        public void Tell(Verdict v, Texture2D picture) => (_card, _picture, _cardFor) = (v, picture, 5.5f);
         public void Notice(string text) {
             _text = text;
             _notice = 2.2f;
@@ -51,7 +55,7 @@ namespace GameProject {
 
         /// <param name="photo">Leaves out what's only meant for whoever is at the controls.</param>
         public void Draw(Microscope scope, Screen screen, bool touring, bool photo) {
-            if (!Visible && (photo || !Help && _told <= 0f && _blink <= 0f)) return;
+            if (!Visible && (photo || !Help && _told <= 0f && _blink <= 0f && _cardFor <= 0f)) return;
             float width = screen.Width, height = screen.Height;
             float s = screen.Scale(0.55f);
             float margin = MathF.Min(96f * s, width * 0.07f), top = MathF.Min(92f * s, width * 0.12f), bottom = MathF.Min(96f * s, width * 0.1f);
@@ -93,6 +97,7 @@ namespace GameProject {
                 else if (Hint > 0f && !Help) Text(hint, low, 28f * s, Ink(MathF.Min(Hint, 1f)));
             }
 
+            if (_cardFor > 0f && !photo && here > 0f) Card(screen, s, width - margin, top, here * MathF.Min(MathF.Min(_cardFor * 2f, (5.5f - _cardFor) * 4f), 1f));
             if (Help && !photo) {
                 (string Key, string Does)[] lines = screen.Touch ? Fingers : Lines;
                 float keys = 0f, widest = 0f;
@@ -109,6 +114,21 @@ namespace GameProject {
                 }
             }
             _batch.End();
+        }
+
+        void Card(Screen screen, float s, float right, float top, float alpha) {
+            // Under the caption on a tall screen, and otherwise clear of the buttons.
+            float y = screen.IsTall ? top + 112f * s : screen.Touch ? 20f * s : 210f * s, r = 56f * s;
+            string title = _card.Page.Shots.Length > 1 ? $"{_card.Page.Title}, {_card.Shot.Label.ToLowerInvariant()}" : _card.Page.Title;
+            string note = _card.Advice ?? "It doesn't get better than this";
+            var c = new Vector2(right - r, y + r);
+            _batch.FillCircleBlurred(c, r, Looks.Shade(0.55f * alpha), 8f * s);
+            _batch.FillRectangle(c - new Vector2(r), new Vector2(r * 2f), _picture, r, mask: Color.White * alpha);
+            _batch.BorderCircle(c, r, Looks.Ink(alpha), 2f * s);
+            float left = right - r * 2f - 18f * s;
+            Text(title, new Vector2(left - _font.MeasureString(title, 28f * s).X, y + 2f * s), 28f * s, Looks.Ink(alpha));
+            Looks.Stars(_batch, new Vector2(left - 40f * s, y + 54f * s), 13f * s, _card.Stars, alpha);
+            Text(note, new Vector2(left - _font.MeasureString(note, 24f * s).X, y + 76f * s), 24f * s, Looks.Ink(alpha * 0.8f));
         }
 
         void Text(string text, Vector2 at, float size, Color color) {
@@ -140,6 +160,7 @@ namespace GameProject {
             ("C", "hide the captions"),
             ("M", "sound on and off"),
             ("F", "take a picture"),
+            ("N", "notebook"),
             ("O", "settings"),
             ("F11", "fullscreen"),
         ];
@@ -153,13 +174,16 @@ namespace GameProject {
             ("Next", "next species"),
             ("Settings", "change the sample, the sound, and more"),
             ("Tour", "hide the buttons and watch"),
-            ("Photo", "save a picture"),
+            ("Photo", "take a picture for the notebook"),
+            ("Notebook", "what you found, and what's left to find"),
             ("Hold", "hide or show the buttons"),
         ];
 
         readonly ShapeBatch _batch;
         readonly ShapeFont _font;
         string _subject, _text = "";
-        float _shown, _notice, _told, _blink;
+        float _shown, _notice, _told, _blink, _cardFor;
+        Verdict _card;
+        Texture2D _picture;
     }
 }

@@ -76,6 +76,18 @@ It's simpler than the real thing though. Each species has a maximum, and when on
 
 Creatures bump into each other and into the algae. Paramecium and nematodes back up and try another way, Halteria, water fleas, and Cyclops jump, and Stentor and Vorticella snap shut. When one is above the other they slide past. Debris and Aspergillus don't stop anyone.
 
+## Notebook
+
+`N`, or the `Notebook` button, opens a notebook with a page for every species. Every page has room for a portrait, and for what that species does when you're lucky or patient: divide, hunt, feed, molt, hatch, glow, or burst. `F` or the `Photo` button takes a picture. When there's something in it for the notebook, it goes on the right page and gets stars:
+
+* One for finding it.
+* One for a sharp picture that fills the view.
+* One for the light that suits it best.
+
+A note says what would make the picture better, and only the best one is kept. The empty spots have a hint. Following something keeps it in focus and in the middle, and the auto tour is good at finding things to follow. There are 114 pictures to get.
+
+The desktop version keeps the notebook in your local application data folder, under `Microcosm`, and the browser version in the storage of your browser.
+
 ## Spotlight
 
 `L`, or `Spotlight` in the settings, closes the iris of the lamp until there's only a spot of light in the middle of the view. Whatever lives on light swims to it and turns back at the edge: Chlamydomonas, Euglena, Volvox, the small colonies, green Paramecium, Chlorochromatium, Lingulodinium, and Ceratium. It takes them up to a minute to get there, and they follow when you move the stage. Theodor Engelmann did this with bacteria in the 1880s. The spot gets smaller as you zoom in, and what doesn't fit in it stays away.
@@ -104,18 +116,19 @@ In the browser it's off until you turn it on in the settings. The parts it's mad
 | `C` | Hide the captions |
 | `M` | Sound on and off |
 | `F` | Take a picture |
+| `N` | Notebook |
 | `O` | Settings |
 | `H` | Help |
 | `F11` | Fullscreen |
 | `Esc` | Quit (desktop only) |
 
-On a touch screen, one finger drags, a tap follows, and two fingers zoom. Touching the screen brings up buttons for the light, the next species, the focus, and the settings. `Tour` hides the buttons and starts the auto tour. With a mouse, a `Settings` button shows up in the corner when you move it.
+On a touch screen, one finger drags, a tap follows, and two fingers zoom. Touching the screen brings up buttons for the light, the next species, the focus, pictures, the notebook, and the settings. `Tour` hides the buttons and starts the auto tour. With a mouse, the `Photo`, `Notebook`, and `Settings` buttons show up in the corner when you move it.
 
 Hold a finger or the mouse button still for half a second to hide the buttons, and do it again to bring them back. They stay hidden while you move around, zoom, and follow things. `Hide buttons` in the settings does the same.
 
 The auto tour is on at the start. It looks for things worth watching, like a hunt, a cell dividing, or one that's about to burst. It stops when you touch something and comes back after 75 seconds without input, unless the spotlight is on. You can turn that off in the settings.
 
-`F` or the `Photo` button takes a picture of what you see, without the buttons. It's drawn again with more pixels, so its long side has at least 3840 pixels even in a small window (2560 on a phone). The name and the scale bar are in it unless you hide the captions. The desktop version saves it in `Pictures/Microcosm`, and the browser downloads it.
+The pictures can also be saved as files, which is on by default on desktop and off in the browser. `Save pictures as files` in the settings changes that. They're drawn again with more pixels, so the long side has at least 3840 pixels even in a small window (2560 on a phone). The name and the scale bar are in there unless you hide the captions. The desktop version saves them in `Pictures/Microcosm`, and the browser downloads them.
 
 Vertical sync is on by default. If you see tearing on the desktop version, check that it's still on in the settings.
 

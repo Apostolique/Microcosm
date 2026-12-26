@@ -20,6 +20,12 @@ namespace GameProject {
         public bool AutoTour { get; set; } = true;
         public bool Captions { get; set; } = true;
         public bool Eyepiece { get; set; } = false;
+        /// <summary>Whether a picture also ends up in a file. Nobody wants a download for every picture in a browser.</summary>
+#if BROWSER
+        public bool SavePictures { get; set; } = false;
+#else
+        public bool SavePictures { get; set; } = true;
+#endif
     }
 
     [JsonSourceGenerationOptions(

@@ -47,6 +47,9 @@ namespace GameProject {
             if (lit > 0f) Bar(new Vector2(b.X, b.Bottom - 4f), new Vector2(b.Width * lit, 2f), Alpha * lit);
         }
 
+        /// <summary>A word with a line that stays under it.</summary>
+        public static void Marked(Button b) => Bar(new Vector2(b.X, b.Bottom - 4f), new Vector2(b.Width, 2f), Alpha);
+
         /// <summary>A ring that has something in it when it's on.</summary>
         static void Switch(Checkbox c) {
             Vector2 at = c.Box.Center;
@@ -107,6 +110,22 @@ namespace GameProject {
             Batch.FillArc(c - new Vector2(0f, off * r), MathHelper.PiOver2 - open, MathHelper.PiOver2 + open, lid * r, 0.045f * r, ink);
             Batch.FillCircle(c, 0.17f * r, ink);
         }
+        public static void Book(Vector2 c, float r, Color ink) {
+            float t = r * 0.09f;
+            Batch.BorderRectangle(c + new Vector2(-0.44f, -0.52f) * r, new Vector2(0.88f, 1.04f) * r, ink, t, 0.12f * r);
+            Line(c + new Vector2(-0.2f, -0.5f) * r, c + new Vector2(-0.2f, 0.5f) * r, r, ink);
+            Batch.BorderCircle(c + new Vector2(0.12f, 0f) * r, 0.17f * r, ink, t);
+        }
+        /// <summary>Three stars around a point, and the first ones are filled.</summary>
+        public static void Stars(ShapeBatch batch, Vector2 c, float r, int count, float alpha) {
+            for (int i = 0; i < 3; i++) {
+                Vector2 at = c + new Vector2((i - 1) * r * 2.3f, 0f);
+                batch.FillStar(at + new Vector2(r * 0.1f), 5, r, r * 0.45f, Shade(0.5f * alpha), r * 0.12f);
+                if (i < count) batch.FillStar(at, 5, r, r * 0.45f, Gold(alpha), r * 0.12f);
+                else batch.BorderStar(at, 5, r, r * 0.45f, Ink(0.5f * alpha), r * 0.12f, r * 0.12f);
+            }
+        }
+        public static Color Gold(float alpha) => new(new Color(255, 214, 110), alpha);
         public static void Plus(Vector2 c, float r, Color ink) {
             Minus(c, r, ink);
             Line(c - new Vector2(0f, 0.36f * r), c + new Vector2(0f, 0.36f * r), r, ink);
@@ -131,11 +150,17 @@ namespace GameProject {
         public bool Picked;
         /// <summary>Less than 0 follows `Looks.Alpha`.</summary>
         public float Alpha = -1f;
+        /// <summary>How many of the three stars it has, or -1 for something that doesn't get any.</summary>
+        public int Stars = -1;
+        /// <summary>Smaller lines under the rest.</summary>
+        public string Note;
+        /// <summary>How many lines to leave room for, so that the ones next to each other line up.</summary>
+        public int NoteLines = 2;
 
         public override void UpdateInput(GameTime gameTime) => Interaction.UpdateInput(this);
         public override void UpdatePrefSize(GameTime gameTime) {
             PrefWidth = MathF.Max(Cell, Size);
-            PrefHeight = Size + (Text.Length > 0 ? FontSize * 1.45f : 0f);
+            PrefHeight = Size + (Text.Length > 0 ? FontSize * 1.45f : 0f) + (Stars >= 0 ? FontSize * 1.3f : 0f) + (Note != null ? FontSize * 1.1f * NoteLines : 0f);
         }
         public override void Draw(GameTime gameTime) {
             ShapeBatch batch = GuiHelper.ShapeBatch;
@@ -153,6 +178,17 @@ namespace GameProject {
             if (Text.Length == 0) return;
             float wide = GuiHelper.MeasureString(Text, FontSize).X;
             Looks.Text(Text, new Vector2(c.X - wide * 0.5f, Y + Size + FontSize * 0.15f), FontSize, alpha * (Picked || Icon != null ? 1f : 0.75f + 0.25f * lit));
+            float y = Y + Size + FontSize * 1.45f;
+            if (Stars >= 0) {
+                Looks.Stars(batch, new Vector2(c.X, y + FontSize * 0.6f), FontSize * 0.5f, Stars, alpha);
+                y += FontSize * 1.3f;
+            }
+            if (Note == null) return;
+            float small = FontSize * 0.82f;
+            foreach (string line in Note.Split('\n')) {
+                Looks.Text(line, new Vector2(c.X - GuiHelper.MeasureString(line, small).X * 0.5f, y), small, alpha * 0.7f);
+                y += small * 1.2f;
+            }
         }
 
         public static Bead Put(string text, float size, float cell, float fontSize = 24f, [CallerLineNumber] int id = 0, bool isAbsoluteId = false, [CallerFilePath] string file = "") {
