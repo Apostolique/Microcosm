@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The title and the buttons of the notebook stay in place from page to page.
+
+### Fixed
+
+- The notebook flickered when you dragged a page all the way to the edge of the screen.
+
 ## [1.17.0] - 2026-12-26
 
 ### Added

@@ -148,6 +148,8 @@ namespace GameProject {
         public RectangleF Part;
         public Action<Vector2, float, Color> Icon;
         public bool Picked;
+        /// <summary>Whether it only takes up room.</summary>
+        public bool Hidden;
         /// <summary>Less than 0 follows `Looks.Alpha`.</summary>
         public float Alpha = -1f;
         /// <summary>How many of the three stars it has, or -1 for something that doesn't get any.</summary>
@@ -163,6 +165,7 @@ namespace GameProject {
             PrefHeight = Size + (Text.Length > 0 ? FontSize * 1.45f : 0f) + (Stars >= 0 ? FontSize * 1.3f : 0f) + (Note != null ? FontSize * 1.1f * NoteLines : 0f);
         }
         public override void Draw(GameTime gameTime) {
+            if (Hidden) return;
             ShapeBatch batch = GuiHelper.ShapeBatch;
             float alpha = Alpha < 0f ? Looks.Alpha : Alpha, lit = MathF.Max(Interaction.Hover, Looks.Keys && IsFocused ? 1f : 0f);
             float r = Size * (0.46f + 0.02f * lit - 0.03f * Interaction.Press);

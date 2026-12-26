@@ -113,13 +113,14 @@ namespace GameProject {
         void Chapter(int chapter, bool tall) {
             Page[] pages = Notebook.Chapters[chapter].Pages;
             int across = tall ? 4 : 8;
-            for (int row = 0; row * across < pages.Length; row++) {
+            for (int row = 0; row * across < _mostPages; row++) {
                 _ui.PushId(row);
                 Beads(4f);
-                for (int i = row * across; i < Math.Min((row + 1) * across, pages.Length); i++) {
-                    Page page = pages[i];
-                    Bead b = Bead.Put(page.Title, 130f, tall ? 164f : 170f, 21f, i);
+                for (int i = row * across; i < (row + 1) * across; i++) {
+                    Page page = i < pages.Length ? pages[i] : null;
+                    Bead b = Bead.Put(page?.Title ?? " ", 130f, tall ? 164f : 170f, 21f, i);
                     b.NoteLines = 1;
+                    if (Blank(b, page == null)) continue;
                     b.Picture = _notebook.Cover(page);
                     b.Part = new RectangleF(0f, 0f, Notebook.Side, Notebook.Side);
                     int stars = _notebook.StarsOf(page);
@@ -149,13 +150,15 @@ namespace GameProject {
             Page page = _pages[at];
             Label.Put(page.Names[0], 40);
             int across = tall ? 2 : 4;
-            for (int row = 0; row * across < page.Shots.Length; row++) {
+            for (int row = 0; row * across < _mostShots; row++) {
                 _ui.PushId(row);
                 Beads(6f);
-                for (int i = row * across; i < Math.Min((row + 1) * across, page.Shots.Length); i++) {
-                    Shot shot = page.Shots[i];
+                for (int i = row * across; i < (row + 1) * across; i++) {
+                    Shot shot = i < page.Shots.Length ? page.Shots[i] : null;
+                    Bead b = Bead.Put(shot?.Label ?? " ", tall ? 270f : 280f, 326f, 28f, i);
+                    b.Stars = 0;
+                    if (Blank(b, shot == null)) continue;
                     Merit merit = _notebook.MeritOf(page, shot);
-                    Bead b = Bead.Put(shot.Label, tall ? 270f : 280f, 326f, 28f, i);
                     b.Picture = _notebook.Picture(page, shot);
                     b.Part = new RectangleF(0f, 0f, Notebook.Side, Notebook.Side);
                     b.Stars = Notebook.StarsFor(merit);
@@ -165,6 +168,13 @@ namespace GameProject {
                 Horizontal.Pop();
                 _ui.PopId();
             }
+        }
+        /// <summary>Leaves room where there's nothing to show. Every page is as big as the others that way, so only the pictures move when one slides in.</summary>
+        static bool Blank(Bead b, bool blank) {
+            b.Hidden = blank;
+            b.IsFocusable = !blank;
+            if (blank) b.Note = "";
+            return blank;
         }
         /// <summary>Turns the notebook to a page, for the next time it's opened.</summary>
         public void Turn(Page page) => (_chapter, _page) = (Array.FindIndex(Notebook.Chapters, c => Array.IndexOf(c.Pages, page) >= 0), page);
@@ -369,6 +379,7 @@ namespace GameProject {
         readonly Previews _previews;
         readonly Notebook _notebook;
         static readonly Page[] _pages = [.. Notebook.Chapters.SelectMany(c => c.Pages)];
+        static readonly int _mostPages = Notebook.Chapters.Max(c => c.Pages.Length), _mostShots = _pages.Max(p => p.Shots.Length);
         int _chapter;
         Page _page;
         float _awake, _shown;
