@@ -117,6 +117,7 @@ In the browser it's off until you turn it on in the settings. The parts it's mad
 | `M` | Sound on and off |
 | `F` | Take a picture |
 | `N` | Notebook |
+| `Page Up`, `Page Down` | Turn the pages of the notebook |
 | `O` | Settings |
 | `H` | Help |
 | `F11` | Fullscreen |

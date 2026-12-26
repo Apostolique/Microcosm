@@ -134,31 +134,20 @@ namespace GameProject {
         static void Line(Vector2 a, Vector2 b, float r, Color ink) => Batch.FillLine(a, b, 0.045f * r, ink);
     }
 
-    /// <summary>A popup that doesn't cut off what slides out of it.</summary>
-    public sealed class Leaflet(long id) : Popup(id) {
-        /// <summary>Whether something slides.</summary>
-        public static bool Sliding;
+    /// <summary>A stack that turns the pages of a pager with a swipe that starts anywhere in it.</summary>
+    public sealed class Leaflet(long id) : Vertical(id) {
+        public Pager Pager;
 
-        public override void Draw(GameTime gameTime) {
-            if (!Sliding) base.Draw(gameTime);
-            else foreach (IComponent c in _childrenRenderOrder) c.Draw(gameTime);
+        public override Interaction TakeDrag(Vector2 drag, bool evenAtEnd) => Pager?.TakeDrag(drag, evenAtEnd);
+        public override void UpdateInput(GameTime gameTime) {
+            base.UpdateInput(gameTime);
+            _gaps.UpdateInput(this);
         }
-        /// <summary>Works like `Popup.Push`, and `Popup.Pop` closes it.</summary>
-        public static Leaflet Push(ref bool isOpen, [CallerLineNumber] int id = 0, [CallerFilePath] string file = "") {
-            IMGUI ui = GuiHelper.CurrentIMGUI;
-            ui.Push(ui);
-            Leaflet a = IMGUI.Push(id, false, file, id => new Leaflet(id));
-            if (a.Dismissed) isOpen = false;
-            return a;
-        }
-    }
-    /// <summary>A row for a `Leaflet`.</summary>
-    public sealed class LooseRow(long id) : Horizontal(id) {
-        public override void Draw(GameTime gameTime) {
-            if (!Leaflet.Sliding) base.Draw(gameTime);
-            else foreach (IComponent c in _childrenRenderOrder) c.Draw(gameTime);
-        }
-        public static new LooseRow Push([CallerLineNumber] int id = 0, bool isAbsoluteId = false, [CallerFilePath] string file = "") => IMGUI.Push(id, isAbsoluteId, file, id => new LooseRow(id));
+
+        public static new Leaflet Push([CallerLineNumber] int id = 0, bool isAbsoluteId = false, [CallerFilePath] string file = "") => IMGUI.Push(id, isAbsoluteId, file, id => new Leaflet(id));
+
+        /// <summary>For a finger that lands between the buttons.</summary>
+        readonly Interaction _gaps = new() { GrabsFocus = false, UsesFocusButton = false, UsesMouse = false };
     }
 
     /// <summary>A round button, with either a picture or an icon in it and its name under it.</summary>
@@ -177,8 +166,6 @@ namespace GameProject {
         public bool Picked;
         /// <summary>Less than 0 follows `Looks.Alpha`.</summary>
         public float Alpha = -1f;
-        /// <summary>How far to the right it's drawn from where it is.</summary>
-        public float Shift;
         /// <summary>How many of the three stars it has, or -1 for something that doesn't get any.</summary>
         public int Stars = -1;
         /// <summary>Smaller lines under the rest.</summary>
@@ -195,7 +182,7 @@ namespace GameProject {
             ShapeBatch batch = GuiHelper.ShapeBatch;
             float alpha = Alpha < 0f ? Looks.Alpha : Alpha, lit = MathF.Max(Interaction.Hover, Looks.Keys && IsFocused ? 1f : 0f);
             float r = Size * (0.46f + 0.02f * lit - 0.03f * Interaction.Press);
-            var c = new Vector2(X + Shift + Width * 0.5f, Y + Size * 0.5f);
+            var c = new Vector2(X + Width * 0.5f, Y + Size * 0.5f);
             batch.FillCircleBlurred(c, r, Looks.Shade(0.55f * alpha), Size * 0.08f);
             if (Picture != null) batch.FillRectangle(c - new Vector2(r), new Vector2(r * 2f), Picture, r, source: Part, mask: Color.White * alpha);
             else batch.FillCircle(c, r, Looks.Shade(alpha * (Icon != null ? 0.3f : 0.6f)));

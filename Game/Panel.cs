@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using Apos.Gui;
 using Apos.Input;
@@ -57,14 +58,14 @@ namespace GameProject {
             _ui.Area = new RectangleF(0f, 0f, screen.Width, screen.Height);
             _ui.Bindings = wasOpen ? _all : _pointer;
             Looks.Alpha = scope.Away;
-            _swipe.Update(dt, 12f * screen.Density);
+            _ui.DragThreshold = 12f * screen.Density;
             _ui.UpdateStart(time);
             Busy = IsOpen || wasOpen;
             if (!IsOpen) {
                 if (_shown > 0f && screen.Touch) Fingers(dt, scope, hud, hands);
                 else if (_shown > 0f) Corner();
             } else {
-                if (IsBook) Book(tall, screen.Touch, dt);
+                if (IsBook) Book(tall, screen.Touch);
                 else changed = Menu(tall, scope, hud, hands, settings, quit);
             }
             _ui.UpdateEnd(time);
@@ -74,65 +75,60 @@ namespace GameProject {
         /// <summary>Brings up the buttons, like moving the mouse does.</summary>
         public void Wake() => _awake = 2.5f;
 
-        void Book(bool tall, bool touch, float dt) {
-            Popup p = Leaflet.Push(ref IsOpen);
-            p.Padding = 22f;
-            p.Spacing = 10f;
-            // A swipe can start next to it, so with a finger it takes a whole tap.
-            p.CloseOnOutsidePress = !touch;
-            if (_swipe.Ended && !_swipe.Moved && !p.Clip.Contains(_ui.ToUI(_swipe.Start))) IsOpen = false;
-            Slide(dt);
-            Leaflet.Sliding = MathF.Abs(_slide) > 0.5f;
-            if (_page == null) Contents(tall);
-            else Read(_page, tall);
+        void Book(bool tall, bool touch) {
+            // A swipe can start next to the notebook too.
+            Dock.Put(0f, 0f, _ui.Width, _ui.Height).Fill = true;
+            Leaflet around = Leaflet.Push();
+            Vertical.Pop();
+
+            Popup p = Popup.Push(ref IsOpen);
+            p.CloseOnOutsideTap = touch;
+            p.Padding = 0f;
+            p.ClipChildren = false;
+            Leaflet all = Leaflet.Push();
+            all.Padding = 22f;
+            all.Spacing = 10f;
+            all.ClipChildren = false;
+            Pager pager = _page == null ? Contents(tall) : Read(tall);
+            pager.ClipChildren = false;
+            around.Pager = all.Pager = pager;
+            Vertical.Pop();
             Popup.Pop();
         }
-        /// <summary>The chapter or the page follows the finger, and the next one comes in from the other side.</summary>
-        void Slide(float dt) {
-            if (!_swipe.Sideways) {
-                _slide = Microscope.Approach(_slide, 0f, 14f, dt);
-                return;
-            }
-            float across = _swipe.Across / _ui.Scale, speed = _swipe.Speed / _ui.Scale;
-            bool there = Next(-MathF.Sign(across), out int chapter, out Page page);
-            _slide = there ? across : across * 0.25f;
-            // A quick flick is enough, unless it goes back.
-            if (!_swipe.Ended || !there || across * speed < 0f || MathF.Abs(across) < 150f && MathF.Abs(speed) < 500f) return;
-            (_chapter, _page) = (chapter, page);
-            _slide = MathF.Sign(across) * -200f;
+        /// <summary>Starts one of the pages of the pager. It fades on its way out, so it doesn't vanish at the end when there's room next to the notebook.</summary>
+        static void Leaf(int i) {
+            Vertical v = Vertical.Push();
+            v.Spacing = 10f;
+            // The pager puts every page in a stack of its own.
+            var pager = (Pager)v.Parent.Parent;
+            v.Opacity = Math.Clamp(1f - MathF.Abs(i - pager.Position), 0f, 1f);
         }
-        /// <summary>What comes after what's open, or before it when `way` is -1. The pages go on from one chapter to the next. Returns false at the ends.</summary>
-        bool Next(int way, out int chapter, out Page page) {
-            (chapter, page) = (_chapter, _page);
-            if (page != null) {
-                Page[] pages = Notebook.Chapters[chapter].Pages;
-                int at = Array.IndexOf(pages, page) + way;
-                if (at >= 0 && at < pages.Length) {
-                    page = pages[at];
-                    return true;
-                }
-            }
-            chapter += way;
-            if (chapter < 0 || chapter >= Notebook.Chapters.Length) return false;
-            if (page != null) page = Notebook.Chapters[chapter].Pages[way > 0 ? 0 : ^1];
-            return true;
-        }
-        float Faded => Looks.Alpha * Math.Clamp(1f - MathF.Abs(_slide) / 400f, 0f, 1f);
-        void Follow(Bead b) => (b.Shift, b.Alpha) = (_slide, Faded);
-        void Contents(bool tall) {
+        Pager Contents(bool tall) {
             Horizontal top = Horizontal.Push();
             top.Spacing = tall ? 8f : 26f;
             for (int i = 0; i < Notebook.Chapters.Length; i++) {
                 Button b = Button.Put(Notebook.Chapters[i].Name, tall ? 23 : 30, new Color(Color.White, i == _chapter ? 1f : 0.65f), id: i);
                 if (i == _chapter) b.Look = Looks.Marked;
                 else b.Look = null;
-                if (b.Clicked && !_swipe.Moved) _chapter = i;
+                if (b.Clicked) _chapter = i;
             }
             Horizontal.Pop();
 
-            Page[] pages = Notebook.Chapters[_chapter].Pages;
+            Pager pager = Pager.Put(ref _chapter, Notebook.Chapters.Length, i => Chapter(i, tall));
+
+            Horizontal words = Horizontal.Push();
+            words.Spacing = 44f;
+            words.Padding = 14f;
+            words.Align = CrossAlign.Center;
+            if (Button.Put("Close", 30).Clicked) IsOpen = false;
+            Label.Put($"{_notebook.Stars} of {_notebook.Most} stars", 26, new Color(Color.White, 0.75f));
+            Horizontal.Pop();
+            return pager;
+        }
+        void Chapter(int chapter, bool tall) {
+            Leaf(chapter);
+            Page[] pages = Notebook.Chapters[chapter].Pages;
             int across = tall ? 4 : 8;
-            _ui.PushId(100 + _chapter);
             for (int row = 0; row * across < pages.Length; row++) {
                 _ui.PushId(row);
                 Beads(4f);
@@ -145,27 +141,34 @@ namespace GameProject {
                     int stars = _notebook.StarsOf(page);
                     b.Note = $"{stars} / {page.Shots.Length * 3}";
                     b.Picked = stars == page.Shots.Length * 3;
-                    Follow(b);
-                    if (b.Clicked && !_swipe.Moved) _page = page;
+                    if (b.Clicked) _page = page;
                 }
                 Horizontal.Pop();
                 _ui.PopId();
             }
-            _ui.PopId();
+            Vertical.Pop();
+        }
+        /// <summary>The pages go on from one chapter to the next.</summary>
+        Pager Read(bool tall) {
+            int at = Array.IndexOf(_pages, _page);
+            Pager pager = Pager.Put(ref at, _pages.Length, i => Species(i, tall));
+            if (pager.Changed) Turn(_pages[at]);
 
             Horizontal words = Horizontal.Push();
             words.Spacing = 44f;
             words.Padding = 14f;
-            words.Align = CrossAlign.Center;
+            if (Button.Put("Back", 30).Clicked) _page = null;
             if (Button.Put("Close", 30).Clicked) IsOpen = false;
-            Label.Put($"{_notebook.Stars} of {_notebook.Most} stars", 26, new Color(Color.White, 0.75f));
             Horizontal.Pop();
+            return pager;
         }
-        void Read(Page page, bool tall) {
-            Label.Put(page.Names[0], 40).Look = l => Looks.Text(l.Text, l.XY + new Vector2(l.Padding + _slide, l.Padding), l.FontSize, Faded);
+        void Species(int at, bool tall) {
+            Leaf(at);
+            Page page = _pages[at];
+            Label.Put(page.Names[0], 40);
             int across = tall ? 2 : 4;
             for (int row = 0; row * across < page.Shots.Length; row++) {
-                _ui.PushId(200 + row);
+                _ui.PushId(row);
                 Beads(6f);
                 for (int i = row * across; i < Math.Min((row + 1) * across, page.Shots.Length); i++) {
                     Shot shot = page.Shots[i];
@@ -176,17 +179,11 @@ namespace GameProject {
                     b.Stars = Notebook.StarsFor(merit);
                     b.Note = merit == Merit.None ? shot.Hint : Notebook.Advice(page, shot, merit) ?? "";
                     b.IsFocusable = false;
-                    Follow(b);
                 }
                 Horizontal.Pop();
                 _ui.PopId();
             }
-            Horizontal words = Horizontal.Push();
-            words.Spacing = 44f;
-            words.Padding = 14f;
-            if (Button.Put("Back", 30).Clicked) _page = null;
-            if (Button.Put("Close", 30).Clicked) IsOpen = false;
-            Horizontal.Pop();
+            Vertical.Pop();
         }
         /// <summary>Turns the notebook to a page, for the next time it's opened.</summary>
         public void Turn(Page page) => (_chapter, _page) = (Array.FindIndex(Notebook.Chapters, c => Array.IndexOf(c.Pages, page) >= 0), page);
@@ -299,7 +296,7 @@ namespace GameProject {
         }
         /// <summary>A row of beads, with enough room around it for their shadows.</summary>
         static void Beads(float spacing) {
-            Horizontal row = LooseRow.Push();
+            Horizontal row = Horizontal.Push();
             row.Spacing = spacing;
             row.Padding = 14f;
         }
@@ -384,17 +381,15 @@ namespace GameProject {
         readonly Bindings _all = new();
         readonly Bindings _pointer = new() {
             ButtonInteraction = _never, FocusPrev = _never, FocusNext = _never, Back = _never, OpenKeyboard = _never,
-            MoveLeft = _never, MoveRight = _never, MoveUp = _never, MoveDown = _never,
+            MoveLeft = _never, MoveRight = _never, MoveUp = _never, MoveDown = _never, PrevPage = _never, NextPage = _never,
         };
         readonly ICondition _toggle = new KeyboardCondition(Keys.O);
         readonly ICondition _read = new KeyboardCondition(Keys.N);
         readonly Previews _previews;
         readonly Notebook _notebook;
+        static readonly Page[] _pages = [.. Notebook.Chapters.SelectMany(c => c.Pages)];
         int _chapter;
         Page _page;
         float _awake, _shown;
-        readonly Swipe _swipe = new();
-        /// <summary>How far to the right the chapter is from where it belongs.</summary>
-        float _slide;
     }
 }

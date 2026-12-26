@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Added
 
 - Swipe sideways to switch between the chapters of the notebook, or between its pages.
+- `Page Up` and `Page Down` do the same with a keyboard.
 
 ### Fixed
 
