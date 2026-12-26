@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Creatures disappeared near the edges of the screen while part of them was still in view.
+- Some creatures went missing when zoomed far out.
+
 ## [1.16.0] - 2026-12-25
 
 ### Added

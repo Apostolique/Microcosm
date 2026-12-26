@@ -163,7 +163,7 @@ namespace GameProject {
 
         void Shape() {
             float length = Length, change = Ease(_change);
-            Radius = length * 0.9f;
+            Radius = length * 1.3f;
             _body.Rest = length;
             _body.Girth = Wide;
             _body.Bend(Position, Heading, length, change * (0.1f * MathF.Sin(_time * 0.7f + _seed) + 0.05f * _spin));

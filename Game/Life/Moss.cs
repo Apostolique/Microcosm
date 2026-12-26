@@ -38,7 +38,8 @@ namespace GameProject {
             _leaf = new Leaf(length, length * Rng.Range(0.12f, 0.16f), Rng.Range(-0.5f, 0.5f), Rng.Next() < 0.25f ? 0.64f : 0.88f);
             _tilt = Rng.Range(-26f, 26f);
             _phase = Rng.Next() * 9f;
-            Radius = length * 0.6f;
+            // `Center` is closer to the root.
+            Radius = length * 0.85f;
         }
         public override string Name => "Moss leaf";
         public override float GoodView => 300f;
@@ -79,7 +80,7 @@ namespace GameProject {
             for (int i = 0; i < _roots.Length; i++) {
                 _roots[i] = new Vector4(Rng.Range(0.84f, 0.99f), (i % 2 == 0 ? 1f : -1f) * Rng.Range(0.2f, 1.5f), Rng.Range(260f, 620f), Rng.Next() * 20f);
             }
-            Radius = _length * 0.9f;
+            Radius = _length * 0.5f + 640f;
         }
         public override string Name => "Moss";
         public override float GoodView => 700f;

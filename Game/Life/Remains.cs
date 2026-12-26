@@ -22,7 +22,8 @@ namespace GameProject {
             _body = new Body(body);
             _width = (float[])body.Width.Clone();
             _origin = body.Spine[0];
-            Radius = body.Length * 0.6f + 60f;
+            // `Center` goes from one end to the other, and the grains drift off.
+            Radius = body.Length + 90f;
             _time = 12f + body.Length * 0.13f;
             _wide = 0f;
             foreach (float w in _width) _wide = MathF.Max(_wide, w);

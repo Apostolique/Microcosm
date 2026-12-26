@@ -10,7 +10,7 @@ namespace GameProject {
             Z = z;
             Heading = Rng.Angle();
             _full = Rng.Range(210f, 290f);
-            Radius = _length * 0.6f;
+            Radius = _length * 0.6f + 40f;
             _seed = Rng.Next() * 20f;
             for (int i = 0; i < _spots.Length; i++) {
                 Vector2 d = Rng.Disc();
@@ -56,6 +56,8 @@ namespace GameProject {
                 w.Add(new Loxodes(World.Home(Position - Direction * _length * 0.5f), Z) { Heading = Heading, Energy = Energy, _fission = new(Fission.Born), _full = _full, _seed = _seed, _spots = _spots, _time = _time, _bend = _bend, _speed = _speed });
                 Position += Direction * _length * 0.5f;
             }
+            // What it swallows sticks out for a while.
+            Radius = _length * 0.6f + 40f;
             _timer -= dt;
             if (_timer < 0f) {
                 bool back = _go > 0f && Rng.Next() < 0.3f;
@@ -152,7 +154,7 @@ namespace GameProject {
             Heading = Rng.Angle();
             _jumper = jumper;
             _full = jumper ? Rng.Range(24f, 32f) : Rng.Range(46f, 60f);
-            Radius = _length;
+            Radius = _length + 11f;
             _seed = Rng.Next() * 20f;
             _timer = Rng.Range(0f, 3f);
         }
@@ -233,6 +235,7 @@ namespace GameProject {
                 w.Add(new SmallCiliate(World.Home(Position - Direction * _length * 0.5f), Z, _jumper) { Heading = Heading, Energy = Energy, _fission = new(Fission.Born), _full = _full, _seed = _seed, _roll = _roll });
                 Position += Direction * _length * 0.5f;
             }
+            Radius = _length + 11f;
             _timer -= dt;
             if (_jumper) {
                 if (_timer < 0f && !_fission.Going) {

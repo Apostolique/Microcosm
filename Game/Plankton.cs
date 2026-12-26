@@ -150,7 +150,7 @@ namespace GameProject {
             float smallest = 0.16f / c.Detail;
             for (int i = 0; i < _items.Length; i++) {
                 ref Item b = ref _items[i];
-                if (b.Dead || b.Size < smallest || !c.Visible(b.Position, b.Size * 4f, b.Z)) continue;
+                if (b.Dead || b.Size < smallest || !c.Visible(b.Position, b.Size * 7f, b.Z)) continue;
                 Vector3 at = c.At(b.Position, b.Z);
                 var axis = new Vector2(MathF.Cos(b.Angle), MathF.Sin(b.Angle));
                 Ink ink = Tints[b.Tint];

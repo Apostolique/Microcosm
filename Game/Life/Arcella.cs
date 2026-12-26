@@ -10,7 +10,7 @@ namespace GameProject {
             Heading = Rng.Angle();
             _size = Rng.Range(26f, 40f);
             _age = age;
-            Radius = _size * 1.8f;
+            Radius = _size * 2.4f;
             _seed = Rng.Next() * 20f;
             for (int i = 0; i < _fingers.Length; i++) _fingers[i] = new Finger { Angle = Rng.Range(-1.2f, 1.2f), Phase = Rng.Next(), Length = Rng.Range(0.5f, 0.9f) };
         }

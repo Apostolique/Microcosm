@@ -323,7 +323,7 @@ namespace GameProject {
             Position = anchor;
             Z = z;
             Heading = heading;
-            Radius = 230f;
+            Radius = 250f;
             int n = 4 + Rng.Int(4);
             for (int i = 0; i < n; i++) Sprout(heading + (i - (n - 1) * 0.5f) * 0.34f + Rng.Range(-0.1f, 0.1f), 1f);
         }

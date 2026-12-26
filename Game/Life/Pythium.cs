@@ -15,7 +15,6 @@ namespace GameProject {
             Z = z;
             Heading = facing;
             _grown = grown;
-            Radius = 330f;
             _threads = new Thread[7 + Rng.Int(4)];
             for (int i = 0; i < _threads.Length; i++) {
                 float across = (i + 0.5f) / _threads.Length * 2f - 1f, angle = facing + across * 1.35f + Rng.Bell() * 0.15f;
@@ -30,6 +29,8 @@ namespace GameProject {
                 _twigs[i] = Grow(from.Points[at], MathF.Atan2(d.Y, d.X) + (i % 2 == 0 ? 1f : -1f) * Rng.Range(0.5f, 1.1f), Rng.Range(30f, 95f), false);
                 _twigs[i].Start = at / (from.Points.Length - 1f);
             }
+            // `Center` can be on a sac on the other side.
+            Radius = 180f + MathF.Max(Longest(_threads), Longest(_twigs));
             int sacs = 0;
             foreach (ref Thread t in _threads.AsSpan()) if (t.Bears) sacs++;
             _sacs = new Sac[sacs];
@@ -56,6 +57,11 @@ namespace GameProject {
             public bool Bears;
             /// <summary>Where it leaves its parent, from 0 to 1.</summary>
             public float Start;
+        }
+        static float Longest(Thread[] threads) {
+            float far = 0f;
+            foreach (Thread t in threads) foreach (Vector3 p in t.Points) far = MathF.Max(far, new Vector2(p.X, p.Y).Length());
+            return far;
         }
         static Thread Grow(Vector3 at, float angle, float length, bool bears) {
             var p = new Vector3[12];
@@ -310,7 +316,7 @@ namespace GameProject {
                         s.Turn = Rng.Bell() * 2.6f;
                     }
                     if (_food != null && s.Drawn) {
-                        Vector2 d = food - s.At;
+                        Vector2 d = World.Delta(s.At, food);
                         if (d.LengthSquared() < 900f) s.Left = MathF.Min(s.Left, 1.5f);
                         s.Angle += Math.Clamp(MathHelper.WrapAngle(MathF.Atan2(d.Y, d.X) - s.Angle), -1f, 1f) * 1.6f * dt;
                     }
@@ -318,9 +324,10 @@ namespace GameProject {
                     s.Angle += (s.Turn + 1.6f * MathF.Sin(_age * 7f + s.Seed * 50f)) * dt;
                     s.Z = Math.Clamp(s.Z + MathF.Sin(_age * (0.3f + s.Seed) + s.Seed * 70f) * 9f * dt, -World.Depth, World.Depth);
                 }
-                s.At += (new Vector2(MathF.Cos(s.Angle), MathF.Sin(s.Angle)) * s.Speed + flow) * dt;
+                // The ones that go too far come back around, like everything else.
+                s.At = World.Delta(Vector2.Zero, s.At + (new Vector2(MathF.Cos(s.Angle), MathF.Sin(s.Angle)) * s.Speed + flow) * dt);
             }
-            Radius = MathF.Min(MathF.Sqrt(far) + 20f, World.Size * 0.48f);
+            Radius = MathF.Min(MathF.Sqrt(far), World.Size * 0.5f) + 24f;
             if (any) return;
             Gone = true;
             if (w.Count<Pythium>() < 3) Genesis.Sprout(w, Position, 0f);

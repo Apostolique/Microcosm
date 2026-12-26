@@ -163,8 +163,7 @@ namespace GameProject {
                 t.New = false;
                 _nodes.Add(node);
                 t.From = _nodes.Count - 1;
-                float reach = node.At.Length();
-                if (reach + 40f > Radius) Radius = reach + 40f;
+                _reach = MathF.Max(_reach, node.At.Length());
 
                 if (_nodes.Count > _limit || (t.Order > 0 && Rng.Next() < 0.035f)) {
                     if (_heads.Count < 11 && (_heads.Count == 0 || Rng.Next() < 0.6f)) {
@@ -183,6 +182,8 @@ namespace GameProject {
                 h.Grown = MathF.Min(h.Grown + dt / 60f, 1f);
                 _heads[i] = h;
             }
+            // The heads stick out, and `Center` is on one of them.
+            Radius = _reach + _look.Length() + 45f;
         }
 
         public override void Draw(Canvas c) {
@@ -269,6 +270,7 @@ namespace GameProject {
         readonly List<Head> _heads = [];
         readonly int _limit;
         Vector2 _look;
+        float _reach;
         static readonly Ink _wall = new(0.76f, 0.76f, 0.64f), _spore = new(0.42f, 0.52f, 0.3f);
     }
 }

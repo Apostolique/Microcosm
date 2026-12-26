@@ -16,7 +16,6 @@ namespace GameProject {
             Heading = Rng.Angle();
             _size = round ? Rng.Range(34f, 42f) : Rng.Range(70f, 94f);
             _oval = Oval;
-            Radius = _length * 1.1f;
             _seed = Rng.Next() * 20f;
             _flip = Rng.Next() < 0.5f;
             _roll = _flip ? MathF.PI : 0f;
@@ -187,6 +186,7 @@ namespace GameProject {
         float Oval(float s) => Round ? MathF.Pow(MathF.Max(MathF.Sin(MathF.PI * MathF.Pow(s, 0.92f)), 0f), 0.52f)
             : MathF.Pow(MathF.Max(MathF.Sin(MathF.PI * MathF.Pow(s, 0.9f)), 0f), 0.5f) * (0.9f + 0.1f * MathF.Sin(MathF.PI * s));
         void Shape() {
+            Radius = _size * _fission.Long * 1.1f;
             (float sin, float cos) = MathF.SinCos(_roll);
             // The back is round and the belly is flat, which shows from the side.
             _body.Bend(Position, Heading, _length, sin * 0.75f);

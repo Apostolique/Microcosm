@@ -10,7 +10,7 @@ namespace GameProject {
             Heading = Rng.Angle();
             _length = Rng.Range(66f, 98f);
             _seed = Rng.Next() * 20f;
-            Radius = _length * 1.2f;
+            Radius = _length * 1.4f;
             _body.Flatness = 0.85f;
             for (int i = 0; i < _threads.Length; i++) _threads[i] = new Vector3(Rng.Range(-0.9f, 0.9f), Rng.Next(), Rng.Range(0.35f, 0.8f));
             Shape();

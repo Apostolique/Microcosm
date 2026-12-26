@@ -324,7 +324,7 @@ namespace GameProject {
         void Shape() {
             _body.Rest = _length;
             _body.Girth = _width;
-            Radius = _length * 0.8f;
+            Radius = _length * 0.8f + _behind;
             if (_shed == null) _slim = MathF.Min(_slim + 0.0004f, 1f);
             float squash = 0.025f * MathF.Sin(_walked / Stride * 1.6f);
             float look = 0.3f * MathF.Sin(_time * 0.5f + _seed) * MathF.Sin(_time * 0.23f) * (_molt > 0f ? MathF.Min(_out / _length, 1f) * (_shed == null ? 0f : 0.5f) : 1f);

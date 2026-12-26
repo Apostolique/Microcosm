@@ -38,7 +38,7 @@ namespace GameProject {
     public sealed class Geometry : IDisposable {
         public const int LayerCount = 5;
         public const int KindCount = (int)Kind.Glow + 1;
-        const int MaxVertices = 262144;
+        const int MaxVertices = 524288;
 
         public Geometry(GraphicsDevice gd) {
             _gd = gd;
@@ -58,7 +58,9 @@ namespace GameProject {
             _ => new Vector4(Blur[2] * scale, Blur[3] * scale, 1e9f, 0f),
         };
 
-        public void Clear(float cocPerUm, float blurScale) {
+        /// <param name="halfView">From the center of the view to its edges, in micrometers.</param>
+        public void Clear(float cocPerUm, float blurScale, Vector2 halfView) {
+            _edge = halfView;
             VertexCount = 0;
             _uploaded = false;
             Array.Clear(_counts);
@@ -74,6 +76,7 @@ namespace GameProject {
             return Quad(kind, mask, a, b, c, d);
         }
         public bool Quad(Kind kind, int mask, in SpecimenVertex a, in SpecimenVertex b, in SpecimenVertex c, in SpecimenVertex d) {
+            if (Outside(a.Position.X, b.Position.X, c.Position.X, d.Position.X, _edge.X) || Outside(a.Position.Y, b.Position.Y, c.Position.Y, d.Position.Y, _edge.Y)) return true;
             if (VertexCount + 4 > MaxVertices) return false;
             if (VertexCount + 4 > _vertices.Length) Array.Resize(ref _vertices, _vertices.Length * 2);
             int v = VertexCount;
@@ -87,6 +90,9 @@ namespace GameProject {
             }
             return true;
         }
+
+        /// <summary>Big things have most of their quads out of view, and those would fill the frame.</summary>
+        static bool Outside(float a, float b, float c, float d, float edge) => a > edge && b > edge && c > edge && d > edge || a < -edge && b < -edge && c < -edge && d < -edge;
 
         /// <summary>The layers that something between two distances from the focal plane can show up in.</summary>
         public int LayersOf(float zMin, float zMax) {
@@ -177,5 +183,6 @@ namespace GameProject {
         DynamicIndexBuffer _ib;
         bool _uploaded;
         float _coc, _b1, _b2, _b3;
+        Vector2 _edge;
     }
 }

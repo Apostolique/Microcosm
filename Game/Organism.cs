@@ -6,8 +6,10 @@ namespace GameProject {
         public Vector2 Position;
         public float Z;
         public float Heading;
-        /// <summary>Reaches past everything it draws.</summary>
+        /// <summary>Reaches past everything it draws, measured from `Center`.</summary>
         public float Radius = 50f;
+        /// <summary>The same, for something whose `Radius` has to say how big it is instead.</summary>
+        public virtual float Extent => Radius;
         public bool Gone;
         /// <summary>From 0, starved, to about 1. Everyone spends it, and gets it back from light or from food.</summary>
         public float Energy = Rng.Range(0.5f, 0.95f);

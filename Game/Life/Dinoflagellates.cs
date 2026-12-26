@@ -280,7 +280,7 @@ namespace GameProject {
             _seed = Rng.Int(9999);
             _spin = Rng.Range(-0.04f, 0.04f);
             _lean = Rng.Range(-0.25f, 0.25f);
-            Radius = _size * 1.2f;
+            Radius = _size * 1.2f + 8f;
         }
         public override string Name => "Pyrocystis lunula";
         public override float GoodView => _size * 2.7f;

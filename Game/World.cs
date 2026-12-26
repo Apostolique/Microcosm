@@ -117,7 +117,7 @@ namespace GameProject {
                 Organism o = Organisms[i];
                 o.Owed += dt;
                 Vector2 d = Delta(camera, o.Center);
-                float margin = o.Radius + 80f;
+                float margin = o.Extent + 80f;
                 bool near = MathF.Abs(d.X) < halfView.X + margin && MathF.Abs(d.Y) < halfView.Y + margin;
                 if (!near && (i + _tick) % 5 != 0) continue;
                 float step = MathF.Min(o.Owed, 0.25f);
@@ -252,7 +252,7 @@ namespace GameProject {
             }
         }
         static void Draw(Canvas c, Organism o, Vector2 center, Vector2 at) {
-            if (!c.Sees(at, o.Radius, o.Z)) return;
+            if (!c.Sees(at, o.Extent, o.Z)) return;
             c.Around(center, at);
             c.Fade = 1f - o.Melted;
             o.Draw(c);

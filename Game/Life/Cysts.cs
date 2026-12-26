@@ -42,6 +42,7 @@ namespace GameProject {
 
         public override string Name => "Ciliate cysts";
         public override float GoodView => MathF.Max(Radius * 3.4f, 200f);
+        public override float Extent => Radius + 4f;
 
         public override void Update(World w, float dt) {
             _time += dt;
@@ -102,7 +103,7 @@ namespace GameProject {
             _on = on;
             Position = on.Position;
             Z = 0f;
-            Radius = on.Radius * 0.6f + 330f;
+            Radius = 0f;
             _points = new Vector3[threads * Joints];
             float way = Rng.Angle();
             for (int i = 0; i < threads; i++) {
@@ -112,6 +113,7 @@ namespace GameProject {
                 p -= new Vector2(MathF.Cos(a), MathF.Sin(a)) * (step * Joints * 0.5f);
                 for (int k = 0; k < Joints; k++) {
                     _points[i * Joints + k] = new Vector3(p, Math.Clamp(z + rise * (k - Joints / 2), -38f, 38f));
+                    Radius = MathF.Max(Radius, p.Length() + 4f);
                     p += new Vector2(MathF.Cos(a), MathF.Sin(a)) * step;
                     a += bend + Rng.Bell() * 0.08f;
                     bend += more;

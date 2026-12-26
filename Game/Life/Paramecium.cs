@@ -182,7 +182,7 @@ namespace GameProject {
 
         void Shape() {
             float length = _length * MathF.Min(_grown, 1.25f) * (1f + 0.12f * _split);
-            Radius = length * 0.6f;
+            Radius = length * 0.55f + 20f;
             _body.Girth = (Green ? 0.205f : 0.142f) * _length;
             float wide = _body.Girth * MathF.Pow(MathF.Min(_grown, 1.2f), 0.6f);
             if (_folded) _body.Hinge(Position, _hold.Out, length * _hold.Shrink, _hold.Bend, _flip);

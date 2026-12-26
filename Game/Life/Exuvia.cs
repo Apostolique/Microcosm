@@ -9,7 +9,7 @@ namespace GameProject {
             Position = from.Position;
             Z = from.Z;
             Heading = from.Heading;
-            Radius = from.Radius;
+            Radius = from.Radius + width;
             _body = new Body(body) { Left = (float[])body.Left.Clone(), Right = (float[])body.Right.Clone() };
             _wide = (float[])body.Width.Clone();
             _limbs = (Tardigrade.Limb[])limbs.Clone();

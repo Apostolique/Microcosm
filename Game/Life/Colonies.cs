@@ -67,7 +67,7 @@ namespace GameProject {
             bool splits = Kind != Kin.Synura;
             if (_grown < 1f) _grown = MathF.Min(_grown + dt / 260f, 1f);
             else if (splits) _ripe += dt / 420f;
-            Radius = Size * 1.5f + 14f;
+            Radius = Size * 1.5f + 18f;
             int most = Kind == Kin.Gonium ? 7 : 9;
             if (_ripe >= 1f) Release(w);
             else if (_grown < 0.9f && !w.InView(Position, 200f) && Rng.Chance(0.04f, dt) && w.Count<Colony>(o => o.Kind == Kind) > most) Gone = true;

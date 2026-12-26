@@ -9,7 +9,7 @@ namespace GameProject {
             Z = z;
             Heading = Rng.Angle();
             _size = Rng.Range(21f, 34f);
-            Radius = _size + 110f;
+            Radius = _size + 112f;
             _needles = new Needle[46];
             for (int i = 0; i < _needles.Length; i++) {
                 float up = Rng.Range(-0.85f, 0.85f);
@@ -30,6 +30,9 @@ namespace GameProject {
         public override void Outline(Contacts c) => c.Add(Position, _size, Z, _size);
         public override float Grip => 6f;
 
+        /// <summary>It swells up around a big meal.</summary>
+        float Swollen => MathF.Max(_size, _gut.Largest + 2f);
+
         struct Needle {
             public float Angle, Up, Length, Phase;
         }
@@ -47,6 +50,7 @@ namespace GameProject {
             Heading += 0.012f * MathF.Sin(_time * 0.05f + _size) * dt;
             Position += (Direction * 0.7f + w.Flow(Position, Z) * 0.25f) * dt;
             _gut.Update(dt);
+            Radius = Swollen + 112f;
             // It can wait for a very long time, so it goes hungry without dying.
             Energy = MathF.Max(Energy - dt / 700f, 0.1f);
             _look -= dt;
@@ -61,8 +65,7 @@ namespace GameProject {
 
         public override void Draw(Canvas c) {
             Vector3 at = c.At(Position, Z);
-            // It swells up around a big meal.
-            float size = MathF.Max(_size, _gut.Largest + 2f);
+            float size = Swollen;
             Span<Vector3> line = stackalloc Vector3[3];
             for (int i = 0; i < _needles.Length; i++) {
                 ref Needle n = ref _needles[i];

@@ -15,7 +15,6 @@ namespace GameProject {
             _full = Rng.Range(290f, 370f);
             _seed = Rng.Next() * 20f;
             _roll = Rng.Angle();
-            Radius = _full * 0.75f;
             for (int i = 0; i < _grains.Length; i++) {
                 Vector2 d = Rng.Disc();
                 _grains[i] = new Vector4(MouthAt + 0.02f + 0.24f * (Rng.Next() + Rng.Next()), d.X * 0.9f, d.Y * 0.9f, 0.85f + 1.7f * MathF.Pow(Rng.Next(), 2f));
@@ -294,6 +293,7 @@ namespace GameProject {
         static readonly Func<float, float> _rump = v => Profile(MouthAt + (1f - MouthAt) * v);
 
         void Shape() {
+            Radius = _full * 0.75f;
             Span<float> turn = stackalloc float[_body.N];
             float joint = MouthAt * Front;
             float lift = 9f * MathF.Sin(_time * 0.8f + _seed) + 5f * MathF.Sin(_time * 1.9f);

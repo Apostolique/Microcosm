@@ -39,6 +39,8 @@ namespace GameProject {
         }
 
         public readonly float Thickness;
+        // Some pieces stick out.
+        public override float Extent => Radius * 1.25f;
 
         struct Part {
             public Vector2 Offset;

@@ -9,7 +9,7 @@ namespace GameProject {
             Z = z;
             Heading = Rng.Angle();
             _size = Rng.Range(120f, 185f);
-            Radius = _size * 1.1f;
+            Radius = _size * 1.03f + 16f;
             _axis = Vector3.Normalize(new Vector3(Rng.Bell(), Rng.Bell(), Rng.Bell() + 0.3f));
             _turn = Rng.Angle();
             int n = (int)(_size * 4.4f);
@@ -175,7 +175,8 @@ namespace GameProject {
         }
         void Measure() {
             Position = _chain[_n / 2];
-            Radius = _step * _n * 0.6f + 10f;
+            // `Center` is closer to the front.
+            Radius = _step * _n * 0.82f + 10f;
         }
 
         const int Nodes = 28;
@@ -497,7 +498,7 @@ namespace GameProject {
             _length = Rng.Range(48f, 72f);
             _body.Rest = _length;
             _body.Girth = _length * 0.115f;
-            Radius = _length * 1.1f;
+            Radius = _length * 1.3f;
             _seed = Rng.Next() * 20f;
             for (int i = 0; i < _plastids.Length; i++) {
                 Vector2 d = Rng.Disc();

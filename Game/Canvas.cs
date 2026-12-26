@@ -27,7 +27,7 @@ namespace GameProject {
             _focus = scope.Focus + scope.Rack;
             HalfView = new Vector2(width, height) * 0.5f / _ppm;
             _cone = scope.Cone;
-            G.Clear(_cone * _ppm, Renderer.BlurScale(Math.Min(width, height)));
+            G.Clear(_cone * _ppm, Renderer.BlurScale(Math.Min(width, height)), HalfView);
             _halfFrom = Geometry.Blur[1] * Renderer.BlurScale(Math.Min(width, height));
             _renderer.Amoebas.Clear();
         }
@@ -127,7 +127,7 @@ namespace GameProject {
 
         public void Amoeba(Vector3 at, float size, in Ink ink, Vector4 p, Vector4[] nodes) {
             int vertex = Plate(Kind.Amoeba, at, size, Vector2.UnitX, ink, p, 0f, size);
-            _renderer.Amoebas.Add(new Renderer.AmoebaShape { Vertex = vertex, Nodes = nodes });
+            if (G.VertexCount > vertex) _renderer.Amoebas.Add(new Renderer.AmoebaShape { Vertex = vertex, Nodes = nodes });
         }
 
         /// <summary>One straight piece of a tube. The arc lengths keep the pattern continuous from one piece to the next.</summary>

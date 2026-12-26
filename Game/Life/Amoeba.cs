@@ -11,7 +11,7 @@ namespace GameProject {
             Position = position;
             Z = z;
             Heading = Rng.Angle();
-            Radius = 280f;
+            Radius = 300f;
             for (int i = 0; i < Count; i++) {
                 _nodes[i].Size = 0f;
                 _nodes[i].Goal = 0f;
