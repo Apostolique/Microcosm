@@ -122,6 +122,10 @@ namespace GameProject {
         }
         const int Joints = 13;
 
+        public override string Label => "Threads of bacteria and fungi";
+        internal override bool Backdrop => true;
+        public override float GoodView => 300f;
+
         public override void Update(World w, float dt) {
             _time += dt;
             Position = _on.Position;

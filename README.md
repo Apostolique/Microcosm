@@ -105,7 +105,7 @@ In the browser it's off until you turn it on in the settings. The parts it's mad
 | Drag, `WASD`, arrows | Move the stage |
 | Scroll | Zoom |
 | `Shift` + scroll, `Q`, `E` | Focus up and down |
-| Click | Follow an organism |
+| Click | See what something is, and follow it |
 | `Tab` | Go to the next species |
 | `X` | Next sample (pond, seawater, moss) |
 | `1` `2` `3` `4` `5` | Brightfield, DIC, darkfield, fluorescence, phase contrast |
@@ -123,7 +123,7 @@ In the browser it's off until you turn it on in the settings. The parts it's mad
 | `F11` | Fullscreen |
 | `Esc` | Quit (desktop only) |
 
-On a touch screen, one finger drags, a tap follows, and two fingers zoom. Touching the screen brings up buttons for the light, the next species, the focus, pictures, the notebook, and the settings. `Tour` hides the buttons and starts the auto tour. Swipe sideways in the notebook to switch between its chapters, or to the next species when a page is open. With a mouse, the `Photo`, `Notebook`, and `Settings` buttons show up in the corner when you move it.
+On a touch screen, one finger drags, a tap says what something is and follows it, and two fingers zoom. Touching the screen brings up buttons for the light, the next species, the focus, pictures, the notebook, and the settings. `Tour` hides the buttons and starts the auto tour. Swipe sideways in the notebook to switch between its chapters, or to the next species when a page is open. With a mouse, the `Photo`, `Notebook`, and `Settings` buttons show up in the corner when you move it.
 
 Hold a finger or the mouse button still for half a second to hide the buttons, and do it again to bring them back. They stay hidden while you move around, zoom, and follow things. `Hide buttons` in the settings does the same.
 

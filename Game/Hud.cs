@@ -148,7 +148,7 @@ namespace GameProject {
             ("Drag, WASD", "move the stage"),
             ("Scroll", "zoom"),
             ("Shift + scroll, Q E", "focus up and down"),
-            ("Click", "follow an organism"),
+            ("Click", "see what something is, and follow it"),
             ("Click and hold", "hide or show the buttons"),
             ("Tab", "next species"),
             ("X", "next sample"),
@@ -168,7 +168,7 @@ namespace GameProject {
         static readonly (string Key, string Does)[] Fingers = [
             ("Drag", "move the stage"),
             ("Pinch", "zoom"),
-            ("Tap", "follow an organism"),
+            ("Tap", "see what something is, and follow it"),
             ("+ and -", "focus up and down"),
             ("Light", "change the light"),
             ("Next", "next species"),

@@ -49,6 +49,8 @@ namespace GameProject {
         public static readonly float[] Blur = [0f, 5f, 18f, 52f];
 
         public int VertexCount { get; private set; }
+        /// <summary>Gets the quads instead of the screen while there's one.</summary>
+        public Probe Probe;
 
         public static Vector4 LayerRange(int layer, float scale) => layer switch {
             0 => new Vector4(-1f, 0f, Blur[1] * scale, 0f),
@@ -77,6 +79,10 @@ namespace GameProject {
         }
         public bool Quad(Kind kind, int mask, in SpecimenVertex a, in SpecimenVertex b, in SpecimenVertex c, in SpecimenVertex d) {
             if (Outside(a.Position.X, b.Position.X, c.Position.X, d.Position.X, _edge.X) || Outside(a.Position.Y, b.Position.Y, c.Position.Y, d.Position.Y, _edge.Y)) return true;
+            if (Probe != null) {
+                Probe.Quad(kind, a, b, c, d);
+                return true;
+            }
             if (VertexCount + 4 > MaxVertices) return false;
             if (VertexCount + 4 > _vertices.Length) Array.Resize(ref _vertices, _vertices.Length * 2);
             int v = VertexCount;

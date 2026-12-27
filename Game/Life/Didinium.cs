@@ -315,6 +315,8 @@ namespace GameProject {
             }
             Gone = _age > 34f;
         }
+        public override string Label => "Trichocysts of a Paramecium";
+        internal override bool Backdrop => true;
         public override void Draw(Canvas c) {
             Vector3 at = c.At(Position, Z);
             float fade = Math.Clamp((34f - _age) / 16f, 0f, 1f);

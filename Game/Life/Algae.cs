@@ -328,6 +328,7 @@ namespace GameProject {
         public override float Girth => _width;
         public override float HalfLength => _length * 0.5f;
         public override string Name => _long ? "Pinnularia viridis" : "Navicula";
+        public override string Label => _empty ? $"{Name}, empty shell" : Name;
         public override float Weight => _long ? 1.5f : 0.7f;
         public override void Outline(Contacts c) {
             int n = _long ? 4 : 2;

@@ -39,6 +39,8 @@ namespace GameProject {
         }
 
         public readonly float Thickness;
+        public override string Label => "Debris";
+        internal override bool Backdrop => true;
         // Some pieces stick out.
         public override float Extent => Radius * 1.25f;
 
@@ -84,6 +86,7 @@ namespace GameProject {
             _size = radius;
             Radius = radius * 1.1f;
         }
+        public override string Label => "Air bubble";
         public override float Weight => 1000f;
         public override void Outline(Contacts c) => c.Add(Position, _size, Z, _size);
         public override void Update(World w, float dt) => Position += w.Flow(Position, Z) * dt * 0.4f;

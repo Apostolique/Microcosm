@@ -17,6 +17,7 @@ namespace GameProject {
     /// `--menu &lt;settings, help, or buttons&gt;` puts that on the shots, and `--phone &lt;density&gt;` lays it out for fingers.
     /// `--feed &lt;species&gt;[:distance]` puts one of those in front of the mouth of what's in view.
     /// `--listen &lt;file&gt;` saves what that sounds like.
+    /// `--tap &lt;pixels&gt;` taps all over the shots, that far apart, and prints what's there.
     /// </summary>
     public sealed class DevOptions {
         public string ShotFolder, Photo;
@@ -25,6 +26,7 @@ namespace GameProject {
         public float Warp;
         public string Until, Menu, Feed;
         public float Phone;
+        public int Tap;
         public int Width = 1920, Height = 1080;
         public int Seed = 7;
         public Point? At;
@@ -64,6 +66,8 @@ namespace GameProject {
                     o.Feed = args[++i];
                 } else if (args[i] == "--phone" && more) {
                     o.Phone = float.Parse(args[++i], CultureInfo.InvariantCulture);
+                } else if (args[i] == "--tap" && more) {
+                    o.Tap = int.Parse(args[++i], CultureInfo.InvariantCulture);
                 } else if (args[i] == "--listen" && more) {
                     o.Listen = args[++i];
                 } else if (args[i] == "--seed" && more) {

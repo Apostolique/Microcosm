@@ -8,10 +8,11 @@ using Microsoft.Xna.Framework.Input.Touch;
 namespace GameProject {
     /// <summary>Whoever is at the microscope: the player's hands, or the tour when nobody touches anything.</summary>
     public sealed class Operator {
-        public Operator(Microscope scope, World world, Hud hud) {
+        public Operator(Microscope scope, World world, Hud hud, Canvas canvas) {
             _scope = scope;
             _world = world;
             _hud = hud;
+            _canvas = canvas;
         }
 
         public bool Touring { get; private set; } = true;
@@ -133,11 +134,7 @@ namespace GameProject {
             } else if (wasHeld && !_dragged) {
                 touched = true;
                 if (_hud.Help) _hud.Help = false;
-                else {
-                    Organism picked = Pick(_scope.Position + fromCenter);
-                    picked?.Tapped(_world);
-                    Follow(picked);
-                }
+                else Tap(fromCenter, screen);
             } else {
                 _scope.Position += _glide * dt;
                 _glide *= MathF.Exp(-4.5f * dt);
@@ -221,7 +218,7 @@ namespace GameProject {
         /// <summary>The name of the subject, and what it's doing.</summary>
         public string Caption { get; private set; }
         void Describe(float dt) {
-            string name = Subject?.Name, what = name == null ? null : Subject.Moment(_world).What;
+            string name = Subject?.Label, what = name == null ? null : Subject.Moment(_world).What;
             // Some things are over in an instant, so they stay up long enough to read.
             _said += dt;
             if (name == _name && (what == _what || _what != null && _said < 3.5f)) {
@@ -263,15 +260,39 @@ namespace GameProject {
         public void Follow(Organism o, bool there = false) {
             Subject = o;
             _focusOffset = 0f;
+            _spot = Vector2.Zero;
             _glide = Vector2.Zero;
             if (o == null) return;
             // Close subjects are reached by moving the stage. Jumping across the drop would only smear.
             _chase = there ? 1f : 0f;
         }
 
+        /// <summary>Follows whatever is there, or nothing.</summary>
+        /// <param name="fromCenter">In micrometers, from the center of the view.</param>
+        public void Tap(Vector2 fromCenter, Screen screen) {
+            Probe probe = _canvas.Lower(_scope, screen.Width, screen.Height, _world.Time, _scope.Position + fromCenter, _scope.View * (screen.Touch ? 0.045f : 0.025f));
+            Organism picked = _world.Find(_canvas, probe, out Vector3 at, out bool blurry);
+            _canvas.Lift();
+            if (blurry) _hud.Notice("Too far out of focus to tell");
+            picked?.Tapped(_world);
+            Follow(picked);
+            if (picked == null) return;
+            if (picked is Mote) picked.Update(_world, 0f);
+            // The middle of something big can be so far away that the part that was tapped would leave the view.
+            Vector2 spot = new(at.X, at.Y);
+            if (World.Delta(picked.Center, spot).Length() < _scope.View * 0.45f) return;
+            _spot = Turn(World.Delta(picked.Position, spot), -picked.Heading);
+            _focusOffset = at.Z - picked.CenterZ;
+        }
+        static Vector2 Turn(Vector2 v, float a) {
+            (float sin, float cos) = MathF.SinCos(a);
+            return new Vector2(v.X * cos - v.Y * sin, v.X * sin + v.Y * cos);
+        }
+
         public void Track(float dt) {
+            if (Subject is Mote) Subject.Update(_world, dt);
             // What gets eaten or falls apart leaves something to look at.
-            if (Subject != null && Subject.Gone) Subject = Subject.Heir ?? Subject.Captor;
+            if (Subject != null && Subject.Gone) (Subject, _spot) = (Subject.Heir ?? Subject.Captor, Vector2.Zero);
             if (Subject != null && Subject.Gone) Subject = null;
 
             // Zooming keeps what's under the cursor in place.
@@ -283,7 +304,7 @@ namespace GameProject {
 
             if (Subject != null) {
                 _chase = MathF.Min(_chase + dt * 1.2f, 1f);
-                Vector2 d = World.Delta(_scope.Position, Subject.Center);
+                Vector2 d = World.Delta(_scope.Position, _spot == Vector2.Zero ? Subject.Center : Subject.Position + Turn(_spot, Subject.Heading));
                 _scope.Position += d * (1f - MathF.Exp(-dt * (0.4f + 3.2f * _chase)));
                 _scope.TargetFocus = Subject.CenterZ + _focusOffset;
             }
@@ -402,30 +423,19 @@ namespace GameProject {
             if (best == null) return null;
             return best;
         }
-        Organism Pick(Vector2 at) {
-            Organism best = null;
-            float least = 1f;
-            foreach (Organism o in _world.Organisms) {
-                if (o.Name == null) continue;
-                float reach = MathF.Min(o.GoodView * 0.33f, 90f) + _scope.View * 0.02f;
-                float d = World.Delta(at, o.Center).Length() / reach + MathF.Abs(o.CenterZ - _scope.Focus) * 0.008f;
-                if (d < least) {
-                    least = d;
-                    best = o;
-                }
-            }
-            return best;
-        }
 
         readonly Microscope _scope;
         World _world;
         readonly Hud _hud;
+        readonly Canvas _canvas;
         readonly Queue<Type> _visited = new();
         readonly HashSet<string> _passed = [];
         /// <summary>When the tour last showed each kind of moment.</summary>
         readonly Dictionary<(Type, string), float> _shown = [];
         readonly Dictionary<Type, float> _met = [];
         string _name, _what;
+        /// <summary>The part of the subject to look at when that isn't its center, from its position and turned along with it.</summary>
+        Vector2 _spot;
         Vector2 _lastMouse, _pressedAt, _glide, _zoomAt, _between;
         readonly List<Vector2> _fingers = new();
         bool _tourWhenIdle = true, _blocked, _dragged = true, _pinched, _held, _touched;

@@ -15,11 +15,16 @@ namespace GameProject {
         public float Detail;
         public Vector2 Camera;
         public Vector2 HalfView;
+        /// <summary>How many micrometers fit across the short side of the screen.</summary>
+        public float Span { get; private set; }
+        /// <summary>Depth of the focal plane.</summary>
+        public float Focus => _focus;
         /// <summary>1 to draw things as they are, 0 to leave them out.</summary>
         public float Fade = 1f;
 
         public void Begin(Microscope scope, int width, int height, float time) {
             Time = time;
+            Span = scope.View;
             _ppm = scope.PixelsPerUm(Math.Min(width, height));
             Detail = scope.PixelsPerUm(1080f);
             Camera = scope.Position;
@@ -31,6 +36,17 @@ namespace GameProject {
             _halfFrom = Geometry.Blur[1] * Renderer.BlurScale(Math.Min(width, height));
             _renderer.Amoebas.Clear();
         }
+        /// <summary>Looks at a small part of what `Begin` with the same microscope shows, to find out what's there. Call `Lift` after that.</summary>
+        /// <param name="slack">How far off the tap can be, in micrometers.</param>
+        public Probe Lower(Microscope scope, int width, int height, float time, Vector2 at, float slack) {
+            Begin(scope, width, height, time);
+            Camera = at;
+            Around(at, Vector2.Zero);
+            HalfView = new Vector2(slack + scope.View * 0.02f);
+            G.Clear(_cone * _ppm, Renderer.BlurScale(Math.Min(width, height)), HalfView);
+            return G.Probe = new Probe(slack, scope.View, _cone);
+        }
+        public void Lift() => G.Probe = null;
 
         public bool Visible(Vector2 position, float radius, float z) => Sees(World.Delta(Camera, position), radius, z);
         /// <summary>Same as `Visible`, for something that's already relative to the camera.</summary>
@@ -126,6 +142,7 @@ namespace GameProject {
         }
 
         public void Amoeba(Vector3 at, float size, in Ink ink, Vector4 p, Vector4[] nodes) {
+            G.Probe?.Amoeba(at, nodes);
             int vertex = Plate(Kind.Amoeba, at, size, Vector2.UnitX, ink, p, 0f, size);
             if (G.VertexCount > vertex) _renderer.Amoebas.Add(new Renderer.AmoebaShape { Vertex = vertex, Nodes = nodes });
         }

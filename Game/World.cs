@@ -241,15 +241,16 @@ namespace GameProject {
         public void Draw(Canvas c) {
             Plankton.Draw(c);
             Crowd.Draw(c);
-            foreach (Organism o in Organisms) {
-                Vector2 center = o.Center, near = Delta(c.Camera, center);
-                // A wide view reaches almost all the way around, so it can see both ends of something across the seam.
-                var far = new Vector2(near.X > 0f ? near.X - Size : near.X + Size, near.Y > 0f ? near.Y - Size : near.Y + Size);
-                Draw(c, o, center, near);
-                Draw(c, o, center, new Vector2(far.X, near.Y));
-                Draw(c, o, center, new Vector2(near.X, far.Y));
-                Draw(c, o, center, far);
-            }
+            foreach (Organism o in Organisms) Draw(c, o);
+        }
+        static void Draw(Canvas c, Organism o) {
+            Vector2 center = o.Center, near = Delta(c.Camera, center);
+            // A wide view reaches almost all the way around, so it can see both ends of something across the seam.
+            var far = new Vector2(near.X > 0f ? near.X - Size : near.X + Size, near.Y > 0f ? near.Y - Size : near.Y + Size);
+            Draw(c, o, center, near);
+            Draw(c, o, center, new Vector2(far.X, near.Y));
+            Draw(c, o, center, new Vector2(near.X, far.Y));
+            Draw(c, o, center, far);
         }
         static void Draw(Canvas c, Organism o, Vector2 center, Vector2 at) {
             if (!c.Sees(at, o.Extent, o.Z)) return;
@@ -258,6 +259,30 @@ namespace GameProject {
             o.Draw(c);
             c.Fade = 1f;
         }
+
+        /// <summary>Finds what's under the finger, or null when it's only water.</summary>
+        /// <param name="at">Where on it the tap landed, with its depth.</param>
+        /// <param name="blurry">Whether there's only something too far out of focus to tell.</param>
+        public Organism Find(Canvas c, Probe p, out Vector3 at, out bool blurry) {
+            Organism best = null;
+            float least = float.MaxValue, z = 0f;
+            foreach (Organism o in Organisms) {
+                if (o.Label == null) continue;
+                p.Start(o.Backdrop);
+                Draw(c, o);
+                // The small ones go before what they're in front of.
+                float cost = p.Cost + (o.Backdrop ? 1.2f : 0f) + 0.3f * MathF.Min(o.Radius / c.Span, 1f);
+                if (!p.Hit || cost >= least) continue;
+                (least, best, z) = (cost, o, p.Z);
+            }
+            best = Crowd.Find(c, p, ref least) ?? best;
+            best = Plankton.Find(c, p, ref least) ?? best;
+            at = new Vector3(c.Camera, c.Focus + z);
+            blurry = best == null && Crowd.Blurry(c, p);
+            return best?.PartAt(c.Camera);
+        }
+        /// <summary>What it costs to be small. It goes away once there's something to see.</summary>
+        internal static float Small(Canvas c, float size) => Math.Clamp(1.2f - 40f * size / c.Span, 0.1f, 1f);
 
         readonly Vector2[] _grid = new Vector2[GridX * GridY];
         Vector2 _gridCorner, _gridCell = Vector2.One;

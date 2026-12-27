@@ -42,6 +42,7 @@ namespace GameProject {
         }
 
         public override string Name => Eggs > 0 ? "Eggs of a tardigrade" : null;
+        public override string Label => Name ?? "Shed skin of a tardigrade";
         public override float GoodView => _width * 4.4f;
         public override Vector2 Center => World.Home(_body.Spine[_body.N * 7 / 10]);
         public override Moment Moment(World w) => _hatching > 0f ? new Moment(0.9f, "hatching") : default;

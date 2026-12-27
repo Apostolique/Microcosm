@@ -30,6 +30,7 @@ namespace GameProject {
 
         public readonly Kin Kind;
         public override string Name => _open > 0f ? null : Kind.ToString();
+        public override string Label => _open > 0f ? $"{Kind}, empty" : Name;
         float Size => _full * _grown;
         public override float GoodView => MathF.Max(Size * 4.2f, 60f);
         public override float Weight => _open > 0f ? 0f : 2f * _grown * _grown;

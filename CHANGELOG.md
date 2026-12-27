@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Click on bacteria, the tiny ciliates, debris, air bubbles, and everything else that didn't have a name to see what it is.
+
+### Changed
+
+- Clicking on any part of an organism selects it, not only the middle.
+- Clicking on the end of something long keeps that end in view.
+
 ## [1.17.1] - 2026-12-26
 
 ### Changed

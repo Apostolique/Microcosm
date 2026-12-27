@@ -63,7 +63,7 @@ namespace GameProject {
             _previews.Warm(_world);
             // Making these when the settings open would hold up a frame.
             for (int i = 0; i < _others.Length; i++) Slide((Sample)i);
-            _operator = new Operator(_scope, _world, _hud);
+            _operator = new Operator(_scope, _world, _hud, _canvas);
             _speaker = new Speaker(_sound);
             float next = 0f;
             for (float t = 0f; t < _options.Warp; t += 1f / 30f) {
@@ -391,6 +391,17 @@ namespace GameProject {
                 using FileStream file = File.Create(Path.Combine(_options.ShotFolder, $"{i:00}-{v[0]}-{v[1]}.png".Replace(',', '_')));
                 target.SaveAsPng(file, target.Width, target.Height);
                 Console.WriteLine($"{file.Name}: {_renderer.Geometry.VertexCount / 4} quads");
+                if (_options.Tap > 0) TapAround();
+            }
+        }
+        void TapAround() {
+            _device.Update(0f, _options.Width, _options.Height);
+            float ppm = _scope.PixelsPerUm(Math.Min(_options.Width, _options.Height));
+            for (int y = _options.Tap / 2; y < _options.Height; y += _options.Tap) {
+                for (int x = _options.Tap / 2; x < _options.Width; x += _options.Tap) {
+                    _operator.Tap(new Vector2(x - _options.Width * 0.5f, y - _options.Height * 0.5f) / ppm, _device);
+                    if (_operator.Subject != null) Console.WriteLine($"{x},{y}: {_operator.Subject.Label}");
+                }
             }
         }
 

@@ -43,6 +43,7 @@ namespace GameProject {
         }
 
         public override string Name => _age < _time ? _name : null;
+        public override string Label => Name ?? _name.Replace("dying", "remains");
         public override float GoodView => MathF.Max(_body.Length * 1.5f, 90f);
         public override Ink Tint => _soup;
         public override Vector2 Center => World.Home(Position + Delta(Leak));
@@ -177,6 +178,8 @@ namespace GameProject {
             Radius = dead.Radius;
             _spin = Rng.Bell() * 0.12f;
         }
+
+        public override string Label => $"{_skin.Name}, empty skin";
 
         public override void Update(World w, float dt) {
             _age += dt;

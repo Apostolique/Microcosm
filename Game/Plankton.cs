@@ -147,50 +147,70 @@ namespace GameProject {
         }
 
         public void Draw(Canvas c) {
-            float smallest = 0.16f / c.Detail;
-            for (int i = 0; i < _items.Length; i++) {
-                ref Item b = ref _items[i];
-                if (b.Dead || b.Size < smallest || !c.Visible(b.Position, b.Size * 7f, b.Z)) continue;
-                Vector3 at = c.At(b.Position, b.Z);
-                var axis = new Vector2(MathF.Cos(b.Angle), MathF.Sin(b.Angle));
-                Ink ink = Tints[b.Tint];
-                switch (b.Shape) {
-                    case Shape.Rod:
-                        c.Blob(at, 1.75f * b.Size, 0.62f * b.Size, axis, ink, 0.75f, 1.3f);
-                        break;
-                    case Shape.Pair: {
-                        var o = new Vector3(axis * 1.5f * b.Size, 0f);
-                        c.Blob(at + o, 1.55f * b.Size, 0.62f * b.Size, axis, ink, 0.75f, 1.3f);
-                        c.Blob(at - o, 1.55f * b.Size, 0.62f * b.Size, new Vector2(MathF.Cos(b.Angle + 0.3f), MathF.Sin(b.Angle + 0.3f)), ink, 0.75f, 1.3f);
-                        break;
-                    }
-                    case Shape.Sphere:
-                        c.Bead(at, 0.75f * b.Size, ink, 0.85f, 1.3f);
-                        if (b.Seed > 0.3f) c.Bead(at + new Vector3(axis * 1.35f * b.Size, 0f), 0.75f * b.Size, ink, 0.85f, 1.3f);
-                        break;
-                    case Shape.Spiral: {
-                        if (c.Detail < 1.2f) {
-                            c.Blob(at, 5f * b.Size, 0.5f, axis, ink, 0.4f, 0.8f);
-                            break;
-                        }
-                        Span<Vector3> p = stackalloc Vector3[15];
-                        var side = new Vector2(-axis.Y, axis.X);
-                        for (int k = 0; k < p.Length; k++) {
-                            float s = k / (p.Length - 1f) - 0.5f;
-                            p[k] = at + new Vector3(axis * s * 13f * b.Size + side * MathF.Sin(s * 19f - c.Time * 14f + b.Seed * 9f) * 1.05f, 0f);
-                        }
-                        c.Thread(p, 0.42f, 0.34f, ink, 1.2f, 1.6f);
-                        break;
-                    }
-                    case Shape.Speck:
-                        c.Blob(at, b.Size, b.Size * (0.55f + b.Seed * 0.4f), axis, ink, 0.35f + b.Size * 0.4f, 0.7f, 0f, 0.6f, (int)(b.Seed * 60f));
-                        break;
-                    default:
-                        c.Blob(at, b.Size * 1.3f, b.Size * 0.5f, axis, ink, 0.4f + b.Size * 0.3f, 0.5f, b.Seed * 0.7f, 0.8f, (int)(b.Seed * 60f));
-                        break;
+            for (int i = 0; i < _items.Length; i++) if (Shows(c, _items[i])) Draw(c, _items[i]);
+        }
+        static bool Shows(Canvas c, in Item b) => !b.Dead && b.Size * c.Detail >= 0.16f && c.Visible(b.Position, b.Size * 7f, b.Z);
+        static void Draw(Canvas c, in Item b) {
+            Vector3 at = c.At(b.Position, b.Z);
+            var axis = new Vector2(MathF.Cos(b.Angle), MathF.Sin(b.Angle));
+            Ink ink = Tints[b.Tint];
+            switch (b.Shape) {
+                case Shape.Rod:
+                    c.Blob(at, 1.75f * b.Size, 0.62f * b.Size, axis, ink, 0.75f, 1.3f);
+                    break;
+                case Shape.Pair: {
+                    var o = new Vector3(axis * 1.5f * b.Size, 0f);
+                    c.Blob(at + o, 1.55f * b.Size, 0.62f * b.Size, axis, ink, 0.75f, 1.3f);
+                    c.Blob(at - o, 1.55f * b.Size, 0.62f * b.Size, new Vector2(MathF.Cos(b.Angle + 0.3f), MathF.Sin(b.Angle + 0.3f)), ink, 0.75f, 1.3f);
+                    break;
                 }
+                case Shape.Sphere:
+                    c.Bead(at, 0.75f * b.Size, ink, 0.85f, 1.3f);
+                    if (b.Seed > 0.3f) c.Bead(at + new Vector3(axis * 1.35f * b.Size, 0f), 0.75f * b.Size, ink, 0.85f, 1.3f);
+                    break;
+                case Shape.Spiral: {
+                    if (c.Detail < 1.2f) {
+                        c.Blob(at, 5f * b.Size, 0.5f, axis, ink, 0.4f, 0.8f);
+                        break;
+                    }
+                    Span<Vector3> p = stackalloc Vector3[15];
+                    var side = new Vector2(-axis.Y, axis.X);
+                    for (int k = 0; k < p.Length; k++) {
+                        float s = k / (p.Length - 1f) - 0.5f;
+                        p[k] = at + new Vector3(axis * s * 13f * b.Size + side * MathF.Sin(s * 19f - c.Time * 14f + b.Seed * 9f) * 1.05f, 0f);
+                    }
+                    c.Thread(p, 0.42f, 0.34f, ink, 1.2f, 1.6f);
+                    break;
+                }
+                case Shape.Speck:
+                    c.Blob(at, b.Size, b.Size * (0.55f + b.Seed * 0.4f), axis, ink, 0.35f + b.Size * 0.4f, 0.7f, 0f, 0.6f, (int)(b.Seed * 60f));
+                    break;
+                default:
+                    c.Blob(at, b.Size * 1.3f, b.Size * 0.5f, axis, ink, 0.4f + b.Size * 0.3f, 0.5f, b.Seed * 0.7f, 0.8f, (int)(b.Seed * 60f));
+                    break;
             }
         }
+
+        /// <summary>The one under the finger if it's a better match than `least`, or null.</summary>
+        internal Mote Find(Canvas c, Probe p, ref float least) {
+            int best = -1;
+            for (int i = 0; i < _items.Length; i++) {
+                ref Item b = ref _items[i];
+                // Less than that is only a dot.
+                if (!Shows(c, b) || b.Size * 800f < c.Span) continue;
+                p.Start(true);
+                Draw(c, b);
+                float cost = p.Cost + World.Small(c, b.Size);
+                if (!p.Hit || cost >= least) continue;
+                least = cost;
+                best = i;
+            }
+            if (best < 0) return null;
+            Item found = _items[best];
+            // Someone else gets its place once it's dead.
+            return new Mote(Labels[(int)found.Shape], found.Size * 3f, () => _items[best].Dead || _items[best].Seed != found.Seed ? null : new Vector3(_items[best].Position, _items[best].Z));
+        }
+        static readonly string[] Labels = ["Rod-shaped bacterium", "Pair of bacteria", "Spiral bacterium", "Round bacteria", "Speck of debris", "Flake of debris"];
 
         readonly Item[] _items = new Item[Bacteria + Specks];
         int _slice, _free;

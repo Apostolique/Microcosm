@@ -276,7 +276,20 @@ namespace GameProject {
             Z = z;
             Radius = 60f;
         }
+        public override string Label => "Spores of Pythium";
         public override float GoodView => 380f;
+        internal override Organism PartAt(Vector2 at) {
+            Vector2 d = World.Delta(Position, at);
+            int best = -1;
+            float least = float.MaxValue;
+            for (int i = 0; i < _count; i++) {
+                float far = World.Delta(_all[i].At, d).LengthSquared();
+                if (_all[i].Left <= -Fades || far >= least) continue;
+                least = far;
+                best = i;
+            }
+            return best < 0 ? this : new Mote("Spore of Pythium", 8f, () => _all[best].Left > -Fades ? new Vector3(World.Home(Position + _all[best].At), _all[best].Z) : null);
+        }
 
         struct Spore {
             public Vector2 At;

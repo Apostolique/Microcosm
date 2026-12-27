@@ -105,6 +105,8 @@ namespace GameProject {
 
         /// <summary>What the label says. Null for things that aren't worth a visit.</summary>
         public virtual string Name => null;
+        /// <summary>What it's called when someone taps on it. Everything that can be seen should have one.</summary>
+        public virtual string Label => Name;
         /// <summary>Height of the view that shows it best, in micrometers.</summary>
         public virtual float GoodView => MathF.Max(Radius * 2.6f, 70f);
         /// <summary>Where to look when following it.</summary>
@@ -160,6 +162,10 @@ namespace GameProject {
         }
         /// <summary>Someone tapped on the glass right above it.</summary>
         public virtual void Tapped(World w) { }
+        /// <summary>Whether a tap goes to anything else that's there first.</summary>
+        internal virtual bool Backdrop => false;
+        /// <summary>What to follow when someone taps on a part of it.</summary>
+        internal virtual Organism PartAt(Vector2 at) => this;
         /// <summary>1 to turn left or -1 to turn right, whichever leads away from what it touched.</summary>
         protected float Away(in Touch t) {
             Vector2 f = Direction;

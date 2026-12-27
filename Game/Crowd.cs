@@ -96,13 +96,37 @@ namespace GameProject {
 
         public void Draw(Canvas c) {
             foreach (ref Shape s in _shapes.AsSpan()) {
-                if (!c.Visible(s.Position, s.Size * s.Long, s.Z)) continue;
-                c.Blob(c.At(s.Position, s.Z), s.Size * s.Long, s.Size, new Vector2(MathF.Cos(s.Angle), MathF.Sin(s.Angle)), s.Ink, 1.2f, s.Density, 0f, 0.4f, 3, 0.7f);
+                if (c.Visible(s.Position, s.Size * s.Long, s.Z)) Draw(c, s);
             }
             foreach (ref Swimmer s in _swimmers.AsSpan()) {
                 if (c.Visible(s.Position, 24f, s.Z)) Draw(c, s);
             }
         }
+        /// <summary>The one under the finger if it's a better match than `least`, or null.</summary>
+        internal Mote Find(Canvas c, Probe p, ref float least) {
+            int best = -1;
+            for (int i = 0; i < _swimmers.Length; i++) {
+                ref Swimmer s = ref _swimmers[i];
+                if (!c.Visible(s.Position, 24f, s.Z)) continue;
+                p.Start();
+                Draw(c, s);
+                float cost = p.Cost + World.Small(c, s.Size * 2.65f);
+                if (!p.Hit || cost >= least) continue;
+                least = cost;
+                best = i;
+            }
+            return best < 0 ? null : new Mote("Cyclidium", 12f, () => new Vector3(_swimmers[best].Position, _swimmers[best].Z));
+        }
+        /// <summary>Whether one of the blurry shapes is under the finger. No focus gets that far.</summary>
+        internal bool Blurry(Canvas c, Probe p) {
+            p.Start();
+            foreach (ref Shape s in _shapes.AsSpan()) {
+                if (c.Visible(s.Position, s.Size * s.Long, s.Z)) Draw(c, s);
+            }
+            return p.Hit;
+        }
+        static void Draw(Canvas c, in Shape s) =>
+            c.Blob(c.At(s.Position, s.Z), s.Size * s.Long, s.Size, new Vector2(MathF.Cos(s.Angle), MathF.Sin(s.Angle)), s.Ink, 1.2f, s.Density, 0f, 0.4f, 3, 0.7f);
         static void Draw(Canvas c, in Swimmer s) {
             Vector3 at = c.At(s.Position, s.Z);
             var f = new Vector2(MathF.Cos(s.Angle), MathF.Sin(s.Angle));
