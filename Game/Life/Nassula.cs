@@ -381,6 +381,7 @@ namespace GameProject {
             _length = Rng.Range(17f, 21f);
             _seed = Rng.Next() * 20f;
             _wait = Rng.Range(2f, 7f);
+            _roll = Rng.Angle();
             Radius = _length;
         }
         public override string Name => "Suctorian";
@@ -413,20 +414,19 @@ namespace GameProject {
                 Z = Microscope.Approach(Z, MathF.Sin(_time * 0.1f + _seed) * 18f, 0.3f, dt);
             }
             Heading += turn * dt;
-            Vector2 v = Direction * (_host != null ? 95f : 60f);
+            float speed = _host != null ? 95f : 60f;
+            _roll += speed * 0.03f * dt;
+            Vector2 v = Direction * speed;
             Position += (v + w.Flow(Position, Z) * 0.5f) * dt;
             w.Stir(Position, Z, v * 0.3f, 8f);
         }
         public override void Draw(Canvas c) {
-            _body.Bend(Position, Heading, _length, 1.1f);
-            for (int i = 0; i < _body.N; i++) {
-                _body.Width[i] = MathF.Max(_length * 0.24f * MathF.Pow(MathF.Max(MathF.Sin(MathF.PI * _body.At[i]), 0f), 0.42f), 0.05f);
-                _body.Depth[i] = Z;
-            }
-            _body.Skin(c, Kind.Ciliate, Ink.Cytoplasm, 0.24f, 0.6f, 4f, _time * 3f, 0.6f);
+            _body.Twist(Position, Z, Heading, _length, 1.1f, 0f, _roll, _roll);
+            for (int i = 0; i < _body.N; i++) _body.Width[i] = MathF.Max(_length * 0.24f * MathF.Pow(MathF.Max(MathF.Sin(MathF.PI * _body.At[i]), 0f), 0.42f), 0.05f);
+            _body.Skin(c, Kind.Ciliate, Ink.Cytoplasm, 0.24f, 0.6f, 4f, _seed, 0.6f);
             _body.Cilia(c, Ink.Cytoplasm, 2.6f, 1f, 9f, 26f, 1.6f, 0.8f, 0.1f);
-            c.Bead(_body.On(c, 0.42f, 0f, 0f), _length * 0.13f, Ink.Cytoplasm, 1.2f, 0.4f, 0f, 0.4f, 2);
-            Vacuole(c, _body.On(c, 0.74f, 0.1f, 0.2f), _length * 0.1f, _time + _seed);
+            c.Bead(_body.On(c, 0.42f, -0.25f, 0f), _length * 0.13f, Ink.Cytoplasm, 1.2f, 0.4f, 0f, 0.4f, 2);
+            Vacuole(c, _body.On(c, 0.74f, 0.35f, 0.2f), _length * 0.1f, _time + _seed);
         }
 
         /// <summary>A grown one, with a bit of tentacle showing when it's outside.</summary>
@@ -455,7 +455,7 @@ namespace GameProject {
 
         readonly Body _body = new(20);
         readonly float _length, _seed;
-        float _time, _timer, _turn, _wait;
+        float _time, _timer, _turn, _wait, _roll;
         Nassula _host;
     }
 }

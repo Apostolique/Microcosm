@@ -15,6 +15,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Clicking on any part of an organism selects it, not only the middle.
 - Clicking on the end of something long keeps that end in view.
 
+### Fixed
+
+- The skin of the suctorian spun around while the rest of its body stayed still.
+- Coleps and Halteria kept rolling after they stopped moving.
+
 ## [1.17.1] - 2026-12-26
 
 ### Changed

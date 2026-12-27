@@ -245,7 +245,6 @@ namespace GameProject {
                     w.Say(Cue.Jump, Position, Z);
                 }
                 _speed = Microscope.Approach(_speed, 5f, 7f, dt);
-                _roll += dt * 2f;
             } else {
                 if (_timer < 0f) {
                     _timer = Rng.Range(1f, 5f);
@@ -259,7 +258,7 @@ namespace GameProject {
                     _latched = d.Length() < 26f;
                     if (_latched) {
                         Position += d * (1f - MathF.Exp(-3f * dt));
-                        Heading += Toward(inward) * (1f - MathF.Exp(-5f * dt)) + MathF.Sin(_roll * 4f) * 0.5f * dt;
+                        Heading += Toward(inward) * (1f - MathF.Exp(-5f * dt)) + MathF.Sin(w.Time * 12f + _seed) * 0.5f * dt;
                         _speed = 0f;
                     } else {
                         Heading += Math.Clamp(Toward(d) * 3f, -4f, 4f) * dt;
@@ -272,8 +271,9 @@ namespace GameProject {
                 } else {
                     Heading += _turn * dt;
                 }
-                _roll += dt * 3f;
             }
+            _spin = Microscope.Approach(_spin, 3f * MathF.Min(_speed / 48f, 1f), 5f, dt);
+            _roll += _spin * dt;
             Vector2 away = w.Avoid(Position, Z, 8f);
             if (away != Vector2.Zero && !_jumper) Heading += MathF.Sign(Direction.X * away.Y - Direction.Y * away.X + 0.01f) * dt * 2.4f;
             Vector2 v = Direction * _speed;
@@ -323,7 +323,7 @@ namespace GameProject {
         Fission _fission = new();
         float _full, _seed;
         float _length => _full * _fission.Long;
-        float _timer, _turn, _speed, _roll, _look, _deep;
+        float _timer, _turn, _speed, _spin, _roll, _look, _deep;
         bool _drawn, _latched;
         int _crumbs;
         readonly Gut _gut = new(25f);
