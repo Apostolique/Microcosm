@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+## [1.18.0] - 2026-12-27
+
 ### Added
 
 - Click on bacteria, the tiny ciliates, debris, air bubbles, and everything else that didn't have a name to see what it is.
@@ -313,7 +315,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Settings for the light, the captions, the eyepiece, the auto tour, fullscreen, and vertical sync.
 - Builds for Windows, Linux, and the browser.
 
-[Unreleased]: https://github.com/Apostolique/Microcosm/compare/v1.17.1...HEAD
+[Unreleased]: https://github.com/Apostolique/Microcosm/compare/v1.18.0...HEAD
+[1.18.0]: https://github.com/Apostolique/Microcosm/compare/v1.17.1...v1.18.0
 [1.17.1]: https://github.com/Apostolique/Microcosm/compare/v1.17.0...v1.17.1
 [1.17.0]: https://github.com/Apostolique/Microcosm/compare/v1.16.0...v1.17.0
 [1.16.0]: https://github.com/Apostolique/Microcosm/compare/v1.15.0...v1.16.0
