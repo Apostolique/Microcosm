@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The mouse can swipe the pages of the notebook from anywhere in it, even from the circles and the buttons.
+
 ## [1.18.0] - 2026-12-27
 
 ### Added
