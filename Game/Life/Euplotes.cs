@@ -88,12 +88,12 @@ namespace GameProject {
                 if (_rim != null) {
                     Vector2 d = World.Delta(Position, _rim.Position);
                     spin += Math.Clamp(Toward(d) * 2f, -2.5f, 2.5f);
-                    if (d.Length() < Edge + 30f) Land();
+                    if (d.Length() < Path + 30f) Land();
                 }
             } else if (_rim != null) {
                 // It keeps the same distance from the middle of the debris, so it walks around it.
                 Vector2 d = World.Delta(_rim.Position, Position), up = d.LengthSquared() > 1f ? Vector2.Normalize(d) : Direction;
-                float off = d.Length() - Edge;
+                float off = d.Length() - Path;
                 Vector2 along = new Vector2(-up.Y, up.X) * _way;
                 Vector2 to = along - up * Math.Clamp(off / 26f, -1.4f, 1.4f);
                 _near = Microscope.Approach(_near, MathF.Abs(off) < 22f ? 1f : 0f, 7f, dt);
@@ -123,7 +123,7 @@ namespace GameProject {
         }
 
         /// <summary>How far from the middle of the debris it walks.</summary>
-        float Edge => _rim.Radius * (0.65f + 0.025f * MathF.Sin(MathF.Atan2(Position.Y - _rim.Position.Y, Position.X - _rim.Position.X) * 5f)) + Reach * 0.8f;
+        float Path => _rim.Radius * (0.65f + 0.025f * MathF.Sin(MathF.Atan2(Position.Y - _rim.Position.Y, Position.X - _rim.Position.X) * 5f)) + Reach * 0.8f;
         /// <summary>It's off to somewhere else, on foot or through the water.</summary>
         void Leave(World w) {
             _stay = Rng.Range(9f, 28f);

@@ -135,9 +135,9 @@ namespace GameProject {
         public override void Draw(Canvas c) {
             Vector3 origin = c.At(Position, Z);
             Stalk(c, origin, _stem, 0f, 0f, 4.6f, 4f);
+            Span<Vector3> p = stackalloc Vector3[3];
             foreach (Branch b in _branches) {
                 Stalk(c, origin, b.Line, 0f, b.Z, 3.6f, 2f);
-                Span<Vector3> p = stackalloc Vector3[3];
                 foreach (Bell o in b.Bells) {
                     p[0] = origin + new Vector3(o.Root - Position, MathHelper.Lerp(0f, b.Z, o.At));
                     p[2] = origin + new Vector3(o.Body.Spine[^1] - Position, o.Z);

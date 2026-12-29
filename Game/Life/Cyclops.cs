@@ -292,7 +292,7 @@ namespace GameProject {
         /// <summary>The legs, the tail, and everything else that's below the body.</summary>
         void Under(Canvas c, float shown) {
             float u = Length / 440f;
-            Span<Vector3> leg = stackalloc Vector3[5];
+            Span<Vector3> leg = stackalloc Vector3[5], hair = stackalloc Vector3[2];
             for (int side = -1; side <= 1; side += 2) {
                 for (int i = 0; i < 4; i++) {
                     float s = 0.36f + 0.062f * i, k = Math.Clamp(_stroke * 1.35f - 0.09f * (3 - i), 0f, 1f);
@@ -319,7 +319,6 @@ namespace GameProject {
                     c.Thread(leg, 2f * u, 0.4f * u, Ink.Cytoplasm, 1.1f, 0.9f);
                     if (c.Detail < 1.6f || i == 0) continue;
                     // Fine hair on both sides of each feather.
-                    Span<Vector3> hair = stackalloc Vector3[2];
                     for (int j = 2; j < 13; j++) {
                         float t = j / 13f, a = lean * (1f + 0.35f * t);
                         Vector2 along = back * MathF.Cos(a) + wide * MathF.Sin(a);
