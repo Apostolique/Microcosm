@@ -20,16 +20,16 @@ jobs:
     runs-on: windows-2025
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
     - name: Setup .NET Core
-      uses: actions/setup-dotnet@v4
+      uses: actions/setup-dotnet@v6
       with:
         dotnet-version: '10.0.x'
     - name: Build desktop content
       run: dotnet msbuild ${{ env.DESKTOP_PATH }} -t:BuildContent
     - name: Build web content
       run: dotnet msbuild ${{ env.WEB_PATH }} -t:BuildContent
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v7
       with:
         name: content
         path: Platforms/*/obj/Content/Content
@@ -42,13 +42,13 @@ jobs:
     needs: content
 
     steps:
-    - uses: actions/checkout@v4
-    - uses: actions/download-artifact@v4
+    - uses: actions/checkout@v7
+    - uses: actions/download-artifact@v8
       with:
         name: content
         path: Platforms
     - name: Setup .NET Core
-      uses: actions/setup-dotnet@v4
+      uses: actions/setup-dotnet@v6
       with:
         dotnet-version: '10.0.x'
     # The web build compiles MonoGame's native runtime into its WebAssembly module. The
