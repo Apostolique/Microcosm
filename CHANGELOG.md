@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+## [1.18.1] - 2026-12-28
+
 ### Changed
 
 - The mouse can swipe the pages of the notebook from anywhere in it, even from the circles and the buttons.
@@ -319,7 +321,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Settings for the light, the captions, the eyepiece, the auto tour, fullscreen, and vertical sync.
 - Builds for Windows, Linux, and the browser.
 
-[Unreleased]: https://github.com/Apostolique/Microcosm/compare/v1.18.0...HEAD
+[Unreleased]: https://github.com/Apostolique/Microcosm/compare/v1.18.1...HEAD
+[1.18.1]: https://github.com/Apostolique/Microcosm/compare/v1.18.0...v1.18.1
 [1.18.0]: https://github.com/Apostolique/Microcosm/compare/v1.17.1...v1.18.0
 [1.17.1]: https://github.com/Apostolique/Microcosm/compare/v1.17.0...v1.17.1
 [1.17.0]: https://github.com/Apostolique/Microcosm/compare/v1.16.0...v1.17.0
